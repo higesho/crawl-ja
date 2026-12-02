@@ -8,7 +8,7 @@ param(
     [string[]]$Places = @("D:2","D:8","D:14","Lair:3","Orc:2","Swamp:3","Shoals:3","Snake:3",
         "Spider:3","Slime:4","Elf:2","Vaults:3","Crypt:3","Tomb:2","Depths:3","Zot:4","Abyss:3",
         "Pan","Dis:5","Geh:5","Coc:5","Tar:5","Hell","Sewer","Ossuary","Bailey","IceCv","Volcano",
-        "Wizlab","Desolation","Gauntlet","Bazaar","Trove","Temple","Zig:13","Zig:27"),
+        "WizLab","Gulch","Desolation","Gauntlet","Bazaar","Trove","Temple","Zig:13","Zig:27"),
     [int]$Trials = 12,
     [int]$Parallel = 6,
     [int]$TimeoutSec = 300
