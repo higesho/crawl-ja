@@ -105,7 +105,7 @@ static void _do_wizard_command(int wiz_command)
     case 'I': wizard_unidentify_pack(); break;
     case CONTROL('I'): debug_item_statistics(); break;
 
-    // case 'j': break;
+    case 'j': wizard_reset_god_capstones(); break;
     case 'J':
         mpr(jtrans("Running Jiyva off-level sacrifice."));
         jiyva_eat_offlevel_items();
@@ -135,7 +135,7 @@ static void _do_wizard_command(int wiz_command)
     case 'P': debug_place_map(true); break;
     case CONTROL('P'): wizard_list_props(); break;
 
-    // case 'q': break;
+    case 'q': wizard_set_gift_timeout(); break;
     // case 'Q': break;
     case CONTROL('Q'): wizard_toggle_dprf(); break;
 
@@ -148,11 +148,10 @@ static void _do_wizard_command(int wiz_command)
     case CONTROL('S'): wizard_abyss_speed(); break;
 
     case 't': wizard_tweak_object(); break;
-    case 'T': debug_make_trap(); break;
     case CONTROL('T'): debug_terp_dlua(); break;
 
     case 'u': wizard_level_travel(false); break;
-    // case 'U': break;
+    case 'U': wizard_unobtain_unrands(); break;
     case CONTROL('U'): debug_terp_dlua(clua); break;
 
     case 'v': wizard_recharge_evokers(); break;
@@ -196,8 +195,8 @@ static void _do_wizard_command(int wiz_command)
     case '_': wizard_join_religion(); break;
 
     case '=':
-        mprf(jtransc("Cost level: %d  Total experience: %d  Next cost level: %d Skill cost: %d"),
-              you.skill_cost_level, you.total_experience,
+        mprf("Cost level: %d  Skill experience spent: %d  Next cost level: %d Skill cost: %d",
+              you.skill_cost_level, you.skill_exp_spent,
               skill_cost_needed(you.skill_cost_level + 1),
               calc_skill_cost(you.skill_cost_level));
         break;
@@ -263,7 +262,7 @@ static void _do_wizard_command(int wiz_command)
 
 static void _log_wizmode_entrance()
 {
-    scorefile_entry se(INSTANT_DEATH, MID_NOBODY, KILLED_BY_WIZMODE, nullptr);
+    scorefile_entry se(0, MID_NOBODY, KILLED_BY_WIZMODE, nullptr);
     logfile_new_entry(se);
 }
 
@@ -405,7 +404,7 @@ void enter_explore_mode()
         take_note(Note(NOTE_MESSAGE, 0, 0, jtrans("Entered explore mode.")));
 
 #ifndef SCORE_WIZARD_CHARACTERS
-        scorefile_entry se(INSTANT_DEATH, MID_NOBODY, KILLED_BY_EXPLORING, nullptr);
+        scorefile_entry se(0, MID_NOBODY, KILLED_BY_EXPLORING, nullptr);
         logfile_new_entry(se);
 #endif
 
@@ -438,44 +437,46 @@ int list_wizard_commands(bool do_redraw_screen)
 {
     // 2 columns
     column_composer cols(2, 44);
-    string col0;
-    col0 += _wiz_head("Player stats");
-    col0 += _wiz_help("<w>A</w>      ", "set all skills to level");
-    col0 += _wiz_help("<w>Ctrl-D</w> ", "change enchantments/durations");
-    col0 += _wiz_help("<w>g</w>      ", "exercise a skill");
-    col0 += _wiz_help("<w>k</w>      ", "change experience level and skills");
-    col0 += _wiz_help("<w>l</w>      ", "change experience level");
-    col0 += _wiz_help("<w>Ctrl-P</w> ", "list props");
-    col0 += _wiz_help("<w>r</w>      ", "change character's species");
-    col0 += _wiz_help("<w>s</w>      ", "set skill to level");
-    col0 += _wiz_help("<w>x</w>      ", "gain an experience level");
-    col0 += _wiz_help("<w>$</w>      ", "set gold to a specified value");
-    col0 += _wiz_help("<w>]</w>      ", "get a mutation");
-    col0 += _wiz_help("<w>}</w>      ", "toggle a bane");
-    col0 += _wiz_help("<w>_</w>      ", "gain religion");
-    col0 += _wiz_help("<w>^</w>      ", "set piety to a value");
-    col0 += _wiz_help("<w>@</w>      ", "set Str Int Dex");
-    col0 += _wiz_help("<w>#</w>      ", "load character from a dump file");
-    col0 += _wiz_help("<w>&</w>      ", "list all divine followers");
-    col0 += _wiz_help("<w>=</w>      ", "show info about skill points");
-    col0 += _wiz_help("<w>n</w>      ", "set Zot clock to a value");
-    col0 += _wiz_help("<w>N</w>      ", "get current tension value");
-    col0 += "\n";
-    col0 += _wiz_head("Dungeon features");
-    col0 += _wiz_help("<w>T</w>      ", "make a trap");
-    col0 += _wiz_help("<w>,</w>/<w>.</w>    ", "create up/down staircase");
-    col0 += _wiz_help("<w>(</w>      ", "turn cell into feature");
-    col0 += _wiz_help("<w>\\</w>      ", "make a shop");
-    col0 += "\n";
-    col0 += _wiz_head("Builder debugging");
-    col0 += _wiz_help("<w>L</w>      ", "place a vault by name");
-    col0 += _wiz_help("<w>P</w>      ", "create a level based on a vault");
-    col0 += _wiz_help("<w>R</w>      ", "regenerate current level");
-    col0 += _wiz_help("<w>Ctrl-A</w> ", "generate new Abyss area");
-    col0 += _wiz_help("<w>K</w>      ", "mark all vaults as unused");
-    col0 += _wiz_help("<w>:</w>      ", "find branches and overflow temples in the dungeon");
-    col0 += _wiz_help("<w>;</w>      ", "list known levels and counters");
-    col0 += _wiz_help("<w>Ctrl-E</w> ", "dump level builder information");
+    cols.add_formatted(0,
+                       "<yellow>Player stats</yellow>\n"
+                       "<w>A</w>      set all skills to level\n"
+                       "<w>Ctrl-D</w> change enchantments/durations\n"
+                       "<w>g</w>      exercise a skill\n"
+                       "<w>k</w>      change experience level and skills\n"
+                       "<w>l</w>      change experience level\n"
+                       "<w>Ctrl-P</w> list props\n"
+                       "<w>r</w>      change character's species\n"
+                       "<w>s</w>      set skill to level\n"
+                       "<w>x</w>      gain an experience level\n"
+                       "<w>$</w>      set gold to a specified value\n"
+                       "<w>]</w>      get a mutation\n"
+                       "<w>}</w>      toggle a bane\n"
+                       "<w>_</w>      gain religion\n"
+                       "<w>^</w>      set piety to a value\n"
+                       "<w>q</w>      set god gift timeout\n"
+                       "<w>@</w>      set Str Int Dex\n"
+                       "<w>#</w>      load character from a dump file\n"
+                       "<w>&</w>      list all divine followers\n"
+                       "<w>=</w>      show info about skill points\n"
+                       "<w>n</w>      set Zot clock to a value\n"
+                       "<w>N</w>      get current tension value\n"
+                       "<w>j</w>      reset single-use god abilities\n"
+                       "\n"
+                       "<yellow>Dungeon features</yellow>\n"
+                       "<w>,</w>/<w>.</w>    create up/down staircase\n"
+                       "<w>(</w>      turn cell into feature\n"
+                       "<w>\\</w>      make a shop\n"
+                       "\n"
+                       "<yellow>Builder debugging</yellow>\n"
+                       "<w>L</w>      place a vault by name\n"
+                       "<w>P</w>      create a level based on a vault\n"
+                       "<w>R</w>      regenerate current level\n"
+                       "<w>Ctrl-A</w> generate new Abyss area\n"
+                       "<w>K</w>      mark all vaults as unused\n"
+                       "<w>:</w>      find branches and overflow\n"
+                       "       temples in the dungeon\n"
+                       "<w>;</w>      list known levels and counters\n"
+                       "<w>Ctrl-E</w> dump level builder information\n"
 #ifdef DEBUG
     // might be present in any save, but only generated
     // in debug builds; hide this for regular wizmode so as
@@ -501,47 +502,48 @@ int list_wizard_commands(bool do_redraw_screen)
 #ifdef DEBUG_BONES
     col1 += _wiz_help("<w>Ctrl-G</w> ", "save/load ghost (bones file)");
 #endif
-    col1 += _wiz_help("<w>h</w>/<w>H</w>    ", "heal yourself (super-Heal)");
-    col1 += _wiz_help("<w>X</w>      ", "make Xom do something now");
-    col1 += _wiz_help("<w>z</w>      ", "cast spell by number/name");
-    col1 += _wiz_help("<w>!</w>      ", "memorise spell");
-    col1 += _wiz_help("<w>W</w>      ", "god wrath");
-    col1 += _wiz_help("<w>w</w>      ", "god mollification");
-    col1 += _wiz_help("<w>p</w>      ", "polymorph into a form");
-    col1 += _wiz_help("<w>V</w>      ", "toggle xray vision");
-    col1 += _wiz_help("<w>E</w>      ", "(un)freeze time");
-    col1 += "\n";
-    col1 += _wiz_head("Monster related commands");
-    col1 += _wiz_help("<w>m</w>/<w>M</w>    ", "create specified monster");
-    col1 += _wiz_help("<w>D</w>      ", "detect all monsters");
-    col1 += _wiz_help("<w>G</w>      ", "dismiss all monsters");
-    col1 += _wiz_help("<w>\"</w>      ", "list monsters");
-    col1 += "\n";
-    col1 += _wiz_head("Item related commands");
-    col1 += _wiz_help("<w>a</w>      ", "acquirement");
-    col1 += _wiz_help("<w>i</w>/<w>I</w>    ", "identify/unidentify inventory");
-    col1 += _wiz_help("<w>y</w>/<w>Y</w>    ", "id/unid item types+level items");
-    col1 += _wiz_help("<w>o</w>/<w>%</w>    ", "create an object");
-    col1 += _wiz_help("<w>t</w>      ", "tweak object properties");
-    col1 += _wiz_help("<w>v</w>      ", "recharge all XP evokers");
-    col1 += _wiz_help("<w>Ctrl-V</w> ", "show gold value of an item");
-    col1 += _wiz_help("<w>-</w>      ", "get a god gift");
-    col1 += _wiz_help("<w>|</w>      ", "create all unrand artefacts");
-    col1 += _wiz_help("<w>Ctrl-\\</w> ", "create all unrands / fallbacks");
-    col1 += _wiz_help("<w>+</w>      ", "make randart from item");
-    col1 += _wiz_help("<w>'</w>      ", "list items");
-    col1 += _wiz_help("<w>J</w>      ", "Jiyva off-level sacrifice");
-    col1 += _wiz_help("<w>Z</w>      ", "Unobtain runes and Orb of Zot");
-    col1 += "\n";
-    col1 += _wiz_head("Debugging commands");
-    col1 += _wiz_help("<w>f</w>      ", "quick fight simulation");
-    col1 += _wiz_help("<w>F</w>      ", "single scale fsim");
-    col1 += _wiz_help("<w>Ctrl-F</w> ", "double scale fsim");
-    col1 += _wiz_help("<w>Ctrl-I</w> ", "item generation stats");
-    col1 += _wiz_help("<w>O</w>      ", "measure exploration time");
-    col1 += _wiz_help("<w>Ctrl-T</w> ", "dungeon (D)Lua interpreter");
-    col1 += _wiz_help("<w>Ctrl-U</w> ", "client (C)Lua interpreter");
-    col1 += _wiz_help("<w>Ctrl-X</w> ", "Xom effect stats");
+                       "<w>h</w>/<w>H</w>    heal yourself (super-Heal)\n"
+                       "<w>X</w>      make Xom do something now\n"
+                       "<w>z</w>      cast spell by number/name\n"
+                       "<w>!</w>      memorise spell\n"
+                       "<w>W</w>      god wrath\n"
+                       "<w>w</w>      god mollification\n"
+                       "<w>p</w>      polymorph into a form\n"
+                       "<w>V</w>      toggle xray vision\n"
+                       "<w>E</w>      (un)freeze time\n"
+                       "\n"
+                       "<yellow>Monster related commands</yellow>\n"
+                       "<w>m</w>/<w>M</w>    create specified monster\n"
+                       "<w>D</w>      detect all monsters\n"
+                       "<w>G</w>      dismiss all monsters\n"
+                       "<w>\"</w>      list monsters\n"
+                       "\n"
+                       "<yellow>Item related commands</yellow>\n"
+                       "<w>a</w>      acquirement\n"
+                       "<w>i</w>/<w>I</w>    identify/unidentify inventory\n"
+                       "<w>y</w>/<w>Y</w>    id/unid item types+level items\n"
+                       "<w>o</w>/<w>%</w>    create an object\n"
+                       "<w>t</w>      tweak object properties\n"
+                       "<w>v</w>      recharge all XP evokers\n"
+                       "<w>Ctrl-V</w> show gold value of an item\n"
+                       "<w>-</w>      get a god gift\n"
+                       "<w>|</w>      create all unrand artefacts\n"
+                       "<w>Ctrl-\\</w> create all unrands / fallbacks\n"
+                       "<w>+</w>      make randart from item\n"
+                       "<w>'</w>      list items\n"
+                       "<w>J</w>      Jiyva off-level sacrifice\n"
+                       "<w>U</w>      mark all unrands as never generated\n"
+                       "<w>Z</w>      Unobtain runes and Orb of Zot\n"
+                       "\n"
+                       "<yellow>Debugging commands</yellow>\n"
+                       "<w>f</w>      quick fight simulation\n"
+                       "<w>F</w>      single scale fsim\n"
+                       "<w>Ctrl-F</w> double scale fsim\n"
+                       "<w>Ctrl-I</w> item generation stats\n"
+                       "<w>O</w>      measure exploration time\n"
+                       "<w>Ctrl-T</w> dungeon (D)Lua interpreter\n"
+                       "<w>Ctrl-U</w> client (C)Lua interpreter\n"
+                       "<w>Ctrl-X</w> Xom effect stats\n"
 #ifdef DEBUG_DIAGNOSTICS
     col1 += _wiz_help("<w>Ctrl-Q</w> ", "make some debug messages quiet");
 #endif

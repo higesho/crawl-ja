@@ -599,20 +599,36 @@ static void _wanderer_random_evokable()
 }
 
 // Create a random low-level talisman in the inventory.
-static void _wanderer_random_talisman()
+static void _wanderer_good_talisman(bool has_spells)
 {
     talisman_type selected_talisman =
         random_choose_weighted(10, TALISMAN_PROTEAN,
                                 5, TALISMAN_RIMEHORN,
                                 5, TALISMAN_SCARAB,
                                 5, TALISMAN_MEDUSA,
-                                5, TALISMAN_MAW,
+                                5, TALISMAN_SPORE,
+                                5, TALISMAN_MIST,
                                10, NUM_TALISMANS);
 
     if (selected_talisman == NUM_TALISMANS)
-        newgame_make_item(OBJ_BAUBLES, BAUBLE_FLUX, random_range(4, 6));
+    {
+        if (has_spells && coinflip())
+            newgame_make_item(OBJ_TALISMANS, TALISMAN_JADE);
+        else if (one_chance_in(3))
+            newgame_make_item(OBJ_BAUBLES, BAUBLE_CENTIPEDE, random_range(4, 6));
+        else
+            newgame_make_item(OBJ_BAUBLES, BAUBLE_FLUX, random_range(4, 6));
+    }
     else
         newgame_make_item(OBJ_TALISMANS, selected_talisman);
+}
+
+static void _wanderer_decent_talisman(bool has_spells)
+{
+    if (has_spells && coinflip())
+        newgame_make_item(OBJ_TALISMANS, random_choose(TALISMAN_INKWELL, TALISMAN_VISION));
+    else
+        newgame_make_item(OBJ_TALISMANS, random_choose(TALISMAN_QUILL, TALISMAN_GECKO));
 }
 
 static void _give_wanderer_aux_armour(int plus = 0)
@@ -643,7 +659,18 @@ static void _give_wanderer_aux_armour(int plus = 0)
         newgame_make_item(OBJ_ARMOUR, choice, 1, plus);
 }
 
-static vector<spell_type> _wanderer_good_equipment(skill_type skill)
+static bool _wanderer_has_spell_skill(set<skill_type>& skills)
+{
+    for (skill_type sk = SK_FIRST_MAGIC_SCHOOL; sk <= SK_LAST_MAGIC; ++sk)
+    {
+        if (skills.count(sk))
+            return true;
+    }
+
+    return false;
+}
+
+static vector<spell_type> _wanderer_good_equipment(skill_type skill, set<skill_type> & gift_skills)
 {
     switch (skill)
     {
@@ -660,7 +687,7 @@ static vector<spell_type> _wanderer_good_equipment(skill_type skill)
 
     case SK_ARMOUR:
         if (you_can_wear(SLOT_BODY_ARMOUR) != true)
-            newgame_make_item(OBJ_ARMOUR, ARM_ACID_DRAGON_ARMOUR);
+            newgame_make_item(OBJ_ARMOUR, ARM_ACID_DRAGON_ARMOUR, 1, -1);
         else if (coinflip())
             newgame_make_item(OBJ_ARMOUR, ARM_SCALE_MAIL, 1, 2);
         else
@@ -737,8 +764,18 @@ static vector<spell_type> _wanderer_good_equipment(skill_type skill)
         break;
 
     case SK_SHAPESHIFTING:
-        // Random low-level talisman
-        _wanderer_random_talisman();
+        // Random tier 2 talisman or baubles, plus a tier 1 talisman or consumables
+        _wanderer_good_talisman(_wanderer_has_spell_skill(gift_skills));
+        if (coinflip())
+            _wanderer_decent_talisman(_wanderer_has_spell_skill(gift_skills));
+        else
+        {
+            _decent_potion_or_scroll();
+            if (coinflip())
+                newgame_make_item(OBJ_POTIONS, POT_LIGNIFY);
+            else
+                newgame_make_item(OBJ_POTIONS, POT_MUTATION);
+        }
         break;
 
     default:
@@ -746,17 +783,6 @@ static vector<spell_type> _wanderer_good_equipment(skill_type skill)
     }
 
     return vector<spell_type>{};
-}
-
-static bool _wanderer_has_spell_skill(set<skill_type>& skills)
-{
-    for (skill_type sk = SK_FIRST_MAGIC_SCHOOL; sk <= SK_LAST_MAGIC; ++sk)
-    {
-        if (skills.count(sk))
-            return true;
-    }
-
-    return false;
 }
 
 static vector<spell_type> _wanderer_decent_equipment(skill_type skill,
@@ -823,12 +849,12 @@ static vector<spell_type> _wanderer_decent_equipment(skill_type skill,
         break;
 
     case SK_SHAPESHIFTING:
-        if (_wanderer_has_spell_skill(gift_skills) && one_chance_in(3))
-            newgame_make_item(OBJ_TALISMANS, TALISMAN_INKWELL);
-        else if (one_chance_in(3))
-            newgame_make_item(OBJ_BAUBLES, BAUBLE_FLUX, random_range(2, 5));
+        if (coinflip())
+            _wanderer_decent_talisman(_wanderer_has_spell_skill(gift_skills));
+        else if (coinflip())
+            newgame_make_item(OBJ_BAUBLES, BAUBLE_CENTIPEDE, random_range(2, 4));
         else
-            newgame_make_item(OBJ_TALISMANS, TALISMAN_QUILL);
+            newgame_make_item(OBJ_BAUBLES, BAUBLE_FLUX, random_range(2, 5));
         break;
 
     case SK_STEALTH:
@@ -930,7 +956,7 @@ void create_wanderer()
     // etc.).
 
     set<spell_type> spells;
-    _add_spells(spells, _wanderer_good_equipment(gift_skill_1));
+    _add_spells(spells, _wanderer_good_equipment(gift_skill_1, gift_skills));
     gift_skills.insert(gift_skill_1);
 
     _add_spells(spells, _wanderer_decent_equipment(gift_skill_2, gift_skills));

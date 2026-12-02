@@ -14,7 +14,7 @@ spells:
   - SPELL_DIMENSIONAL_BULLSEYE
 equipment:
   - "robe"
-  - "scroll of poison"
+  - "scroll of fear"
   - "sling plus:1"
 recommended_species:
   - formicid
@@ -22,6 +22,7 @@ recommended_species:
   - kobold
   - spriggan
   - gnoll
+  - gale centaur
 skills:
   fighting: 1
   dodging: 2

@@ -202,7 +202,7 @@ SUBST:   34 = &
 : end
 KMONS:   0 = soul eater
 KMONS:   Z = obsidian statue
-KFEAT:   Z = zot trap
+KFEAT:   Z = trap_zot
 SHUFFLE: 1234, 12 / 34 / 56, ABCD, AB / CD / EF, {'" / {'" / }`_, {', }`, GHI
 SUBST:   { : -_ |:3, } : -_ |:2, ' : |:1 .:4, " = ., Z = Z:1 c:8
 SUBST:   G : O:20 X, H : O X:50, I = X, X : xc
@@ -1168,6 +1168,22 @@ xx@@@xx
            xx@@@xx
 ENDMAP
 
+NAME:   tekkud_tar_oblivion_access
+TAGS:   transparent
+DEPTH:  Tar:2-, !Tar:$
+MONS:   oblivion hound / reaper w:2
+NSUBST: + = 2:+ / *:x, ' = 2:1 / 4 = 1. / *:.
+SUBST:  - = x.
+MAP
+xxxxxxxxxxxx
+x'x-{-x.'.xx+x
+x.-.x-..xx-.'x
++......-x.''.x
+x.-.---..-.-.+
+xxx..x.x.x.x.x
+ xxx+xxxxx+xxx
+ENDMAP
+
 ##############################################################################
 # Ereshkigal (Tartarus)
 ##############################################################################
@@ -1342,7 +1358,7 @@ TAGS:     tar_mu_maze no_rotate no_hmirror no_vmirror unrand
 : tar_dig_maze(_G, 0, 0)
 NSUBST:   L = 2:M / 3 = M. / 5:N / 5:P / 5:V / 1:L / *:.
 NSUBST:   . = 5:Q / *:.
-KFEAT:    L = zot trap
+KFEAT:    L = trap_zot
 KMONS:    M = tzitzimitl
 KFEAT:    N = floor
 KITEM:    N = superb_item
@@ -1614,7 +1630,7 @@ MAP
 ENDMAP
 
 NAME:   tar_grunt_small_loot
-TAGS:   tar_grunt_small_loot allow_dup unrand no_exits
+TAGS:   tar_grunt_small_loot allow_dup unrand no_exits no_tele_into
 MONS:   oblivion hound w:20 / profane servitor w:15 / shadow wraith w:10 / \
         putrid mouth w:5
 NSUBST: x = 1:m / *:x

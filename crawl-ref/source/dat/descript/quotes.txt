@@ -115,6 +115,14 @@ A granite statue
  The lone and level sands stretch far away.”
     -Percy Bysshe Shelley, “Ozymandias”. 1818.
 %%%%
+A hide-covered altar of Uskayaw
+
+“We skipped the light fandango
+ Turned cartwheels 'cross the floor
+ I was feeling kinda seasick
+ But the crowd called out for more”
+    -Procul Harum, “A Whiter Shade of Pale”. 1967.
+%%%%
 A one-way gate to the infinite horrors of the Abyss
 
 “And if you gaze for long into an abyss, the abyss gazes also into you.”
@@ -429,10 +437,8 @@ Bat Form ability
 %%%%
 Bend Time ability
 
-“It's astounding
- Time is fleeting
- Madness takes its toll”
-    -Richard O'Brien, “Time Warp”. 1975.
+“The touch of time does more than the club of Hercules.”
+    -James Branch Cabell, “The Way of Ecben”. 1929.
 %%%%
 Brain Bite spell
 
@@ -553,6 +559,14 @@ Iskenderun's Battlesphere spell
 “Maxim 4: Close air support covereth a multitude of sins.”
     -Howard Tayler, _The Seventy Maxims of Maximally Effective Mercenaries_,
      in _Schlock Mercenary_. 2008.
+%%%%
+Launch Clockwork Bee spell
+
+“According to all known laws of aviation, there is no way a bee should be able
+ to fly. Its wings are too small to get its fat little body off the ground.
+ The bee, of course, flies anyway, because bees don't care what humans think
+ is impossible.”
+    -Bee Movie. 2007.
 %%%%
 Lee's Rapid Deconstruction spell
 
@@ -699,11 +713,14 @@ Slimify ability
 %%%%
 Slouch ability
 
-“I remember doing the Time Warp
- Drinking those moments when
- The blackness would hit me
- And the void would be calling”
-    -Richard O'Brien, “Time Warp”. 1975.
+“Time is a greedy gambler who wins at every turn of the wheel
+ Without cheating
+ Such is the law
+ The day declines, the night deepens
+ The thirst of the abyss knows no end;
+ The hourglass drains”
+    -Charles Baudelaire, _Flowers of Evil_, 85: The Clock. 1861.
+     trans. Ruth White, 1969.
 %%%%
 Spellspark Servitor spell
 
@@ -717,12 +734,12 @@ Sticky Flame spell
 %%%%
 Step From Time ability
 
-“It's so dreamy
- Oh, fantasy free me
- So you can't see me
- No, not at all
- In another dimension”
-    -Richard O'Brien, “Time Warp”. 1975.
+“Time moves differently under the glass moon, you see. Unevenly.
+ Sometimes it crawls. Sometimes it smears.
+ Sometimes it even runs backward, waves peeling back from the shore...
+ You might have just left- just stepped into another room. A moment.
+ Or your friends could have been dead for decades.”
+    -Anthony Oliverira, _Avengers Academy: Marvel Voices_, #17. 2024.
 %%%%
 Summon Demon spell
 
@@ -785,10 +802,10 @@ Swiftness spell
 %%%%
 Temporal Distortion ability
 
-“With a bit of a mind flip
- You're into the time slip
- And nothing can ever be the same”
-    -Richard O'Brien, “Time Warp”. 1975.
+“So he’s saving the world and destroying it, all at once?”
+
+“Family trait,” said Wen. “It is what Time does at every instant.”
+    -Terry Pratchett, “Thief of Time”. 2001.
 %%%%
 Waterstrike spell
 
@@ -939,13 +956,6 @@ buckler
  But who can get another life again?”
     -Archilochos. 7th cent. B.C.
      trans. William H. Goodwin, 1878.
-%%%%
-cloak of the Thief
-
-“so long suckers! i rev up my motorcylce and create a huge cloud of smoke.
- when the cloud dissipates im lying completely dead on the pavement”
-    -wint, @dril Twitter. July 26, 2016
-# https://twitter.com/dril/status/757914951868485632/
 %%%%
 chain mail
 
@@ -2570,6 +2580,12 @@ HAMLET [Drawing his sword.]: How now! a rat? Dead, for a ducat, dead
     -William Shakespeare, _The Tragedy of Hamlet, Prince of Denmark_, III, 4.
 1603.
 %%%%
+__s_suffix
+
+“Ere the worm pierce your winding-sheet, ere the spider
+ Make a thin curtain for your epitaphs.”
+    - John Webster, _The White Devil_, V, 6. 1612.
+%%%%
 __cap-D_suffix
 
 “On the other hand, Confucius is made to say to his disciples, ‘I know how
@@ -2818,6 +2834,10 @@ chonchon
  and have been known to suck the blood of sleepers.”
     - _A Book of Creatures_, 2015.
 %%%%
+clockwork bee
+
+<Launch Clockwork Bee spell>
+%%%%
 crimson imp
 
 “The Devil, too, sometimes steals human children; it is not infrequent for him
@@ -2885,6 +2905,10 @@ diamond obelisk
  culture and in the culture of future observers.”
     -“Expert Judgment on Markers to Deter Inadvertent Human Intrusion into the
       Waste Isolation Pilot Plant”, Sandia National Laboratories report. 1993
+%%%%
+dormant clockwork bee
+
+<Launch Clockwork Bee spell>
 %%%%
 oblivion hound
 
@@ -3336,7 +3360,7 @@ lost soul
   Her feet leave no tracks on the dew-covered ground.
  Her hand gently beckons, she whispers your name—
   But those who go with her are never the same.”
-    -Magic: the Gathering
+    -Magic: the Gathering, 1994.
 %%%%
 manticore
 
@@ -3744,6 +3768,12 @@ rakshasa
     -_Mahābhārata_, Adi Parva, Hidimva-vadha Parva, section CLIV. ca. 500 B.C.
      trans. Kisari Mohan Ganguli, 1883.
 %%%%
+raven
+
+“The Hatter opened his eyes very wide on hearing this; but all he said was ‘Why
+is a raven like a writing-desk?’”
+    -Lewis Carroll, Alice’s Adventures in Wonderland
+%%%%
 reaper
 
 “All our times have come.
@@ -3906,18 +3936,6 @@ skeletal warrior
  Stretched, as if asking alms,
  Why dost thou haunt me?”
     -Henry Wadsworth Longfellow, “The Skeleton in Armor”. 1841.
-%%%%
-skeleton
-
-“God save us from the skeleton
- Who sitteth at the feast!”
-    -James Jeffrey Roche, _The Skeleton at the Feast_. 1890.
-%%%%
-sky beast
-
-“Her own mother lived the latter years of her life in the horrible suspicion
- that electricity was dripping invisibly all over the house.”
-    -James Thurber, _My Life and Hard Times_. 1934.
 %%%%
 slime creature
 
@@ -4168,6 +4186,7 @@ two-headed ogre
 <ogre>
 %%%%
 tyrant leech
+
  Scully: “Where the hell did it come from?”
  Mulder: “I don’t know, but it looks like I’m going to have to tell Skinner
           that his suspect is a giant bloodsucking worm after all.”
@@ -4224,6 +4243,14 @@ vampire bat
 “For something is amiss and out of place
  When mice with wings can wear a human face.”
     -Theodore Roethke, “The Bat”. 1938.
+%%%%
+vampire mosquito
+
+“I lit a thin green candle
+ To make you jealous of me
+ But the room just filled up with mosquitoes
+ They heard that my body was free”
+    -Leonard Cohen, “One of Us Cannot Be Wrong”. 1967.
 %%%%
 very ugly thing
 

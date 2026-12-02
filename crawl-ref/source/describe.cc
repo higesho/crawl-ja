@@ -134,7 +134,8 @@ int show_description(const string &body, const tile_def *tile)
     return show_description(inf, tile);
 }
 
-int show_description(const describe_info &inf, const tile_def *tile)
+int show_description(const describe_info &inf, const tile_def *tile,
+                     const string &extra)
 {
     auto vbox = make_shared<Box>(Widget::VERT);
 
@@ -179,6 +180,7 @@ int show_description(const describe_info &inf, const tile_def *tile)
         "[<w>!</w>]: Description|<w>Quote</w>",
     };
 
+    shared_ptr<Text> desc_text;
     for (int i = 0; i < (inf.quote.empty() ? 1 : 2); i++)
     {
         const auto &desc = descs[static_cast<int>(i)];
@@ -186,6 +188,8 @@ int show_description(const describe_info &inf, const tile_def *tile)
         auto fs = formatted_string::parse_string(trimmed_string(desc));
         auto text = make_shared<Text>(fs);
         text->set_wrap_text(true);
+        if (i == 0)
+            desc_text = text;
         scroller->set_child(text);
         desc_sw->add_child(std::move(scroller));
         more_sw->add_child(make_shared<Text>(
@@ -207,7 +211,10 @@ int show_description(const describe_info &inf, const tile_def *tile)
     auto popup = make_shared<ui::Popup>(vbox);
 
     bool done = false;
+    bool show_extra = false;
     int lastch;
+    // These both use ! to show more, so can't coexist.
+    ASSERT(inf.quote.empty() || extra.empty());
     popup->on_keydown_event([&](const KeyEvent& ev) {
         lastch = ev.key();
         // 日本語版: 左右(パッドの十字)でも引用のページへ切り替える(§10)
@@ -215,6 +222,17 @@ int show_description(const describe_info &inf, const tile_def *tile)
                                    || lastch == CK_LEFT || lastch == CK_RIGHT))
         {
             desc_sw->current() = more_sw->current() = 1 - desc_sw->current();
+        else if (!extra.empty() && lastch == '!')
+        {
+            show_extra = !show_extra;
+            desc_text->set_text(formatted_string::parse_string(
+                show_extra ? extra : descs[0]));
+#ifdef USE_TILE_WEB
+            tiles.json_open_object();
+            tiles.json_write_string("body",
+                desc_text->get_text().to_colour_string(LIGHTGREY));
+            tiles.ui_state_change("describe-spell-success", -1);
+#endif
         }
         else
             done = ui::key_exits_popup(lastch, true);
@@ -499,6 +517,12 @@ static const vector<property_descriptor> & _get_all_artp_desc_data()
         { ARTP_BANE,
             "It inflicts you with a random bane when you equip it.",
             prop_note::plain },
+        { ARTP_CHAOS_GUARD,
+            "It may inflict chaotic effects on those who attack you.",
+            prop_note::plain },
+        { ARTP_CHAOS_STRIKE,
+            "It may inflict chaos on those you attack in melee.",
+            prop_note::plain },
     };
     return data;
 }
@@ -591,6 +615,11 @@ static const vector<artefact_prop_type> artprop_annotation_order =
     ARTP_ENHANCE_AIR,
     ARTP_ENHANCE_EARTH,
     ARTP_ENHANCE_ALCHEMY,
+
+    // List after other artprops (since it's harder to list it before all
+    // unrand-specific props).
+    ARTP_CHAOS_GUARD,
+    ARTP_CHAOS_STRIKE,
 };
 
 static vector<string> _randart_propnames(const item_def& item,
@@ -608,7 +637,10 @@ static vector<string> _randart_propnames(const item_def& item,
     if (is_unrandom_artefact(item))
     {
         entry = get_unrand_entry(item.unrand_idx);
-        if (testbits(item.flags, ISFLAG_CHAOTIC))
+
+        // Chaotic weapons get a second 'fake' brand that must be noted this
+        // way, but chaotic armour get an actual artprop that is listed normally.
+        if (testbits(item.flags, ISFLAG_CHAOTIC) && item.base_type == OBJ_WEAPONS)
             propnames.push_back("chaos,");
     }
     const bool skip_ego = is_unrandom_artefact(item)
@@ -892,8 +924,8 @@ static string _format_dbrand(string dbrand)
         {
             ASSERT(brand.size() == 2);
             const string &desc = brand[1];
-            const int prefix_len = max(MAX_ARTP_NAME_LEN + 1, (int)brand[0].size() + 2);
-            const string pre = padded_str(brand[0] + ":", prefix_len);
+            const int prefix_min_len = MAX_ARTP_NAME_LEN + 1;
+            const string pre = padded_str(brand[0] + ": ", prefix_min_len);
             out.push_back(_format_prop_desc(pre, desc));
         }
     }
@@ -934,83 +966,6 @@ static string _artefact_descrip(const item_def &item)
     return out.str();
 }
 
-static const char *trap_names[] =
-{
-#if TAG_MAJOR_VERSION == 34
-    "harlequin's", "archmage's", "spear",
-#endif
-#if TAG_MAJOR_VERSION > 34
-    "tyrant's",
-    "archmage's",
-    "harlequin's",
-    "devourer's",
-    "dispersal",
-    "teleport",
-#endif
-    "permanent teleport",
-    "alarm",
-#if TAG_MAJOR_VERSION == 34
-    "tyrant's", "bolt",
-#endif
-    "net",
-    "Zot",
-#if TAG_MAJOR_VERSION == 34
-    "devourer's",
-#endif
-    "shaft",
-    "passage",
-    "pressure plate",
-    "web",
-#if TAG_MAJOR_VERSION == 34
-    "gas", "teleport", "shadow", "dormant shadow", "dispersal"
-#endif
-};
-
-// 日本語版: trap_name() / full_trap_name() は Lua(c_trap_is_safe, l-view.cc)や
-// 英語の地形名(directn.cc の _base_feature_desc)に使うので英語のまま。
-// 表示側で tagged_jtrans("[feature]", full_trap_name(...)) で訳す。
-string trap_name(trap_type trap)
-{
-    COMPILE_CHECK(ARRAYSZ(trap_names) == NUM_TRAPS);
-
-    if (trap >= 0 && trap < NUM_TRAPS)
-        return trap_names[trap];
-    return "";
-}
-
-string full_trap_name(trap_type trap)
-{
-    string basename = trap_name(trap);
-    switch (trap)
-    {
-    case TRAP_GOLUBRIA:
-        return basename + " of Golubria";
-    case TRAP_PLATE:
-    case TRAP_WEB:
-    case TRAP_SHAFT:
-        return basename;
-    default:
-        return basename + " trap";
-    }
-}
-
-int str_to_trap(const string &s)
-{
-    // "Zot trap" is capitalised in trap_names[], but the other trap
-    // names aren't.
-    const string tspec = lowercase_string(s);
-
-    // allow a couple of synonyms
-    if (tspec == "random" || tspec == "any")
-        return TRAP_RANDOM;
-
-    for (int i = 0; i < NUM_TRAPS; ++i)
-        if (tspec == lowercase_string(trap_names[i]))
-            return i;
-
-    return -1;
-}
-
 /**
  * How should this panlord be described?
  *
@@ -1019,7 +974,8 @@ int str_to_trap(const string &s)
  * @returns a string including a description of its head, its body, its flight
  *          mode (if any), and how it smells or looks.
  */
-static string _describe_demon(const string& name, bool flying, colour_t colour)
+static string _describe_demon(const string& name, bool flying, colour_t colour,
+                              const string& descriptor)
 {
     const uint32_t seed = hash32(&name[0], name.size());
     #define HRANDOM_ELEMENT(arr, id) arr[hash_with_seed(ARRAYSZ(arr), seed, id)]
@@ -1151,8 +1107,11 @@ static string _describe_demon(const string& name, bool flying, colour_t colour)
     // 日本語では「名前は〜の一柱である。〜の体をしている。(翼)(頭)」の
     // 文に分けて組み立てる。部位の訳は [demon *] タグ付きキー。
     ostringstream description;
-    description << make_stringf(jtransc("One of the many lords of Pandemonium, %s."),
-                                name.c_str());
+
+    if (!descriptor.empty())
+        description << "One of the " << descriptor << " lords of Pandemonium, " << name << " has ";
+    else
+        description << "One of the many lords of Pandemonium, " << name << " has ";
 
     const string body = tagged_jtrans("[demon body]",
                                       HRANDOM_ELEMENT(body_types, 2));
@@ -1180,6 +1139,9 @@ static string _describe_demon(const string& name, bool flying, colour_t colour)
 
     if (colour == ETC_RANDOM)
         description << jtrans(" It changes colour whenever you look at it.");
+
+    if (!descriptor.empty())
+        description << "\n\nIt seems like it would really prefer not to be here right now.";
 
     return description.str();
 }
@@ -1284,7 +1246,12 @@ static int _item_training_target(const item_def &item)
         return current_skill < min_skill ? min_skill : max_skill;
     }
     if (item.base_type == OBJ_BAUBLES)
-        return get_form(transformation::flux)->min_skill * 10;
+    {
+        if (item.sub_type == BAUBLE_FLUX)
+            return get_form(transformation::flux)->min_skill * 10;
+        else if (item.sub_type == BAUBLE_CENTIPEDE)
+            return CENTIPEDE_BAUBLE_MINSKILL;
+    }
     return 0;
 }
 
@@ -1368,6 +1335,15 @@ static string _your_skill_desc(skill_type skill, bool show_target_button,
                             target_button_desc.c_str());
 }
 
+static string _xl_cost_desc(int experience)
+{
+    const int level_diff = xp_to_level_diff(experience / 10, 10);
+    return make_stringf("%s %d.%d XLs",
+                        (you.experience_level + (level_diff + 9) / 10) > 27
+                            ? "the equivalent of" : "about",
+                        level_diff / 10, level_diff % 10);
+}
+
 /**
  * Produce a description of a skill target for items where specific targets are
  * relevant.
@@ -1378,7 +1354,7 @@ static string _your_skill_desc(skill_type skill, bool show_target_button,
  * value.
  */
 static string _skill_target_desc(skill_type skill, int scaled_target,
-                                        unsigned int training)
+                                        unsigned int training, bool base)
 {
     string description = "";
     scaled_target = min(scaled_target, 270);
@@ -1388,8 +1364,7 @@ static string _skill_target_desc(skill_type skill, int scaled_target,
                                     (training != you.training[skill]);
 
     const skill_diff diffs = skill_level_to_diffs(skill,
-                                (double) scaled_target / 10, training, false);
-    const int level_diff = xp_to_level_diff(diffs.experience / 10, 10);
+                                (double) scaled_target / 10, training, base);
 
     if (max_training)
         description += jtrans("At 100% training ");
@@ -1403,17 +1378,14 @@ static string _skill_target_desc(skill_type skill, int scaled_target,
 
     const bool equiv = (you.experience_level + (level_diff + 9) / 10) > 27;
     description += make_stringf(
-        jtransc(hypothetical
-                ? (equiv ? "you would reach %d.%d in the equivalent of %d.%d XLs."
-                         : "you would reach %d.%d in about %d.%d XLs.")
-                : (equiv ? "you reach %d.%d in the equivalent of %d.%d XLs."
-                         : "you reach %d.%d in about %d.%d XLs.")),
+        "you %sreach %d.%d in %s.",
+            hypothetical ? "would " : "",
             scaled_target / 10, scaled_target % 10,
-            level_diff / 10, level_diff % 10);
+            _xl_cost_desc(diffs.skill_experience).c_str());
     if (you.wizard)
     {
         description += make_stringf("\n    (%d xp, %d skp)",
-                                    diffs.experience, diffs.skill_points);
+                                    diffs.skill_experience, diffs.skill_points);
     }
     return description;
 }
@@ -1423,14 +1395,27 @@ static string _skill_target_desc(skill_type skill, int scaled_target,
  * current training rate.
  */
 static void _append_skill_target_desc(string &description, skill_type skill,
-                                        int scaled_target)
+                                        int scaled_target, int indent,
+                                        bool base = false)
 {
+    const string prefix = "\n" + string(indent, ' ');
+    scaled_target = min(scaled_target, 270);
+    if (!base && skill_points_for_level(skill, scaled_target) < 0)
+    {
+        description += prefix + make_stringf("You cannot currently reach %d.%d.",
+                                             scaled_target / 10,
+                                             scaled_target % 10);
+        return;
+    }
     if (!you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-        description += "\n    " + _skill_target_desc(skill, scaled_target, 100);
+    {
+        description += prefix + _skill_target_desc(skill, scaled_target, 100,
+                                                   base);
+    }
     if (you.training[skill] > 0 && you.training[skill] < 100)
     {
-        description += "\n    " + _skill_target_desc(skill, scaled_target,
-                                                    you.training[skill]);
+        description += prefix + _skill_target_desc(skill, scaled_target,
+                                                   you.training[skill], base);
     }
 }
 
@@ -1445,9 +1430,9 @@ static string _desc_attack_delay(const item_def &item)
             artefact_set_property(dummy, ARTP_BRAND, SPWPN_NORMAL);
     }
 
-    const int cur_delay = you.attack_delay_with(&dummy).expected();
+    const float cur_delay = round(you.attack_delay_with(&dummy).expected());
 
-    return make_stringf(jtrans_notrimc("\n    Current attack delay: %.1f."), (float)cur_delay / 10);
+    return make_stringf(jtrans_notrimc("\n    Current attack delay: %.1f."), cur_delay / 10);
 }
 
 static string _describe_missile_dmg_brand(const item_def &item)
@@ -1481,6 +1466,8 @@ string damage_rating(const item_def *item, int *rating_value)
     }
 
     const bool thrown = item && item->base_type == OBJ_MISSILES;
+    const bool archery = item && is_range_weapon(*item)
+                              && you.wearing_ego(OBJ_ARMOUR, SPARM_ARCHERY);
     if (item && !thrown && !is_weapon(*item))
         return jtrans("0.");
 
@@ -1521,6 +1508,10 @@ string damage_rating(const item_def *item, int *rating_value)
     rating /= DAM_RATE_SCALE;
     rating += plusses;
 
+    // this is a final damage multiplier, it applies after enchant
+    if (archery)
+        rating = player_archery_damage_bonus(rating, false);
+
     if (rating_value)
         *rating_value = rating;
 
@@ -1546,8 +1537,12 @@ string damage_rating(const item_def *item, int *rating_value)
 
     const string dmg_brand_desc = thrown ? _describe_missile_dmg_brand(*item) : "";
 
+    const string archery_bonus_string = archery ? make_stringf(" x %d%% (Archery)",
+            100 + you.wearing_ego(OBJ_ARMOUR, SPARM_ARCHERY) * you.skill (SK_ARMOUR))
+                                               : "";
+
     return make_stringf(
-        jtransc("%d (Base %s x %d%% (%s) x %d%% (%s)%s)%s."),
+        "%d (Base %s x %d%% (%s) x %d%% (%s)%s)%s%s.",
         rating,
         base_dam_desc.c_str(),
         stat_mult,
@@ -1555,7 +1550,8 @@ string damage_rating(const item_def *item, int *rating_value)
         skill_mult,
         tagged_jtransc("[dmg rating]", use_weapon_skill ? "Skill" : "Fight"),
         plusses_desc.c_str(),
-        dmg_brand_desc.c_str());
+        dmg_brand_desc.c_str(),
+        archery_bonus_string.c_str());
 }
 
 static string _weapon_ego_key(brand_type ego)
@@ -1567,13 +1563,71 @@ static string _weapon_ego_key(brand_type ego)
     return ego_key;
 }
 
+/*
+ * Given some name, return a weapon ego type. Tries to match the description as found in
+ * special_weapon_type_name(), either terse or not. If `partial_matches` is set, it will fill the vector with
+ * any partial matches it finds. If there is exactly one, will return this weapon ego, otherwise, will fail.
+ *
+ * @param partial_matches   an optional pointer to a vector, in case the consumer wants to do something
+ *                          with the partial match results (e.g. show them to the user). If this is `nullptr`,
+ *                          will accept only exact matches.
+ *
+ * @return the weapon ego type if successful, otherwise NUM_SPECIAL_WEAPONS if it can't find a single match.
+ */
+brand_type weapon_ego_from_name(string name, vector<brand_type> *partial_matches)
+{
+    brand_type wpn = NUM_SPECIAL_WEAPONS;
+
+    string spec = lowercase_string(name);
+
+    for (int i = 0; i < NUM_SPECIAL_WEAPONS; ++i)
+    {
+        brand_type bt = static_cast<brand_type>(i);
+        const string bt_name_terse_c = brand_type_name(bt, true);
+        const string bt_name_nonterse_c = brand_type_name(bt, false);
+        if (bt_name_terse_c.empty() && bt_name_nonterse_c.empty())
+            continue;
+        const string bt_name_terse = lowercase_string(bt_name_terse_c);
+        const string bt_name_nonterse = lowercase_string(bt_name_nonterse_c);
+
+        const string full_bt_name = bt_name_nonterse + " (" + bt_name_terse + ")";
+        if (spec == full_bt_name)
+        {
+            wpn = bt;
+            break;
+        }
+
+        if (partial_matches && (strstr(spec.c_str(), bt_name_terse.c_str())
+                                || strstr(spec.c_str(), bt_name_nonterse.c_str())))
+        {
+            partial_matches->push_back(bt);
+        }
+    }
+
+    // If only one matching weapon ego, use that.
+    if (partial_matches && wpn == NUM_SPECIAL_WEAPONS && partial_matches->size() == 1)
+        return (*partial_matches)[0];
+
+    return wpn;
+}
+
+// Check whether this item is actually in the player's inventory, rather than
+// merely a copy of an inventory item (as stash search creates), which we must
+// not interact with.
+static bool _is_original_inventory_item(const item_def &item)
+{
+    return in_inventory(item)
+           && item.link >= 0 && item.link <= ENDOFPACK
+           && &item == &you.inv[item.link];
+}
+
 static void _append_skill_needed(string &description, const item_def &item,
                                  bool indent = true, string skill_padding = "")
 {
     const skill_type skill = _item_training_skill(item);
     const int target_skill = _item_training_target(item);
     const bool below_target = _is_below_training_target(item, true);
-    const bool can_set_target = below_target && in_inventory(item)
+    const bool can_set_target = below_target && _is_original_inventory_item(item)
                                 && !you.has_mutation(MUT_DISTRIBUTED_TRAINING);
     const bool useful = !is_useless_item(item) && crawl_state.need_save;
     if (useful)
@@ -1586,24 +1640,110 @@ static void _append_skill_needed(string &description, const item_def &item,
     }
 
     if (below_target)
-        _append_skill_target_desc(description, skill, target_skill);
+        _append_skill_target_desc(description, skill, target_skill, 4);
+}
+
+static void _append_penalty(string &description, const item_def *source,
+                            const int penalty, const int penalty_scale)
+{
+    if (!source)
+        return;
+    description += "\n";
+    description += uppercase_first(source->name(DESC_YOUR));
+
+    if (penalty >= penalty_scale)
+    {
+        description += make_stringf(" slows your attacks with this weapon by %.1f",
+                       penalty / (10.0f * penalty_scale));
+    }
+    else
+        description += " slightly slows your attacks with this weapon";
+
+    description += ".";
+}
+
+// Max damage from a magical staff with a given amount of staff & evo skill
+static int _staff_max_damage(stave_type staff, int staff_skill, int evo_skill)
+{
+    return max(0, (2 * staff_skill + evo_skill) * staff_damage_mult(staff) / 80 - 1);
+}
+
+// Chance to activate the bonus staff damage, as a percentage.
+static int _staff_proc_chance(int staff_skill, int evo_skill)
+{
+    int chance = (evo_skill * 200 + staff_skill * 100) / 30;
+
+    if (chance > 100)
+        return 100;
+
+    return chance;
+}
+
+static string _staff_damage_type_string(stave_type staff)
+{
+    // "earth" tries to communicate the damage reduction when flying
+    // XXX "conj" isn't a damage type, but we want to communicate
+    // that the damage is flat staff bonus damage somehow.
+    switch (staff)
+    {
+    case STAFF_FIRE:
+        return "fire";
+    case STAFF_COLD:
+        return "cold";
+    case STAFF_AIR:
+        return "elec";
+    case STAFF_EARTH:
+        return "earth";
+    case STAFF_NECROMANCY:
+        return "pain";
+    case STAFF_ALCHEMY:
+        return "poison";
+    case STAFF_CONJURATION:
+        return "energy";
+    default:
+        return "buggy";
+    }
+}
+
+static string _player_staff_damage_string(const item_def &item)
+{
+    // Sac artifice fully prevents staff bonus damage, even though you can
+    // "normally" get some without training Evocations.
+    if (you.get_mutation_level(MUT_NO_ARTIFICE))
+    {
+        return make_stringf("Your inability to use magical devices prevents you"
+                            " from drawing on the full power of this staff in "
+                            "melee.");
+    }
+
+    const stave_type staff = static_cast<stave_type>(item.sub_type);
+    int staff_magic_skill = you.skill(staff_skill(staff));
+    int evo_skill = you.skill(SK_EVOCATIONS);
+
+    int proc_chance = _staff_proc_chance(staff_magic_skill, evo_skill);
+    int maxdam = _staff_max_damage(staff, staff_magic_skill, you.skill(SK_EVOCATIONS));
+
+    if (proc_chance == 0 || maxdam == 0)
+    {
+        return make_stringf("Your skills are insufficient to deal any "
+                            "additional %s damage using this staff.",
+                            _staff_damage_type_string(staff).c_str());
+    }
+
+    return make_stringf("At your current Evocations and %s skills, it has a "
+                        "%d%% chance to deal up to %d additional %s damage%s.",
+                        skill_name(staff_skill(staff)),
+                        proc_chance,
+                        maxdam,
+                        _staff_damage_type_string(staff).c_str(),
+                        staff == STAFF_EARTH ? " that is resisted by flying"
+                        : "");
 }
 
 static void _append_weapon_stats(string &description, const item_def &item)
 {
     const int base_dam = property(item, PWPN_DAMAGE);
     const int mindelay_skill = _item_training_target(item);
-
-    if (item.base_type == OBJ_STAVES
-        && item.is_identified()
-        && staff_skill(static_cast<stave_type>(item.sub_type)) != SK_NONE
-        && is_useless_skill(staff_skill(static_cast<stave_type>(item.sub_type))))
-    {
-        description += make_stringf(
-            jtrans_notrimc("Your inability to study %s prevents you from drawing on the"
-            " full power of this staff in melee.\n\n"),
-            skill_name_jc(staff_skill(static_cast<stave_type>(item.sub_type))));
-    }
 
     if (is_unrandom_artefact(item, UNRAND_WOE))
     {
@@ -1630,38 +1770,42 @@ static void _append_weapon_stats(string &description, const item_def &item)
 
     _append_skill_needed(description, item);
 
-    if (is_slowed_by_armour(&item))
+    // Add penalties for armour and shield.
+    const int penalty_scale = 20;
+    vector<string> would_slow;
+    if (is_slowed_by_armour(&item) && you_can_wear(SLOT_BODY_ARMOUR) != false)
     {
-        const int penalty_scale = 100;
-        const int armour_penalty = you.adjusted_body_armour_penalty(penalty_scale, true);
-        description += "\n";
-        if (armour_penalty)
+        const int body_armour_penalty =
+            you.adjusted_body_armour_penalty(penalty_scale, true);
+        if (body_armour_penalty)
         {
-            const item_def *body_armour = you.body_armour();
-            const string armour_name = body_armour
-                                       ? body_armour->name(DESC_YOUR)
-                                       : jtrans("Your heavy armour");
-
-            const bool significant = armour_penalty >= penalty_scale;
-            if (significant)
-            {
-                description +=
-                    make_stringf(jtransc("%s slows your attacks with this weapon by %.1f."),
-                                 armour_name.c_str(),
-                                 armour_penalty / (10.0f * penalty_scale));
-            }
-            else
-            {
-                description += make_stringf(
-                    jtransc("%s slightly slows your attacks with this weapon."),
-                    armour_name.c_str());
-            }
+            _append_penalty(description, you.body_armour(),
+                            body_armour_penalty, penalty_scale);
         }
         else
+            would_slow.push_back("heavy armour");
+    }
+
+    const item_def *shield = you.shield();
+    if (you.skill(SK_SHIELDS) < MAX_SKILL_LEVEL
+        && you_can_wear(SLOT_OFFHAND) != false
+        && you.hands_reqd(item) == HANDS_ONE)
+    {
+        if (shield)
         {
-            description += jtrans("Wearing heavy armour would reduce your attack "
-                                  "speed with this weapon.");
+            _append_penalty(description, shield,
+                            you.adjusted_shield_penalty(penalty_scale), penalty_scale);
         }
+        else
+            would_slow.push_back("a shield");
+    }
+
+    if (!would_slow.empty())
+    {
+        description += "\nWearing "
+                       + comma_separated_line(would_slow.begin(),
+                                              would_slow.end(), " or ")
+                       + " would reduce your attack speed with this weapon.";
     }
 
     const bool want_player_stats = !is_useless_item(item) && crawl_state.need_save;
@@ -1669,6 +1813,12 @@ static void _append_weapon_stats(string &description, const item_def &item)
     {
         description += _desc_attack_delay(item);
         description += jtrans_notrim("\nDamage rating: ") + damage_rating(&item);
+        if (item.base_type == OBJ_STAVES
+            && item.is_identified()
+            && staff_skill(static_cast<stave_type>(item.sub_type)) != SK_NONE)
+        {
+            description += "\n" + _player_staff_damage_string(item);
+        }
     }
 
     const string brand_desc = _describe_weapon_brand(item);
@@ -1838,15 +1988,21 @@ static string _describe_point_change(float points)
 }
 
 static string _describe_point_diff(int original,
-                                   int changed, int scale = 100)
+                                   int changed,
+                                   bool round_nearest = false,
+                                   int scale = 100)
 {
     string description;
 
     if (original == changed)
         return jtrans("remain unchanged");
 
-    // Truncate to 1 decimal place, rather than round (so that it matches what
-    // will be displayed as the player's AC/EV if they actually put this on.)
+    if (round_nearest)
+    {
+        original = original + scale / 20;
+        changed = changed + scale / 20;
+    }
+    // Truncate to 1 decimal place.
     original = original / (scale / 10) * 10;
     changed = changed / (scale / 10) * 10;
 
@@ -1885,10 +2041,32 @@ static string _equipment_switchto_string(const item_def &item)
         return "wearing";
 }
 
+static void _largest_spell_fail_change(
+    const FixedVector<int, MAX_KNOWN_SPELLS> &cur_fail,
+    const FixedVector<int, MAX_KNOWN_SPELLS> &next_fail,
+    int &fail_change, int &visible_fail_change)
+{
+    fail_change = 0;
+    visible_fail_change = 0;
+    for (int i = 0; i < MAX_KNOWN_SPELLS; ++i)
+    {
+        if (cur_fail[i] != next_fail[i])
+        {
+            int new_fail_change = next_fail[i] - cur_fail[i];
+            int new_visible_fail_change = failure_rate_to_int(next_fail[i])
+                                            - failure_rate_to_int(cur_fail[i]);
+            if (abs(new_fail_change) > abs(fail_change))
+                fail_change = new_fail_change;
+            if (abs(new_visible_fail_change) > abs(visible_fail_change))
+                visible_fail_change = new_visible_fail_change;
+        }
+    }
+}
+
 /**
  * Describe how (un)equipping a piece of equipment might change the player's
- * AC/EV/SH and spell failure. We don't include temporary buffs in this
- * calculation.
+ * AC/EV/SH, spell failure, and attack delay. We don't include temporary buffs
+ * in this calculation.
  *
  * @param item    The item whose description we are writing.
  * @param remove  Whether the item is already equipped, and thus whether to
@@ -1898,45 +2076,25 @@ static string _equipment_switchto_string(const item_def &item)
 static string _equipment_property_change_description(const item_def &item,
                                                      bool remove = false)
 {
-    // First, test if there is any AC/EV/SH change at all.
-    const int cur_ac = you.base_ac(100);
-    const int cur_ev = you.evasion_scaled(100, true);
-    const int cur_sh = player_displayed_shield_class(100, true);
-    int new_ac, new_ev, new_sh;
-    FixedVector<int, MAX_KNOWN_SPELLS> cur_fail, new_fail;
-    for (int i = 0; i < MAX_KNOWN_SPELLS; ++i)
-        cur_fail[i] = raw_spell_fail(you.spells[i]);
-
+    const player_stats cur = you.calc_stats(100);
+    player_stats next;
     if (remove)
-        you.preview_stats_without_specific_item(100, item, &new_ac, &new_ev, &new_sh, &new_fail);
+        next = you.preview_stats_without_specific_item(100, item);
     else if (item.base_type == OBJ_TALISMANS)
-        you.preview_stats_in_specific_form(100, item, &new_ac, &new_ev, &new_sh, &new_fail);
+        next = you.preview_stats_in_specific_form(100, item);
     else
-        you.preview_stats_with_specific_item(100, item, &new_ac, &new_ev, &new_sh, &new_fail);
+        next = you.preview_stats_with_specific_item(100, item);
 
-    // Check if any spell failures changed, and save the greatest magnitude that
-    // any of them changed.
-    int fail_change = 0;
-    int visible_fail_change = 0;
-    for (int i = 0; i < MAX_KNOWN_SPELLS; ++i)
-    {
-        if (cur_fail[i] != new_fail[i])
-        {
-            int new_fail_change = new_fail[i] - cur_fail[i];
-            int new_visible_fail_change = failure_rate_to_int(new_fail[i])
-                                            - failure_rate_to_int(cur_fail[i]);
-            if (abs(new_fail_change) > abs(fail_change))
-                fail_change = new_fail_change;
-            if (abs(new_visible_fail_change) > abs(visible_fail_change))
-                visible_fail_change = new_visible_fail_change;
-        }
-    }
+    int fail_change, visible_fail_change;
+    _largest_spell_fail_change(cur.fail, next.fail, fail_change,
+                               visible_fail_change);
 
-    // If we're previewing non-armour and there is no AC/EV/SH change, print no
+    // If we're previewing non-armour and there is no relevant change, print no
     // extra description at all (since almost all items of these types will
     // change nothing)
-    if (cur_ac == new_ac && cur_ev == new_ev && cur_sh == new_sh
+    if (cur.ac == next.ac && cur.ev == next.ev && cur.sh == next.sh
         && fail_change == 0
+        && (cur.delay == next.delay || item.base_type == OBJ_WEAPONS)
         && (item.base_type != OBJ_ARMOUR || item.sub_type == ARM_ORB))
     {
         return "";
@@ -1968,28 +2126,32 @@ static string _equipment_property_change_description(const item_def &item,
             _equip_type_name(item).c_str());
     }
 
-    // Always display AC line on proper armour, even if there is no change
+    // Always display AC line on proper armour, even if there is no change.
+    //
+    // For AC, EV and SH we round down rather than to the nearest 0.1, so that
+    // displayed values match the one that will be shown if this is actually
+    // equipped.
     if (item.base_type == OBJ_ARMOUR && get_armour_slot(item) != SLOT_OFFHAND
-        || cur_ac != new_ac)
+        || cur.ac != next.ac)
     {
-        description += make_stringf(jtrans_notrimc("\nYour AC would %s."),
-                           _describe_point_diff(cur_ac, new_ac).c_str());
+        description += "\nYour AC would "
+                       + _describe_point_diff(cur.ac, next.ac) + ".";
     }
 
     // Always display EV line on non-orb armour, even if there is no change
     // XXX perhaps this shouldn't display on basic aux armour?
     if (item.base_type == OBJ_ARMOUR && item.sub_type != ARM_ORB
-        || cur_ev != new_ev)
+        || cur.ev != next.ev)
     {
-        description += make_stringf(jtrans_notrimc("\nYour EV would %s."),
-                           _describe_point_diff(cur_ev, new_ev).c_str());
+        description += "\nYour EV would "
+                       + _describe_point_diff(cur.ev, next.ev) + ".";
     }
 
     // Always display SH line on shields, even if there is no change
-    if (is_shield(item) || cur_sh != new_sh)
+    if (is_shield(item) || cur.sh != next.sh)
     {
-        description += make_stringf(jtrans_notrimc("\nYour SH would %s."),
-                           _describe_point_diff(cur_sh, new_sh).c_str());
+        description += "\nYour SH would "
+                       + _describe_point_diff(cur.sh, next.sh) + ".";
     }
 
     if (fail_change != 0)
@@ -2009,24 +2171,38 @@ static string _equipment_property_change_description(const item_def &item,
         }
     }
 
+    // Describe even an unchanged attack delay for shields, and for body armour
+    // with a ranged weapon.
+    //
+    // Never describe it for weapons.
+    const bool always_describe_delay = item.base_type == OBJ_ARMOUR
+        && (is_shield(item)
+            || (get_armour_slot(item) == SLOT_BODY_ARMOUR
+                && is_slowed_by_armour(you.weapon())));
+    if ((always_describe_delay || cur.delay != next.delay)
+        && item.base_type != OBJ_WEAPONS)
+    {
+        // We round attack delay to the nearest aut to match what is displayed
+        // elsewhere.
+        description += "\nYour attack delay would "
+            + _describe_point_diff(cur.delay / 10, next.delay / 10, true) + ".";
+    }
+
     return description;
 }
 
-static string _spell_fail_change_description(const item_def &item,
-                                             bool remove = false)
+static FixedVector<int, MAX_KNOWN_SPELLS> _spell_fail_rates()
 {
-    int dummy1, dummy2, dummy3;
-    FixedVector<int, MAX_KNOWN_SPELLS> cur_fail, new_fail;
+    FixedVector<int, MAX_KNOWN_SPELLS> fail;
     for (int i = 0; i < MAX_KNOWN_SPELLS; ++i)
-        cur_fail[i] = raw_spell_fail(you.spells[i]);
+        fail[i] = raw_spell_fail(you.spells[i]);
+    return fail;
+}
 
-    if (remove)
-        you.preview_stats_without_specific_item(100, item, &dummy1, &dummy2, &dummy3, &new_fail);
-    else if (item.base_type == OBJ_TALISMANS)
-        you.preview_stats_in_specific_form(100, item, &dummy1, &dummy2, &dummy3, &new_fail);
-    else
-        you.preview_stats_with_specific_item(100, item, &dummy1, &dummy2, &dummy3, &new_fail);
-
+static string _spell_fail_change_list(FixedVector<int, MAX_KNOWN_SPELLS> cur_fail,
+                                      FixedVector<int, MAX_KNOWN_SPELLS> new_fail,
+                                      const string &condition)
+{
     // Check if any spell failures changed.
     int fail_change = 0;
     for (int i = 0; i < MAX_KNOWN_SPELLS; ++i)
@@ -2063,14 +2239,9 @@ static string _spell_fail_change_description(const item_def &item,
 
     // Otherwise, generate a complete list of all non-trivial changes
     string desc;
-    desc = jtrans(remove
-                  ? (fail_change < 0
-                     ? "If you removed this item, your spell failure would worsen:"
-                     : "If you removed this item, your spell failure would improve:")
-                  : (fail_change < 0
-                     ? "If you equipped this item, your spell failure would worsen:"
-                     : "If you equipped this item, your spell failure would improve:"))
-           + "\n";
+    desc = make_stringf("%s, your spell failure would %s:\n",
+                        condition.c_str(),
+                        fail_change < 0 ? "worsen" : "improve");
 
     // Sort spells by degree of change in their fail rates (and then by
     // absolute fail rate after that)
@@ -2090,7 +2261,6 @@ static string _spell_fail_change_description(const item_def &item,
                 { return a.second > b.second;});
 
 
-    // vector<string> entries;
     for (size_t i = 0; i < spell_sort.size(); ++i)
     {
         int index = spell_sort[i].first;
@@ -2119,6 +2289,22 @@ static string _spell_fail_change_description(const item_def &item,
     }
 
     return desc;
+}
+
+static string _spell_fail_change_description(const item_def &item,
+                                             bool remove = false)
+{
+    FixedVector<int, MAX_KNOWN_SPELLS> new_fail;
+    if (remove)
+        new_fail = you.preview_stats_without_specific_item(100, item).fail;
+    else if (item.base_type == OBJ_TALISMANS)
+        new_fail = you.preview_stats_in_specific_form(100, item).fail;
+    else
+        new_fail = you.preview_stats_with_specific_item(100, item).fail;
+
+    return _spell_fail_change_list(_spell_fail_rates(), new_fail,
+                                   make_stringf("If you %s this item",
+                                                remove ? "removed" : "equipped"));
 }
 
 static string _equipment_property_change(const item_def &item)
@@ -2179,13 +2365,62 @@ static string _describe_weapon(const item_def &item, bool verbose, bool monster)
     return description;
 }
 
-static string _missile_ego_key(const item_def &item)
+static string _missile_ego_key(special_missile_type ego)
 {
-    string verbose_ego_name = lowercase_first(missile_brand_name(item, MBN_NAME));
-    string terse_ego_name = lowercase_first(missile_brand_name(item, MBN_TERSE));
+    string verbose_ego_name = lowercase_first(special_missile_type_name(ego, MBN_NAME));
+    string terse_ego_name = lowercase_first(special_missile_type_name(ego, MBN_TERSE));
     string ego_key = verbose_ego_name + " (" + terse_ego_name + ") missile ego";
 
     return ego_key;
+}
+
+/*
+ * Given some name, return a missile ego type. Tries to match the description as found in
+ * special_missile_type_name(), either terse or not. If `partial_matches` is set, it will fill the vector with
+ * any partial matches it finds. If there is exactly one, will return this missile ego, otherwise, will fail.
+ *
+ * @param partial_matches   an optional pointer to a vector, in case the consumer wants to do something
+ *                          with the partial match results (e.g. show them to the user). If this is `nullptr`,
+ *                          will accept only exact matches.
+ *
+ * @return the missile ego type if successful, otherwise NUM_SPECIAL_MISSILES if it can't find a single match.
+ */
+special_missile_type missile_ego_from_name(string name,
+                                           vector<special_missile_type> *partial_matches)
+{
+    special_missile_type msl = NUM_SPECIAL_MISSILES;
+
+    string spec = lowercase_string(name);
+
+    for (int i = 0; i < NUM_SPECIAL_MISSILES; ++i)
+    {
+        special_missile_type smt = static_cast<special_missile_type>(i);
+        const string smt_name_terse_c = special_missile_type_name(smt, MBN_TERSE);
+        const string smt_name_nonterse_c = special_missile_type_name(smt, MBN_NAME);
+        if (smt_name_terse_c.empty() && smt_name_nonterse_c.empty())
+            continue;
+        const string smt_name_terse = lowercase_string(smt_name_terse_c);
+        const string smt_name_nonterse = lowercase_string(smt_name_nonterse_c);
+
+        const string full_smt_name = smt_name_nonterse + " (" + smt_name_terse + ")";
+        if (spec == full_smt_name)
+        {
+            msl = smt;
+            break;
+        }
+
+        if (partial_matches && (strstr(spec.c_str(), smt_name_terse.c_str())
+                                || strstr(spec.c_str(), smt_name_nonterse.c_str())))
+        {
+            partial_matches->push_back(smt);
+        }
+    }
+
+    // If only one matching missile ego, use that.
+    if (partial_matches && msl == NUM_SPECIAL_MISSILES && partial_matches->size() == 1)
+        return (*partial_matches)[0];
+
+    return msl;
 }
 
 static string _describe_ammo(const item_def &item)
@@ -2194,11 +2429,13 @@ static string _describe_ammo(const item_def &item)
 
     description.reserve(64);
 
-    if (item.brand && item.is_identified())
+    const special_missile_type ego = get_ammo_brand(item);
+
+    if (ego != SPMSL_NORMAL && item.is_identified())
     {
         description += "\n\n";
 
-        string ego_key = _missile_ego_key(item);
+        string ego_key = _missile_ego_key(ego);
         string ego_desc = getEgoString(ego_key);
 
         description += ego_desc;
@@ -2253,9 +2490,10 @@ static string _warlock_mirror_reflect_desc()
     const int reflect_chance_numer = (100 - (scaled_SH % 100)) * SH * omnireflect_chance_denom(SH+1) + (scaled_SH % 100) * (SH+1) * omnireflect_chance_denom(SH);
     const int reflect_chance_denom = omnireflect_chance_denom(SH) * omnireflect_chance_denom(SH+1);
     const int reflect_chance = reflect_chance_numer / reflect_chance_denom;
-    return make_stringf(jtrans_notrimc("\n\nWith your current SH, it has a %d%% "
-           "chance to reflect attacks against your willpower and other "
-           "normally unblockable effects."), reflect_chance);
+    return "\n\nWith your current SH, it has a " + to_string(reflect_chance * 2 / 5) +
+           "% chance to reflect explosive projectiles and a " + to_string(reflect_chance) +
+           "% chance to reflect attacks against your willpower and other normally "
+           "unblockable effects.";
 }
 
 static string _armour_ego_key(special_armour_type ego)
@@ -2265,6 +2503,55 @@ static string _armour_ego_key(special_armour_type ego)
     string ego_key = verbose_ego_name + " (" + terse_ego_name + ") armour ego";
 
     return ego_key;
+}
+
+/*
+ * Given some name, return an armour ego type. Tries to match the description as found in
+ * special_armour_type_name(), either terse or not. If `partial_matches` is set, it will fill the vector with
+ * any partial matches it finds. If there is exactly one, will return this armour ego, otherwise, will fail.
+ *
+ * @param partial_matches   an optional pointer to a vector, in case the consumer wants to do something
+ *                          with the partial match results (e.g. show them to the user). If this is `nullptr`,
+ *                          will accept only exact matches.
+ *
+ * @return the armour ego type if successful, otherwise NUM_SPECIAL_ARMOURS if it can't find a single match.
+ */
+special_armour_type armour_ego_from_name(string name,
+                                         vector<special_armour_type> *partial_matches)
+{
+    special_armour_type arm = NUM_SPECIAL_ARMOURS;
+
+    string spec = lowercase_string(name);
+
+    for (int i = 0; i < NUM_SPECIAL_ARMOURS; ++i)
+    {
+        special_armour_type sat = static_cast<special_armour_type>(i);
+        const string sat_name_terse_c = special_armour_type_name(sat, true);
+        const string sat_name_nonterse_c = special_armour_type_name(sat, false);
+        if (sat_name_terse_c.empty() && sat_name_nonterse_c.empty())
+            continue;
+        const string sat_name_terse = lowercase_string(sat_name_terse_c);
+        const string sat_name_nonterse = lowercase_string(sat_name_nonterse_c);
+
+        const string full_sat_name = sat_name_nonterse + " (" + sat_name_terse + ")";
+        if (spec == full_sat_name)
+        {
+            arm = sat;
+            break;
+        }
+
+        if (partial_matches && (strstr(spec.c_str(), sat_name_terse.c_str())
+                                || strstr(spec.c_str(), sat_name_nonterse.c_str())))
+        {
+            partial_matches->push_back(sat);
+        }
+    }
+
+    // If only one matching armour ego, use that.
+    if (partial_matches && arm == NUM_SPECIAL_ARMOURS && partial_matches->size() == 1)
+        return (*partial_matches)[0];
+
+    return arm;
 }
 
 static string _orb_ego_details(special_armour_type ego)
@@ -2281,8 +2568,8 @@ static string _orb_ego_details(special_armour_type ego)
 
         case SPARM_GLASS:
             return make_stringf(jtrans_notrimc("\n\nVitrify chance: %d%% (max %d%%)"),
-                        (20 + you.skill(SK_EVOCATIONS, 5)) * 100 / 500,
-                        (20 + 135) * 100 / 500);
+                        (20 + you.skill(SK_EVOCATIONS, 13)) * 100 / 1000,
+                        (20 + 351) * 100 / 1000);
 
         case SPARM_PYROMANIA:
             return make_stringf(jtrans_notrimc("\n\nExplosion chance: %d%% (max %d%%)\nExplosion damage: %dd%d (max %dd%d)\n"),
@@ -2322,7 +2609,7 @@ static string _describe_armour(const item_def &item, bool verbose, bool monster)
             const char* cumber_desc = evp < 100 ? "slightly " :
                                       evp > 100 ? "greatly " : "";
             description += make_stringf(
-                jtransc("It is cumbersome to wear, and %simpedes the evasion, "
+                "\n\nIt is cumbersome to wear, and %simpedes the evasion, "
                 "spellcasting ability, and attack speed of the wearer. "
                 "These penalties are reduced by the wearer's Shields skill "
                 "and Strength; mastering Shields eliminates penalties."),
@@ -2440,34 +2727,6 @@ static string _describe_armour(const item_def &item, bool verbose, bool monster)
         description += _equipment_property_change(item);
     }
 
-    const int DELAY_SCALE = 100;
-    const int aevp = you.adjusted_body_armour_penalty(DELAY_SCALE, true);
-    if (crawl_state.need_save
-        && verbose
-        && aevp
-        && !is_shield(item)
-        && item_is_equipped(item)
-        && is_slowed_by_armour(you.weapon()))
-    {
-        // TODO: why doesn't this show shield effect? Reconcile with
-        // _display_attack_delay
-        if (aevp >= DELAY_SCALE)
-        {
-            description += make_stringf(
-                jtrans_notrimc("\n\nYour current strength and Armour skill "
-                               "slows attacks with missile weapons (like %s) by %.1f."),
-                you.weapon()->name(DESC_YOUR).c_str(),
-                aevp / (10.0f * DELAY_SCALE));
-        }
-        else
-        {
-            description += make_stringf(
-                jtrans_notrimc("\n\nYour current strength and Armour skill "
-                               "slows attacks with missile weapons (like %s) only slightly."),
-                you.weapon()->name(DESC_YOUR).c_str());
-        }
-    }
-
     return description;
 }
 
@@ -2488,11 +2747,8 @@ static string _describe_lignify_ac()
                         you.armour_class_scaled(1));
 }
 
-// 日本語(連体形)を返す。known-items.cc でも表示に使う。
-string describe_item_rarity(const item_def &item)
+static string _rarity_to_str(item_rarity_type rarity)
 {
-    item_rarity_type rarity = consumable_rarity(item);
-
     switch (rarity)
     {
     case RARITY_VERY_RARE:
@@ -2506,8 +2762,27 @@ string describe_item_rarity(const item_def &item)
     case RARITY_VERY_COMMON:
         return tagged_jtrans("[rarity]", "very common");
     case RARITY_NONE:
+        return "not found normally";
     default:
         return "buggy";
+    }
+}
+
+string describe_item_rarity(const item_def &item, bool terse)
+{
+    item_rarity_type rarity = consumable_rarity(item);
+    string desc = _rarity_to_str(rarity);
+
+    if (terse)
+        return desc;
+
+    if (rarity == RARITY_NONE)
+        return "It cannot be found normally.";
+    else
+    {
+        return make_stringf("It is %s %s.",
+                            article_a(desc).c_str(),
+                            item.base_type == OBJ_POTIONS ? "potion" : "scroll");
     }
 }
 
@@ -2598,9 +2873,8 @@ static string _describe_item_curse(const item_def &item)
 
     ostringstream desc;
 
-    desc << jtrans_notrim("\nIt has a curse which improves the following skills:\n");
-    desc << comma_separated_fn(curses.begin(), curses.end(), desc_curse_skills,
-                               "。\n", "。\n") << "。";
+    desc << "\nIt bears a divine curse which improves your skill at ";
+    desc << desc_curse_skills(curses) << ".";
 
     return desc.str();
 }
@@ -2633,7 +2907,7 @@ static string _describe_gizmo(const item_def &item)
                 break;
 
             case SPGIZMO_AUTODAZZLE:
-                desc  = "It sometimes fires a blinding ray at enemies whose attacks "
+                desc = "It sometimes fires a blinding ray at enemies whose attacks "
                        "you dodge.";
                 break;
 
@@ -2654,18 +2928,15 @@ bool is_dumpable_artefact(const item_def &item)
     return is_artefact(item) && item.is_identified();
 }
 
-static string &_trogsafe_lowercase(string &s)
+static string &_godsafe_lowercase(string &s)
 {
-    // hardcoding because of amnesia and brilliance msgs
-    if (!starts_with(s, "Trog"))
+    if (!starts_with(s, god_name(you.religion)))
         s = lowercase_first(s);
     return s;
 }
 
 static string _cannot_use_reason(const item_def &item, bool temp=true)
 {
-    // right now, description uselessness reasons only work for these four
-    // item types..
     switch (item.base_type)
     {
     case OBJ_SCROLLS: return cannot_read_item_reason(&item, temp);
@@ -2673,7 +2944,26 @@ static string _cannot_use_reason(const item_def &item, bool temp=true)
     case OBJ_BAUBLES:
     case OBJ_MISCELLANY:
     case OBJ_WANDS:   return cannot_evoke_item_reason(&item, temp);
-    default: return "";
+    case OBJ_WEAPONS:
+    case OBJ_STAVES:
+    case OBJ_ARMOUR:
+    case OBJ_JEWELLERY:
+        {
+            string reason;
+            can_equip_item(item, temp, &reason);
+            return reason;
+        }
+    case OBJ_TALISMANS:
+        return cannot_put_on_talisman_reason(item, temp);
+    default:
+        // Non-equippable types (e.g. ammo) have no can_equip_item reason, but
+        // can still be outright forbidden by your god.
+        if (god_forbids_item(item, temp))
+        {
+            return make_stringf("%s forbids the use of this item.",
+                                uppercase_first(god_name(you.religion)).c_str());
+        }
+        return "";
     }
 }
 
@@ -2723,7 +3013,7 @@ static void _uselessness_desc(ostringstream &description, const item_def &item)
             r = _cannot_use_reason(item, true);
         }
         if (!r.empty())
-            description << ": " << _trogsafe_lowercase(r);
+            description << ": " << _godsafe_lowercase(r);
         else
             description << "。"; // reasons always come with punctuation
     }
@@ -2764,6 +3054,8 @@ string get_item_description(const item_def &item,
                     << " value: " << item_value(item, true)
                     << "\nannotate: "
                     << stash_annotate_item(STASH_LUA_SEARCH_ANNOTATE, &item);
+        if (item.props.exists(ITEM_UNIQUE_ID))
+            description << "\nUID: " << item.props[ITEM_UNIQUE_ID].get_int();
     }
 #endif
 
@@ -2858,6 +3150,8 @@ string get_item_description(const item_def &item,
             need_extra_line = false;
         else
             description << desc;
+        if (verbose && mode != IDM_MONSTER)
+            _uselessness_desc(description, item);
         break;
 
     case OBJ_ARMOUR:
@@ -2866,12 +3160,16 @@ string get_item_description(const item_def &item,
             need_extra_line = false;
         else
             description << desc;
+        if (verbose && mode != IDM_MONSTER)
+            _uselessness_desc(description, item);
         break;
 
     case OBJ_JEWELLERY:
         desc = _describe_jewellery(item, verbose);
         if (!desc.empty())
             description << desc;
+        if (verbose && mode != IDM_MONSTER)
+            _uselessness_desc(description, item);
         break;
 
     case OBJ_BOOKS:
@@ -2892,6 +3190,8 @@ string get_item_description(const item_def &item,
 
     case OBJ_MISSILES:
         description << _describe_ammo(item);
+        if (verbose && mode != IDM_MONSTER)
+            _uselessness_desc(description, item);
         break;
 
     case OBJ_CORPSES:
@@ -2918,6 +3218,8 @@ string get_item_description(const item_def &item,
             description << jtrans_notrim("\n\nIt falls into the 'Staves' category. ");
             description << _handedness_string(item);
         }
+        if (verbose && mode != IDM_MONSTER)
+            _uselessness_desc(description, item);
         break;
 
     case OBJ_MISCELLANY:
@@ -2999,8 +3301,7 @@ string get_item_description(const item_def &item,
                         describe_player_cancellation().c_str());
                 }
             }
-            description << make_stringf(jtrans_notrimc("\n\nIt is %s potion."),
-                                        describe_item_rarity(item).c_str());
+            description << "\n\n" << describe_item_rarity(item);
             need_extra_line = false;
         }
         break;
@@ -3029,8 +3330,7 @@ string get_item_description(const item_def &item,
             if (verbose)
                 _uselessness_desc(description, item);
 
-            description << make_stringf(jtrans_notrimc("\n\nIt is %s scroll."),
-                                        describe_item_rarity(item).c_str());
+            description << "\n\n" << describe_item_rarity(item);
             need_extra_line = false;
         }
         break;
@@ -3051,9 +3351,12 @@ string get_item_description(const item_def &item,
     case OBJ_BAUBLES:
         if (!is_useless_item(item, false))
         {
-            description << "\n" << _describe_talisman_form(transformation::flux);
-            _append_skill_needed(desc, item, false, "   ");
-            description << desc;
+            if (item.sub_type == BAUBLE_FLUX)
+            {
+                description << "\n" << _describe_talisman_form(transformation::flux);
+                _append_skill_needed(desc, item, false, "   ");
+                description << desc;
+            }
         }
         if (verbose)
             _uselessness_desc(description, item);
@@ -3063,6 +3366,7 @@ string get_item_description(const item_def &item,
     case OBJ_GOLD:
     case OBJ_RUNES:
     case OBJ_GEMS:
+    case OBJ_DETECTED:
 
 #if TAG_MAJOR_VERSION == 34
     case OBJ_FOOD:
@@ -3119,13 +3423,6 @@ string get_item_description(const item_def &item,
         }
     }
 
-    if (god_hates_item(item))
-    {
-        description << make_stringf(
-            jtrans_notrimc("\n\n%s disapproves of the use of such an item."),
-            god_name_jc(you.religion));
-    }
-
     if (verbose && origin_describable(item))
         description << "\n" << origin_desc(item) << "。";
 
@@ -3172,7 +3469,8 @@ static vector<extra_feature_desc> _get_feature_extra_descs(const coord_def &pos)
     vector<extra_feature_desc> ret;
     const dungeon_feature_type feat = env.map_knowledge(pos).feat();
 
-    if (feat_is_tree(feat) && env.forest_awoken_until)
+    if (you.see_cell(pos)
+        && env.map_knowledge(pos).flags & MAP_AWOKEN_FOREST)
     {
         ret.push_back({
             jtrans("Awoken."),
@@ -3188,7 +3486,7 @@ static vector<extra_feature_desc> _get_feature_extra_descs(const coord_def &pos)
             tile_def(TILE_FLOOR_ICY)
         });
     }
-    else if (!feat_is_solid(feat))
+    else if (!feat_is_solid(feat) && you.see_cell(pos))
     {
         if (haloed(pos) && !umbraed(pos))
         {
@@ -3260,15 +3558,25 @@ static vector<string> _feat_action_strings(const vector<command_type>& actions,
                 || feat_is_gate(feat)
                 || feat == DNGN_TRANSPORTER))
         {
-            // XX disable for portals without item? The command still works.
-            strs.emplace_back("(>)enter");
-        }
-        else if (cmd == CMD_GO_UPSTAIRS && feat_is_gate(feat))
-            strs.emplace_back("(<)exit");
-        else
-            strs.push_back(act_str.at(cmd));
-    }
-    return strs;
+            if (cmd == CMD_GO_DOWNSTAIRS && feat_is_altar(feat))
+                return string("(>)pray");
+            else if (cmd == CMD_GO_DOWNSTAIRS &&
+                (feat == DNGN_ENTER_SHOP
+                    || feat_is_portal(feat)
+                    || feat_is_gate(feat)
+                    || feat == DNGN_TRANSPORTER))
+            {
+                // XX disable for portals without item? The command still works.
+                return string("(>)enter");
+            }
+            else if (cmd == CMD_GO_DOWNSTAIRS && feat == DNGN_PURIFIED_MUTATION_CATALYST)
+                return string("(>)imbibe");
+            else if (cmd == CMD_GO_UPSTAIRS && feat_is_gate(feat))
+                return string("(<)exit");
+            else
+                return act_str.at(cmd);
+        },
+        ", or ") + ".";
 }
 
 
@@ -3465,10 +3773,61 @@ void get_feature_desc(const coord_def &pos, describe_info &inf, bool include_ext
                 desc_j.c_str(),
                 command_to_string(CMD_GO_DOWNSTAIRS).c_str());
     }
+    else if (feat == DNGN_PURIFIED_MUTATION_CATALYST)
+    {
+        if (you.religion == GOD_ZIN)
+        {
+            long_desc += make_stringf(
+            "\nYour adherence to the laws of Zin forbids you from using "
+              "such a device.");
+        }
+        else if (you.form == transformation::death)
+        {
+            long_desc += make_stringf(
+            "\nYou must first come back to life before you may mutate.");
+        }
+        else if (you.is_lifeless_undead()
+             || you.get_mutation_level(MUT_MUTATION_RESISTANCE) == 3)
+        {
+            long_desc += make_stringf(
+            "\nThis is completely useless to you, as you cannot mutate.");
+        }
+        else
+        {
+            long_desc += make_stringf(
+                      "<w>\nWhile standing here, you can crack open %s with "
+                      "the</w> <cyan>%s</cyan> <w>key</w>.", desc_the.c_str(),
+                       command_to_string(CMD_GO_DOWNSTAIRS).c_str());
+        }
+    }
+    else if (feat == DNGN_SPIKE_LAUNCHER)
+    {
+        map_active_feature_marker* mark = env.markers.get_active_feature_at(pos, DNGN_SPIKE_LAUNCHER);
+        if (mark)
+        {
+            dice_def dmg = zap_damage(ZAP_SPIKE_LAUNCHER, mark->power, mark->owner != MID_PLAYER, false);
+            long_desc += make_stringf("\nIt does %dd%d damage.", dmg.num, dmg.size);
+        }
+    }
+    else if (feat_is_dragon_vein(feat))
+    {
+        long_desc += make_stringf("\nIt inflicts %s damage when channelled.",
+                        spell_damage_string(dragon_vein_to_spell(feat),
+                                            false, calc_spell_power(SPELL_DRAGON_VEINS)).c_str());
+    }
+    else if (feat == DNGN_ICE_THORNS)
+    {
+        map_terrain_change_marker* mark = env.markers.get_terrain_change_at(pos, TERRAIN_CHANGE_ICE_THORNS);
+        if (mark)
+        {
+            dice_def dmg = zap_damage(ZAP_ICE_THORNS, mark->power, mark->source_mid != MID_PLAYER, false);
+            long_desc += make_stringf("\nStepping on it inflicts %dd%d damage.", dmg.num, dmg.size);
+        }
+    }
 
-    // mention that permanent trees are usually flammable
+    // mention that trees are usually flammable
     // (except for autumnal trees in Wucad Mu's Monastery)
-    if (feat_is_flammable(feat) && !is_temp_terrain(pos) && in_bounds(pos)
+    if (feat_is_flammable(feat) && in_bounds(pos)
         && env.markers.property_at(pos, MAT_ANY, "veto_destroy") != "veto")
     {
         if (feat == DNGN_TREE)
@@ -3745,10 +4104,11 @@ bool describe_feature_wide(const coord_def& pos, bool do_actions)
 void describe_feature_type(dungeon_feature_type feat)
 {
     describe_info inf;
-    string name = feature_description(feat, NUM_TRAPS, "", DESC_A,
-                                      NUM_BRANCHES);
-    inf.title = feature_description_j(feat, NUM_TRAPS, "", DESC_PLAIN,
-                                      NUM_BRANCHES);
+    string name = feature_description(feat, "", DESC_A, NUM_BRANCHES);
+    string title = uppercase_first(name);
+    if (!ends_with(title, ".") && !ends_with(title, "!") && !ends_with(title, "?"))
+        title += ".";
+    inf.title = title;
     inf.body << getLongDescription(name);
 #ifdef USE_TILE
     const tileidx_t idx = tileidx_feature_base(feat);
@@ -3784,7 +4144,7 @@ static vector<command_type> _allowed_actions(const item_def& item)
 
     // this is a copy, we can't do anything with it. (Probably via stash
     // search.)
-    if (!valid_item_index(item.index()) && !in_inventory(item))
+    if (!valid_item_index(item.index()) && !_is_original_inventory_item(item))
         return actions;
 
     // XX CMD_ACTIVATE
@@ -3849,7 +4209,8 @@ static vector<command_type> _allowed_actions(const item_def& item)
     default:
         break;
     }
-    actions.push_back(CMD_DROP);
+    if (item_is_droppable(item))
+        actions.push_back(CMD_DROP);
     actions.push_back(CMD_ADJUST_INVENTORY);
     if (!you.has_mutation(MUT_DISTRIBUTED_TRAINING)
         && _is_below_training_target(item, false))
@@ -4072,7 +4433,7 @@ void target_item(item_def &item)
     if (skill == SK_NONE)
         return;
 
-    const int target = _item_training_target(item);
+    const int target = min(270, _item_training_target(item));
     if (target == 0)
         return;
 
@@ -4098,7 +4459,7 @@ command_type describe_item_popup(const item_def &item,
                                  function<void (string&)> fixup_desc,
                                  bool do_actions)
 {
-    if (!item.defined())
+    if (!item.defined() && item.base_type != OBJ_DETECTED)
         return CMD_NO_CMD;
 
     // Dead players use no items.
@@ -4367,6 +4728,11 @@ void inscribe_item(item_def &item)
     quiver::set_needs_redraw();
 }
 
+static bool _divine_casting()
+{
+    return you.divine_exegesis || you.chaos_eisegesis;
+}
+
 /**
  * List the simple calculated stats of a given spell, when cast by the player
  * in their current condition.
@@ -4394,7 +4760,7 @@ static string _player_spell_stats(const spell_type spell)
 
 
     string failure;
-    if (you.divine_exegesis)
+    if (_divine_casting())
         failure = "0%";
     else if (spell_can_be_enkindled(spell) && you.has_mutation(MUT_MNEMOPHAGE)
              && !you.duration[DUR_ENKINDLED])
@@ -4407,25 +4773,27 @@ static string _player_spell_stats(const spell_type spell)
         failure = failure_rate_to_string(raw_spell_fail(spell));
     description += make_stringf(jtrans_notrimc("        Fail: %s"), failure.c_str());
 
+    const pair<string, string> effect = effect_description(spell);
     const string damage_string = spell_damage_string(spell);
-    const string max_dam_string = spell_max_damage_string(spell);
     const int acc = spell_acc(spell);
+    const string defence_string = spell_defence_string(spell);
+    const string resist_string = spell_resist_string(spell);
     // TODO: generalize this pattern? It's very common in descriptions
-    // 日本語の見出しは表示幅で右揃えにする
-    const string lbl_power = tagged_jtrans("[spell stat]", "Power");
-    const string lbl_damage = tagged_jtrans("[spell stat]", "Damage");
-    const string lbl_acc = tagged_jtrans("[spell stat]", "Accuracy");
-    const string lbl_range = tagged_jtrans("[spell stat]", "Range");
-    const string lbl_noise = tagged_jtrans("[spell stat]", "Noise");
-    int padding = max(strwidth(lbl_power),
-                      max(strwidth(lbl_range), strwidth(lbl_noise)));
-    if (acc != -1)
-        padding = max(padding, strwidth(lbl_acc));
-    if (damage_string.size())
-        padding = max(padding, strwidth(lbl_damage));
-    description += "\n\n" + align_right(lbl_power, padding) + ": ";
+    int padding = (acc != -1 || !defence_string.empty()) ? 8
+                   : damage_string.size() ? 6 : 5;
+    padding = max(padding, static_cast<int>(effect.first.size()));
+    description += make_stringf("\n\n%*s: ", padding, "Power");
     description += spell_power_string(spell);
 
+    if (!effect.first.empty())
+    {
+        description += make_stringf("\n%*s: %s", padding, effect.first.c_str(),
+                                    effect.second.c_str());
+
+        const string max_effect = spell_max_effect_string(spell);
+        if (!max_effect.empty())
+            description += " (max power: " + max_effect + ")";
+    }
     if (damage_string != "")
     {
         description += "\n" + align_right(lbl_damage, padding) + ": ";
@@ -4443,63 +4811,114 @@ static string _player_spell_stats(const spell_type spell)
                        + acc_str.str();
     }
 
-    description += "\n" + align_right(lbl_range, padding) + ": ";
-    description += spell_range_string(spell);
-    description += "\n" + align_right(lbl_noise, padding) + ": ";
+    const string range_str = spell_range_string(spell);
+    if (!range_str.empty())
+    {
+        description += make_stringf("\n%*s: %s", padding, "Range",
+                                    range_str.c_str());
+    }
+    description += make_stringf("\n%*s: ", padding, "Noise");
     description += spell_noise_string(spell);
+    if (!defence_string.empty())
+    {
+        description += make_stringf("\n%*s: %s", padding, "Defences",
+                                    defence_string.c_str());
+    }
+    if (!resist_string.empty())
+    {
+        description += make_stringf("\n%*s: %s", padding, "Resists",
+                                    resist_string.c_str());
+    }
     description += "\n";
     return description;
 }
 
-static string _get_skill_defense_change(skill_type skill)
+static string _get_skill_training_change(skill_type skill,
+                                         string *spell_fail_details)
 {
     unwind_var<uint8_t> unwind_skill(you.skills[skill]);
     unwind_var<unsigned int> unwind_sp(you.skill_points[skill]);
-    unwind_var<unsigned int> unwind_xp(you.total_experience);
-    unwind_var<int> unwind_costlevel(you.skill_cost_level);
 
     const int cur_ac = you.armour_class_scaled(100);
-    const int cur_ev = you.evasion_scaled(100, true);
-    const int cur_sh = player_displayed_shield_class(100, true);
+    const int cur_ev = you.evasion_scaled(100, false);
+    const int cur_sh = player_displayed_shield_class(100, false);
+    const FixedVector<int, MAX_KNOWN_SPELLS> cur_fail = _spell_fail_rates();
 
-    const double cur_skill = you.skill(skill, 10, true) * 0.1;
-    set_skill_level(skill, cur_skill + 1, true);
+    const int scaled_cur_skill = you.skill(skill, 10, true);
+    const bool mastering = scaled_cur_skill >= 26 * 10;
+    const char* msg = mastering ? "mastering" : "training 1 level of";
+
+    preview_skill_level(skill, scaled_cur_skill + 10);
 
     const int new_ac = you.armour_class_scaled(100);
-    const int new_ev = you.evasion_scaled(100, true);
-    const int new_sh = player_displayed_shield_class(100, true);
+    const int new_ev = you.evasion_scaled(100, false);
+    const int new_sh = player_displayed_shield_class(100, false);
+    const FixedVector<int, MAX_KNOWN_SPELLS> new_fail = _spell_fail_rates();
 
     const float ac_diff = (float)(new_ac - cur_ac) / 100.0;
     const float ev_diff = (float)(new_ev - cur_ev) / 100.0;
     const float sh_diff = (float)(new_sh - cur_sh) / 100.0;
 
-    const string msg = tagged_jtrans("[skill change]",
-                           (cur_skill >= 26) ? "mastering" : "training 1 level of");
+    int fail_change, visible_fail_change;
+    _largest_spell_fail_change(cur_fail, new_fail, fail_change,
+                               visible_fail_change);
 
+    if (spell_fail_details)
+    {
+        *spell_fail_details = _spell_fail_change_list(cur_fail, new_fail,
+                                  mastering ? "If you mastered this skill"
+                                            : "If you trained 1 level of this skill");
+    }
+
+    string description;
     if (skill == SK_ARMOUR)
     {
-        return make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
-                            "this skill would increase your AC by %.1f and "
-                            "your EV by %.1f."),
-                            msg.c_str(), ac_diff, ev_diff);
+        description = make_stringf("\nWith your current stats and equipment, %s "
+                                   "this skill would increase your AC by %.1f and "
+                                   "your EV by %.1f.",
+                                   msg, ac_diff, ev_diff);
     }
     else if (skill == SK_DODGING)
     {
-        return make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
-                            "this skill would increase your EV by %.1f."),
-                            msg.c_str(), ev_diff);
+        description = make_stringf("\nWith your current stats and equipment, %s "
+                                   "this skill would increase your EV by %.1f.",
+                                   msg, ev_diff);
     }
     else if (skill == SK_SHIELDS)
     {
-        return make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
-                            "this skill would increase your SH by %.1f."),
-                            msg.c_str(), sh_diff);
+        description = make_stringf("\nWith your current stats and equipment, %s "
+                                   "this skill would increase your SH by %.1f.",
+                                   msg, sh_diff);
     }
 
-    return "";
+    if (fail_change != 0)
+    {
+        if (description.empty())
+        {
+            description = make_stringf("\nWith your current stats and "
+                                       "equipment, %s this skill would", msg);
+        }
+        else
+            description += "\nIt would also";
+        description += (fail_change > 0) ? " worsen" : " improve";
+        description += " your spell failure";
+        if (visible_fail_change == 0)
+            description += " trivially.";
+        else
+        {
+            description += make_stringf(" by up to %d%%%s.",
+                                        abs(visible_fail_change),
+                                        spell_fail_details
+                                        && !spell_fail_details->empty()
+                                        ? " (press '!' for details)" : "");
+        }
+    }
+
+    return description;
 }
 
-string get_skill_description(skill_type skill, bool need_title)
+string get_skill_description(skill_type skill, bool need_title,
+                             string *spell_fail_details)
 {
     string lookup = skill_name(skill);
     string result = "";
@@ -4512,11 +4931,31 @@ string get_skill_description(skill_type skill, bool need_title)
 
     result += getLongDescription(lookup);
 
-    if ((skill == SK_ARMOUR || skill == SK_DODGING || skill == SK_SHIELDS)
-        && you.skills[skill] < MAX_SKILL_LEVEL && !is_useless_skill(skill))
+    const int target = you.get_training_target(skill);
+    if (target > 0 && target <= 270 && target > you.skill(skill, 10, false, false))
     {
-        result += _get_skill_defense_change(skill);
+        result +=  make_stringf("\nYour current training target is %.1f.",
+                                target / 10.0);
+
+        _append_skill_target_desc(result, skill, target, 0);
+
+        result += "\n";
     }
+
+    const int base_target = you.get_training_target(skill, true);
+    if (base_target > 0 && base_target <= 270
+        && base_target > you.skill(skill, 10, true))
+    {
+        result += make_stringf("\nYour current base training target is %.1f.",
+                               base_target / 10.0);
+
+        _append_skill_target_desc(result, skill, base_target, 0, true);
+
+        result += "\n";
+    }
+
+    if (you.skills[skill] < MAX_SKILL_LEVEL && !is_useless_skill(skill))
+        result += _get_skill_training_change(skill, spell_fail_details);
     if (skill == SK_INVOCATIONS)
     {
         if (you.has_mutation(MUT_FORLORN))
@@ -4538,11 +4977,11 @@ string get_skill_description(skill_type skill, bool need_title)
                                god_name_jc(you.religion), skill_name_jc(skill));
     }
 
-    if (is_harmful_skill(skill))
+    if (is_forbidden_skill(skill))
     {
         result += "\n";
-        result += make_stringf(jtransc("%s strongly dislikes when you train this skill."),
-                               god_name_jc(you.religion));
+        result += uppercase_first(god_name(you.religion))
+                  + " forbids the training of this skill.";
     }
 
     return result;
@@ -4553,7 +4992,7 @@ string get_skill_description(skill_type skill, bool need_title)
 static int _mon_hex_pow(const spell_type spell, const monster_info* mi, bool is_wand)
 {
     int pow = is_wand ? mons_wand_power(mi->hd, spell)
-                      : mons_power_for_hd(spell, mi->spell_hd());
+                      : mons_spellpower(*mi, spell);
 
     // Adjust by any power multipliers which may exist in zap definition.
     const zap_type ztype = spell_to_zap(spell);
@@ -4626,6 +5065,108 @@ static string _miscast_damage_string(spell_type spell)
     return comma_separated_line(descs.begin(), descs.end(), "か、", "か、");
 }
 
+static int _spell_fail_at_level(spell_type spell, const skill_set &skills,
+                                int level, int *skill_xp = nullptr)
+{
+    unwind_var<FixedVector<uint8_t, NUM_SKILLS>> unwind_skills(you.skills);
+    unwind_var<FixedVector<unsigned int, NUM_SKILLS>>
+        unwind_sp(you.skill_points);
+
+    // Model training the skills.
+    // For normal-skilling species, we add up the skill point cost of training
+    // all skills. For djinni and gnolls, we instead find the max skill points
+    // to raise any of them to the desired level, assuming in the case of
+    // djinni that they train only magic skills and multiply by the number of
+    // skills trained. Neither takes into account the effect of raising
+    // skills not asked for, like spellcasting or armour.
+    int total_skill_points = 0;
+    int max_skill_points = 0;
+    for (skill_type sk : skills)
+    {
+        // Some skills might not be able to reach the level because of
+        // reductions, in which case cap them.
+        const int target = min(level, max_modified_skill_level(sk));
+        if (you.skill(sk, 10, false, false) >= target)
+            continue;
+
+        int sp_for_skill = skill_points_for_level(sk, target);
+        int sp_needed = sp_for_skill - you.skill_points[sk];
+
+        total_skill_points += sp_needed;
+        max_skill_points = max(max_skill_points, sp_needed);
+
+        you.skill_points[sk] = sp_for_skill;
+        you.skills[sk] = calc_skill_level_change(sk, you.skills[sk],
+                                                 you.skill_points[sk]);
+    }
+
+    if (skill_xp)
+    {
+        // XXX: this will be a bit high if some skills reach max part way
+        // through training all skills by max_skill_points
+        if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
+            total_skill_points = max_skill_points * gnoll_total_skill_cost();
+        else if (you.has_mutation(MUT_INNATE_CASTER))
+            total_skill_points = max_skill_points * djinni_magic_skill_cost();
+
+        *skill_xp = skill_experience_for_skill_points(total_skill_points);
+    }
+
+    return failure_rate_to_int(raw_spell_fail(spell, false, false));
+}
+
+static string _spell_fail_training_desc(spell_type spell)
+{
+    const int target_fail = 10;
+    if (!you_can_memorise(spell)
+        || failure_rate_to_int(raw_spell_fail(spell, false, false)) <= target_fail)
+    {
+        return "";
+    }
+
+    skill_set skills;
+    spell_skills(spell, skills);
+    if (skills.empty())
+        return "";
+
+    const int max_level = MAX_SKILL_LEVEL * 10;
+    if (_spell_fail_at_level(spell, skills, max_level) > target_fail)
+    {
+        return make_stringf("You cannot reach a failure rate of %d%% for "
+                            "this spell by training only its schools.\n",
+                            target_fail);
+    }
+
+    // Search for the lowest level that reaches the target.
+    int lo = 0;
+    int hi = max_level;
+    while (lo < hi)
+    {
+        const int mid = (lo + hi) / 2;
+        if (_spell_fail_at_level(spell, skills, mid) <= target_fail)
+            hi = mid;
+        else
+            lo = mid + 1;
+    }
+    const int level = hi;
+
+    int experience;
+    _spell_fail_at_level(spell, skills, level, &experience);
+
+    skill_set to_train;
+    for (skill_type sk : skills)
+        if (you.skill(sk, 10, false, false) < min(level, max_modified_skill_level(sk)))
+            to_train.insert(sk);
+
+    string desc = make_stringf("With your current stats and equipment, "
+                               "training %s to %d.%d would reduce your "
+                               "failure rate to %d%%.",
+                               skill_names(to_train).c_str(),
+                               level / 10, level % 10, target_fail);
+    desc += make_stringf(" This would take %s.", _xl_cost_desc(experience).c_str());
+    return desc + "\n";
+}
+
 /**
  * Describe mostly non-numeric player-specific information about a spell.
  *
@@ -4645,14 +5186,15 @@ static string _player_spell_desc(spell_type spell)
 
     ostringstream description;
 
-    if (fail_severity(spell))
+    if (!_divine_casting())
     {
-        description << make_stringf(jtrans_notrimc("Miscasting this spell causes "
-                            "magic contamination and also %s.\n"),
-                            _miscast_damage_string(spell).c_str());
+        description << "Miscasting this spell causes magic contamination"
+                    << (fail_severity(spell) ?
+                        " and also " + _miscast_damage_string(spell) : "")
+                    << ".\n";
+
+        description << _spell_fail_training_desc(spell);
     }
-    else
-        description << jtrans_notrim("Miscasting this spell causes magic contamination.\n");
 
     if (spell == SPELL_BATTLESPHERE)
     {
@@ -4714,27 +5256,25 @@ static string _player_spell_desc(spell_type spell)
                 limit);
     }
 
-    if (god_hates_spell(spell, you.religion))
-    {
-        description << make_stringf(jtrans_notrimc("%s frowns upon the use of this spell.\n"),
-                                    god_name_jc(you.religion));
-    }
-    else if (god_likes_spell(spell, you.religion))
+    if (god_likes_spell(spell, you.religion))
     {
         description << make_stringf(jtrans_notrimc("%s supports the use of this spell.\n"),
                                     god_name_jc(you.religion));
     }
 
-    if (you.has_mutation(MUT_MNEMOPHAGE) && spell_can_be_enkindled(spell))
+    if (you.has_mutation(MUT_MNEMOPHAGE) && spell_can_be_enkindled(spell)
+        && !_divine_casting())
+    {
         description << jtrans_notrim("This spell is empowered while you are enkindled.\n");
+    }
 
     if (!you_can_memorise(spell))
     {
-        // 理由(desc_cannot_memorise_reason)は句点付きの日本語
-        description << make_stringf(jtrans_notrimc(you.has_spell(spell)
-                            ? "\nYou cannot cast this spell because %s\n"
-                            : "\nYou cannot memorise this spell because %s\n"),
-                            desc_cannot_memorise_reason(spell).c_str());
+        description << "\nYou cannot "
+                    << (you.has_spell(spell) ? "cast" : "memorise")
+                    << " this spell: "
+                    << desc_cannot_memorise_reason(spell)
+                    << "\n";
     }
     else if (casting_is_useless(spell, true))
     {
@@ -4832,14 +5372,25 @@ static void _get_spell_description(const spell_type spell,
 
         }
 
-        const int hd = mon_owner->spell_hd();
-        const int range = mons_spell_range_for_hd(spell, hd, mon_owner->is(MB_PLAYER_SERVITOR));
+        const int mon_pow = mons_spellpower(*mon_owner, spell);
+        const int range = calc_spell_range(spell, mon_pow, mon_owner->is(MB_PLAYER_SERVITOR));
         const int minrange = (spell == SPELL_CALL_DOWN_LIGHTNING
                                 || spell == SPELL_FLASHING_BALESTRA
                                 || spell == SPELL_BECKONING_GALE ? 3 : 0);
 
-        description += jtrans_notrim("\nRange : ");
-        description += range_string(range, -1, minrange);
+        const string rangestr = range_string(range, -1, minrange);
+        if (!rangestr.empty())
+        {
+            description += jtrans_notrim("\nRange : ");
+            description += rangestr;
+        }
+
+        const string defence_string = spell_defence_string(spell, true, mon_pow);
+        const string resist_string = spell_resist_string(spell, true, mon_pow);
+        if (!defence_string.empty())
+            description += "\nDefences : " + defence_string;
+        if (!resist_string.empty())
+            description += "\nResists : " + resist_string;
 
         if (crawl_state.need_save && you_worship(GOD_DITHMENOS))
         {
@@ -5119,6 +5670,42 @@ void describe_bane(bane_type bane)
     show_description(inf);
 }
 
+void describe_weapon_ego(brand_type wpn)
+{
+    describe_info inf;
+    string ego_key = _weapon_ego_key(wpn);
+    string ego_desc = getEgoString(ego_key);
+
+    inf.title = uppercase_first(ego_key);
+    inf.body << ego_desc;
+
+    show_description(inf);
+}
+
+void describe_armour_ego(special_armour_type arm)
+{
+    describe_info inf;
+    string ego_key = _armour_ego_key(arm);
+    string ego_desc = getEgoString(ego_key);
+
+    inf.title = uppercase_first(ego_key);
+    inf.body << ego_desc;
+
+    show_description(inf);
+}
+
+void describe_missile_ego(special_missile_type msl)
+{
+    describe_info inf;
+    string ego_key = _missile_ego_key(msl);
+    string ego_desc = getEgoString(ego_key);
+
+    inf.title = uppercase_first(ego_key);
+    inf.body << ego_desc;
+
+    show_description(inf);
+}
+
 static string _describe_draconian(const monster_info& mi)
 {
     string description;
@@ -5225,7 +5812,6 @@ static string _flavour_base_desc(attack_flavour flavour)
 {
     static const map<attack_flavour, string> base_descs = {
         { AF_ACID,              "acid damage"},
-        { AF_REACH_TONGUE,      "acid damage" },
         { AF_BLINK,             "blink self" },
         { AF_BLINK_WITH,        "blink together with the defender" },
         { AF_COLD,              "cold damage" },
@@ -5241,15 +5827,12 @@ static string _flavour_base_desc(attack_flavour flavour)
         { AF_MINIPARA,          "poison and momentary paralysis" },
         { AF_POISON_PARALYSE,   "poison and paralysis/slowing" },
         { AF_POISON,            "poison" },
-        { AF_REACH_STING,       "poison" },
         { AF_POISON_STRONG,     "strong poison" },
         { AF_DISTORT,           "distortion" },
-        { AF_RIFT,              "distortion" },
         { AF_RAGE,              "drive defenders berserk" },
         { AF_CHAOTIC,           "chaos" },
         { AF_STEAL,             "steal items" },
-        { AF_CRUSH,             "begin ongoing constriction" },
-        { AF_REACH,             "" },
+        { AF_CONSTRICT,         "begin ongoing constriction" },
         { AF_HOLY,              "extra damage to undead/demons" },
         { AF_PAIN,              "extra pain damage to the living" },
         { AF_ENSNARE,           "ensnare with webbing" },
@@ -5258,6 +5841,7 @@ static string _flavour_base_desc(attack_flavour flavour)
         { AF_VULN,              "reduce willpower" },
         { AF_SHADOWSTAB,        "increased damage when unseen" },
         { AF_DROWN,             "drowning damage" },
+        { AF_CONTAM_WATER,      "spread contamination & shallow water" },
         { AF_CORRODE,           "cause corrosion" },
         { AF_TRAMPLE,           "knock back the defender" },
         { AF_WEAKNESS,          "cause weakness" },
@@ -5275,15 +5859,20 @@ static string _flavour_base_desc(attack_flavour flavour)
         { AF_BOMBLET,           "deploy bomblets" },
         { AF_AIRSTRIKE,         "open air damage" },
         { AF_TRICKSTER,         "drain, daze, or confuse" },
-        { AF_REACH_CLEAVE_UGLY, "random ugly thing damage" },
+        { AF_UGLY_THING,        "random ugly thing damage" },
         { AF_DOOM,              "inflict doom" },
         { AF_SLIMIFY,           "slowly slimify the target" },
         { AF_DIM,               "diminish the target's spells" },
+        { AF_BURSTSHROOM,       "grow burstshrooms behind the defender" },
         { AF_PLAIN,             "" },
     };
 
     const string* desc = map_find(base_descs, flavour);
-    ASSERT(desc);
+
+    // Don't crash on missing descriptions.
+    if (!desc)
+        return "undefined";
+
     return *desc;
 }
 
@@ -5351,6 +5940,8 @@ static string _brand_damage_string(const monster_info &mi, brand_type brand,
         case SPWPN_FLAMING:
         case SPWPN_FREEZING:
         case SPWPN_DRAINING:
+            brand_dam = dam / 2;
+            break;
         case SPWPN_CONCUSSION:
             brand_dam = dam * 3 / 4;
             break;
@@ -5392,12 +5983,6 @@ static string _brand_damage_string(const monster_info &mi, brand_type brand,
     return make_stringf(" + %d (%s)", brand_dam, name);
 }
 
-// Max damage from a magical staff with a given amount of staff & evo skill
-static int _staff_max_damage(stave_type staff, int staff_skill, int evo_skill)
-{
-    return max(0, (2 * staff_skill + evo_skill) * staff_damage_mult(staff) / 80 - 1);
-}
-
 // Describe the damage from a monster's magical staff
 static string _monster_staff_damage_string(const monster_info &mi,
                                            stave_type staff)
@@ -5410,16 +5995,7 @@ static string _monster_staff_damage_string(const monster_info &mi,
     else
         staff_skill = mi.is_actual_spellcaster() ? mi.hd : mi.hd / 3;
 
-    // "earth" tries to communicate the damage reduction when flying
-    // XXX "conj" isn't a damage type, but we want to communicate
-    // that the damage is flat staff bonus damage somehow.
-    string dam_type_string = staff == STAFF_FIRE          ? "fire"
-                           : staff == STAFF_COLD          ? "cold"
-                           : staff == STAFF_AIR           ? "elec"
-                           : staff == STAFF_EARTH         ? "earth"
-                           : staff == STAFF_NECROMANCY    ? "drain" // pain?
-                           : staff == STAFF_ALCHEMY       ? "poison"
-                           /*staff == STAFF_CONJURATION*/ : "conj";
+    string dam_type_string = _staff_damage_type_string(staff);
 
     return make_stringf(" + %d (%s)",
                         _staff_max_damage(staff, staff_skill, evo_skill),
@@ -5430,14 +6006,17 @@ struct mon_attack_desc_info
 {
     map<mon_attack_info, int> attack_counts;
     brand_type special_flavour;
-    bool has_any_flavour;
+    bool needs_range_desc;
+    bool has_any_bonus;
     bool flavour_without_dam;
     bool plural;
     size_t attk_desc_width;
     size_t damage_width;
+    size_t range_width;
     size_t bonus_width;
     vector<string> attack_descriptions;
     vector<string> damage_descriptions;
+    vector<string> range_descriptions;
     vector<string> bonus_descriptions;
 };
 
@@ -5474,7 +6053,7 @@ static void _check_attack_counts_and_flavours(const monster_info &mi,
             di.plural = true;
             if (quiv->sub_type == MI_DART || quiv->sub_type == MI_THROWING_NET)
             {
-                di.has_any_flavour = true;
+                di.has_any_bonus = true;
                 di.flavour_without_dam = true;
             }
         }
@@ -5482,18 +6061,23 @@ static void _check_attack_counts_and_flavours(const monster_info &mi,
         // Nessos' special cased poisonous ranged attacks
         if (mi.type == MONS_NESSOS && attack_info.weapon && is_range_weapon(*attack_info.weapon))
         {
-            di.has_any_flavour = true;
+            di.has_any_bonus = true;
             di.flavour_without_dam = true;
+        }
+
+        if (attack.reach > 1 || attack.cleaves
+            || (attack_info.weapon && (weapon_reach(*attack_info.weapon) > 1)))
+        {
+            di.needs_range_desc = true;
         }
 
         if (attack.flavour == AF_PLAIN || attack.flavour == AF_PURE_FIRE)
             continue;
 
-        di.has_any_flavour = true;
+        di.has_any_bonus = true;
         const bool needs_dam = !flavour_triggers_damageless(attack.flavour)
-                                && !flavour_has_mobility(attack.flavour)
-                                && !flavour_has_reach(attack.flavour);
-        if (!needs_dam && attack.flavour != AF_REACH_TONGUE)
+                                && !flavour_has_mobility(attack.flavour);
+        if (!needs_dam)
             di.flavour_without_dam = true;
     }
 }
@@ -5511,13 +6095,19 @@ static void _add_attack_flavour_desc(string& desc, attack_flavour flavour,
         desc += tagged_jtrans("[attack flavour]", base_desc);
     if (flav_dam && attack.flavour != AF_PURE_FIRE)
     {
-        desc += make_stringf(jtrans_notrimc(attk_mult > 1 ? " (max %d each)"
-                                                          : " (max %d)"),
-                                flav_dam);
+        const string dmg_desc = make_stringf(" (max %d%s)",
+                                             flav_dam,
+                                             attk_mult > 1 ? " each" : "");
+
+        // XXX: If we need to do much more of this, use a more general solution.
+        if (attack.flavour == AF_MINIPARA || attack.flavour == AF_POISON_PARALYSE)
+            desc.insert(desc.find("poison") + 7, dmg_desc);
+        else
+            desc += dmg_desc;
     }
     else if (flavour == AF_DRAIN)
         desc += make_stringf(jtrans_notrimc(" (max %d damage)"), real_dam / 2);
-    else if (flavour == AF_CRUSH)
+    else if (flavour == AF_CONSTRICT)
     {
         desc += make_stringf(jtrans_notrimc(" (%d-%d dam)"), attack.damage,
                                 attack.damage*2);
@@ -5526,21 +6116,9 @@ static void _add_attack_flavour_desc(string& desc, attack_flavour flavour,
     if (di.flavour_without_dam
         && !desc.empty()
         && !flavour_triggers_damageless(attack.flavour)
-        && !flavour_has_mobility(attack.flavour)
-        && !(attack.flavour == AF_REACH_CLEAVE_UGLY))
+        && !flavour_has_mobility(attack.flavour))
     {
         desc += jtrans_notrim(" (if damage dealt)");
-    }
-
-    if (flavour_has_reach(attack.flavour))
-    {
-        // 組み合わせごとのキーで引く
-        string reach = desc.empty() ? "Reaches"
-                        : (flavour == AF_REACH_CLEAVE_UGLY) ? "; cleaves"
-                        : "; reaches";
-        reach += (flavour == AF_RIFT ? " very far"
-                                     : " from afar");
-        desc += jtrans(reach);
     }
 }
 
@@ -5589,7 +6167,7 @@ static void _attacks_table_row(const monster_info &mi, mon_attack_desc_info &di,
 
     if (attack.flavour == AF_PURE_FIRE)
         dam = flav_dam;
-    else if (attack.flavour == AF_CRUSH)
+    else if (attack.flavour == AF_CONSTRICT)
         dam = 0;
     else if (attack.flavour == AF_PAIN)
         flav_dam = (mi.props.exists(NECROMANCER_KEY)) ? mi.hd * 2 : mi.hd / 2;
@@ -5598,7 +6176,9 @@ static void _attacks_table_row(const monster_info &mi, mon_attack_desc_info &di,
         // From attack::calc_damage
         // damage = 1 + random2(monster attack damage)
         //          + random2(weapon damage) + random2(1 + enchant + slay)
-        const int base_dam = property(*wpn, PWPN_DAMAGE);
+        // (HACK?: Bake in the athame debuff roll into the max display.)
+        int base_dam = (wpn->sub_type == WPN_ATHAME) ? property(*wpn, PWPN_DAMAGE) + 4:
+                                                       property(*wpn, PWPN_DAMAGE);
         dam += brand_adjust_weapon_damage(base_dam, get_weapon_brand(*wpn), false) - 1;
         if (ranged && mons_class_flag(mi.type, M_ARCHER))
             dam += archer_bonus_damage(mi.hd);
@@ -5610,7 +6190,7 @@ static void _attacks_table_row(const monster_info &mi, mon_attack_desc_info &di,
     int real_dam = dam;
     if (!ranged)
     {
-        if (mi.is(MB_STRONG) || mi.is(MB_BERSERK))
+        if (mi.is(MB_STRONG) || mi.is(MB_BERSERK) || mi.is(MB_FRENZIED))
             real_dam = real_dam * 3 / 2;
         if (mi.is(MB_TEMPERED))
             real_dam = real_dam * 5 / 4;
@@ -5656,7 +6236,26 @@ static void _attacks_table_row(const monster_info &mi, mon_attack_desc_info &di,
     di.damage_descriptions.emplace_back(final_dam_str);
     di.damage_width = max(di.damage_width, (size_t) strwidth(final_dam_str));
 
-    // Part 3: The "Bonus" column
+    // Part 3: The "Range" column
+    string range_desc = "";
+
+    int reach = attack.reach;
+    if (wpn)
+        reach += weapon_reach(*wpn) - 1;
+
+    if (reach > 1)
+        range_desc += to_string(reach);
+    if (attack.cleaves)
+    {
+        if (reach > 1)
+            range_desc += " ";
+        range_desc += "(Cleave)";
+    }
+
+    di.range_descriptions.emplace_back(range_desc);
+    di.range_width = max(di.range_width, range_desc.size());
+
+    // Part 4: The "Bonus" column
     // Describe any additional effects from a monster's attack flavour
 
     string bonus_desc = "";
@@ -5669,14 +6268,14 @@ static void _attacks_table_row(const monster_info &mi, mon_attack_desc_info &di,
         {
             _add_attack_flavour_desc(bonus_desc, AF_FIRE, attack, di,
                                      flavour_damage(AF_FIRE, mi.hd, false), real_dam, attk_mult);
-            di.has_any_flavour = true;
+            di.has_any_bonus = true;
         }
 
         if (mi.is(MB_CHAOS_LACE))
         {
             _add_attack_flavour_desc(bonus_desc, AF_CHAOTIC, attack, di, 0, real_dam, attk_mult);
-            di.flavour_without_dam = !di.has_any_flavour;
-            di.has_any_flavour = true;
+            di.flavour_without_dam = !di.has_any_bonus;
+            di.has_any_bonus = true;
         }
     }
     // ...except Nessos' ranged attacks apply venom as a special effect
@@ -5761,8 +6360,12 @@ static void _attacks_table_row_throwing(const monster_info &mi,
 
     di.damage_descriptions.emplace_back(dam_desc);
     di.bonus_descriptions.emplace_back(bonus_desc);
-    di.damage_width = max(di.damage_width, (size_t) strwidth(dam_desc));
-    di.bonus_width = max(di.bonus_width, (size_t) strwidth(bonus_desc));
+    di.damage_width = max(di.damage_width, dam_desc.size());
+    di.bonus_width = max(di.bonus_width, bonus_desc.size());
+
+    di.range_descriptions.emplace_back(to_string(LOS_RADIUS));
+    di.needs_range_desc = true;
+    di.range_width = 5;
 }
 
 // Build the table of attacks, for real
@@ -5771,23 +6374,24 @@ static void _build_table_of_attacks(mon_attack_desc_info &di,
 {
     // Hopefully enough width for every possibility
     di.damage_width    = min(di.damage_width, (size_t) 31);
-    di.bonus_width     = min(di.bonus_width, 69 - di.damage_width);
+    di.bonus_width     = min(di.bonus_width, 69 - di.damage_width - di.range_width);
 
     // Table lines can't be longer than 80 chars wide (incl 4 spaces)
     // so cut off the attack description if it's too long.
     // Note: minimum 7 (length of "Attacks")
     di.attk_desc_width = min(di.attk_desc_width,
-                             76 - di.damage_width - di.bonus_width);
+                             76 - di.damage_width - di.range_width - di.bonus_width);
 
     // Now we can actually build the table of attacks
     // Note: columns are separated by (a minimum of) 2 spaces
 
     // First, the table header
-    // 日本語は表示幅で揃える(chop_string は幅に満たない分を空白で埋める)
-    result << chop_string(jtrans(di.plural ? "Attacks" : "Attack"),
-                          di.attk_desc_width + 2)
-           << chop_string(jtrans("Max Damage"), di.damage_width + 2);
-    if (di.has_any_flavour)
+    result << padded_str(di.plural ? "Attacks" : "Attack",
+                         di.attk_desc_width + 2)
+           << padded_str("Max Damage", di.damage_width + 2);
+    if (di.needs_range_desc)
+        result << padded_str("Range", di.range_width + 2);
+    if (di.has_any_bonus)
     {
         result << chop_string(jtrans(di.flavour_without_dam ? "Bonus"
                                                             : "After Damaging Hits"),
@@ -5801,8 +6405,15 @@ static void _build_table_of_attacks(mon_attack_desc_info &di,
         result << chop_string(di.attack_descriptions[i], di.attk_desc_width)
                << "  "
                << chop_string(di.damage_descriptions[i], di.damage_width)
-               << "  "
-               << chop_string(di.bonus_descriptions[i], di.bonus_width)
+               << "  ";
+
+        if (di.needs_range_desc)
+        {
+            result << chop_string(di.range_descriptions[i].empty() ? "1"
+                                    : di.range_descriptions[i], di.range_width) << "  ";
+        }
+
+        result << chop_string(di.bonus_descriptions[i], di.bonus_width)
                << "\n";
     }
 }
@@ -5827,7 +6438,8 @@ static string _monster_attacks_description(const monster_info& mi)
         di.special_flavour = (brand_type) mi.props[SPECIAL_WEAPON_KEY].get_int();
     }
 
-    di.has_any_flavour = false;
+    di.has_any_bonus = false;
+    di.needs_range_desc = false;
     di.flavour_without_dam = false;
     di.plural = false;
 
@@ -5841,12 +6453,12 @@ static string _monster_attacks_description(const monster_info& mi)
     result << "\n";
 
     // Assign minimum column widths according to the lengths of their headers.
-    // (日本語の見出しの表示幅)
-    di.attk_desc_width = strwidth(jtrans(di.plural ? "Attacks" : "Attack"));
-    di.damage_width   = strwidth(jtrans("Max Damage"));
-    di.bonus_width = !di.has_any_flavour    ? 0     // no bonus column
-                   : di.flavour_without_dam ? strwidth(jtrans("Bonus"))
-                                            : strwidth(jtrans("After Damaging Hits"));
+    di.attk_desc_width = di.plural ? 7 : 6;         // "Attack"/"Attacks"
+    di.damage_width   = 10;                         // "Max Damage"
+    di.range_width = di.needs_range_desc ? 5 : 0;   // "Range"
+    di.bonus_width = !di.has_any_bonus      ? 0     // no bonus column
+                   : di.flavour_without_dam ? 5     // "Bonus"
+                                            : 19;   // "After Damaging Hits"
 
     // Get the info for the table of attacks
     for (int i = 0; i < MAX_NUM_ATTACKS; ++i)
@@ -6481,15 +7093,9 @@ static string _monster_stat_description(const monster_info& mi, bool mark_spells
     pr.AddCell(tagged_jtrans("[mon stat]", "Int"),
                tagged_jtrans("[intelligence]", intelligence_description(mi.intel())));
     if (mi.is(MB_SICK) || mi.is(MB_NO_REGEN))
-    {
-        pr.AddCell(tagged_jtrans("[mon stat]", "Regen"),
-                   tagged_jtrans("[mon stat]", "None"));
-    }
-    else if (mons_class_fast_regen(mi.type) || mi.is(MB_REGENERATION))
-    {
-        pr.AddCell(tagged_jtrans("[mon stat]", "Regen"),
-                   make_stringf(jtransc("%d/turn"), mi.regen_rate(1)));
-    }
+        pr.AddCell("Regen", "None");
+    else if (mons_class_fast_regen(mi.type) || mi.is(MB_REGENERATION) || mi.is(MB_GUARDIAN))
+        pr.AddCell("Regen", make_stringf("%d/turn", mi.regen_rate(1)));
                                         // (Wait, what's a 'turn'?)
 
     pr.Print(result);
@@ -6639,6 +7245,11 @@ static string _monster_stat_description(const monster_info& mi, bool mark_spells
     if (mons_class_flag(mi.type, M_BURROWS))
         result << jtrans_notrim("It can burrow through diggable terrain.\n");
 
+    // check item use to exclude ranged dancing weapons, who will fire in melee
+    // range, but don't really "use" a weapon.
+    if (mons_class_flag(mi.type, M_PREFER_RANGED) && mi.itemuse() > MONUSE_OPEN_DOORS)
+        result << uppercase_first(pronoun) << " can use ranged and thrown weapons in melee range.\n";
+
     if (mons_class_flag(mi.type, M_ACID_SPLASH))
         result << jtrans_notrim("It inflicts 1d5 acid damage when struck in melee.\n");
 
@@ -6699,11 +7310,25 @@ static string _monster_stat_description(const monster_info& mi, bool mark_spells
     if (mon_explodes_on_death(mi.type))
         _desc_mon_death_explosion(result, mi);
 
-    if (mi.type == MONS_BATTLESPHERE)
+    if (mi.type == MONS_BATTLESPHERE || mi.type == MONS_CHAOS_BATTLESHAPE)
     {
-        const dice_def dam = battlesphere_damage_from_hd(mi.hd);
-        result << make_stringf(jtrans_notrimc("Projectile damage: %dd%d\n"),
-                               dam.num, dam.size);
+        dice_def dam = battlesphere_damage_from_hd(mi.hd);
+        result << "Projectile damage: " << dam.num << "d" << dam.size << "\n";
+        if (mi.type == MONS_CHAOS_BATTLESHAPE)
+        {
+            dam = zap_damage(ZAP_CHAOS_BATTLESHAPE_FINALE, you.experience_level, false, false);
+            result << "Chaos blast: " << dam.num << "d" << dam.size << "\n";
+
+            dam = zap_damage(ZAP_SHOOTING_STAR, 30 + you.experience_level * 3, false, false);
+            result << "Shooting stars: " << dam.num << "d" << dam.size << "\n";
+        }
+    }
+    else if (mi.type == MONS_BURSTSHROOM)
+    {
+        const dice_def dam = mi.summoner_id == MID_PLAYER
+            ? get_form(transformation::spore)->get_special_damage(false)
+            : zap_damage(ZAP_BURSTSPORE, mi.hd * 10, true, false);
+        result << "Spore damage: " << dam.num << "d" << dam.size << "\n";
     }
 
     // Flying monsters can't be forced to fall into liquids these days.
@@ -6762,6 +7387,16 @@ static string _desc_shooting_star_dam(const monster_info &mi)
 {
     bolt beam;
     zappy(ZAP_SHOOTING_STAR, mi.hd, mi.attitude != ATT_FRIENDLY, beam);
+    return make_stringf("%dd%d", beam.damage.num, beam.damage.size);
+}
+
+static string _desc_splinterfrost_dam(const monster_info &mi)
+{
+    bolt beam;
+    int pow = mi.hd;
+    if (mi.props.exists(SPLINTERFROST_POWER_KEY))
+        pow = mi.props[SPLINTERFROST_POWER_KEY].get_int();
+    zappy(ZAP_SPLINTERFROST_FRAGMENT, pow, mi.summoner_id != MID_PLAYER, beam);
     return make_stringf("%dd%d", beam.damage.num, beam.damage.size);
 }
 
@@ -6850,7 +7485,11 @@ void get_monster_db_desc(const monster_info& mi, describe_info &inf,
         break;
 
     case MONS_PANDEMONIUM_LORD:
-        inf.body << _describe_demon(mi.mname, mi.airborne(), mi.ghost_colour) << "\n";
+    {
+        string descriptor = mi.props.exists(XOM_PAN_LORD_DESC) ? mi.props[XOM_PAN_LORD_DESC].get_string()
+                                                               : "";
+        inf.body << _describe_demon(mi.mname, mi.airborne(), mi.ghost_colour, descriptor) << "\n";
+    }
         break;
 
     case MONS_MUTANT_BEAST:
@@ -6879,6 +7518,10 @@ void get_monster_db_desc(const monster_info& mi, describe_info &inf,
     case MONS_SHOOTING_STAR:
         inf.body << make_stringf(jtrans_notrimc("\nIt deals %s damage.\n"),
                                  _desc_shooting_star_dam(mi).c_str());
+        break;
+
+    case MONS_SPLINTERFROST_BARRICADE:
+        inf.body << "\nIt deals " << _desc_splinterfrost_dam(mi) << " damage when destroyed.\n";
         break;
 
     case MONS_PROGRAM_BUG:
@@ -6943,6 +7586,25 @@ void get_monster_db_desc(const monster_info& mi, describe_info &inf,
     result = _monster_current_target_description(mi);
     if (!result.empty())
         inf.body << "\n" << result;
+
+    if (mi.is(MB_KNOWN_INVIS))
+    {
+        inf.body << "\n<magenta>"
+                 << It << " " << is << " currently invisible to you and "
+                 << "you have merely inferred " << mi.pronoun(PRONOUN_POSSESSIVE)
+                 << " position. " << uppercase_first(mi.pronoun(PRONOUN_POSSESSIVE))
+                 << " current health and status is unknown to you and your"
+                    " accuracy and defence against " << mi.pronoun(PRONOUN_POSSESSIVE)
+                 << " attacks is reduced. </magenta>";
+    }
+    else if (mi.is(MB_REMEMBERED_INVIS))
+    {
+        inf.body << "\n<magenta>"
+                 << It << " " << is << " currently invisible to you and "
+                 << mi.pronoun(PRONOUN_POSSESSIVE) << " true position is unknown, "
+                 << "but " << it << " was last observed here."
+                 << "</magenta>";
+    }
 
     if (mi.is(MB_SUMMONED))
     {
@@ -7302,27 +7964,27 @@ int describe_monster(const monster_info &mi, const string& /*footer*/)
     write_spellset(spells, nullptr, &mi);
 
     {
-        tileidx_t t    = tileidx_monster(mi);
-        tileidx_t t0   = t & TILE_FLAG_MASK;
-        tileidx_t flag = t & (~TILE_FLAG_MASK);
+        tile_with_flags_t t = tileidx_monster(mi);
+        tileidx_t t0 = t.tile();
+        tile_flag_t flag = t.flags();
 
         if (!mons_class_is_stationary(mi.type) || mi.type == MONS_TRAINING_DUMMY)
         {
             tileidx_t mcache_idx = mcache.register_monster(mi);
-            t = flag | (mcache_idx ? mcache_idx : t0);
-            t0 = t & TILE_FLAG_MASK;
+            t0 = mcache_idx ? mcache_idx : t0;
+            t.set_tile(t0);
         }
 
         tiles.json_write_int("fg_idx", t0);
         tiles.json_write_name("flag");
-        tiles.write_tileidx(flag);
+        tiles.write_tile_with_flags(flag);
         tiles.json_write_icons(status_icons_for(mi));
 
         if (t0 >= TILEP_MCACHE_START)
         {
             mcache_entry *entry = mcache.get(t0);
             if (entry)
-                tiles.send_mcache(entry, false);
+                tiles.send_mcache(entry, false, flag & TILE_FLAG_INVIS);
             else
             {
                 tiles.json_write_comma();
@@ -7412,7 +8074,7 @@ string get_ghost_description(const monster_info &mi, bool concise)
     }
 #endif
 
-    gstr << mi.mname << " the "
+    gstr << mi.mname << " "
          << title
          << ", " << _xl_rank_name(mi.i_ghost.xl_rank) << " ";
 
@@ -7493,9 +8155,10 @@ void describe_skill(skill_type skill)
 {
     describe_info inf;
     inf.title = skill_name_j(skill);
-    inf.body << get_skill_description(skill, false);
+    string spell_fail_details;
+    inf.body << get_skill_description(skill, false, &spell_fail_details);
     tile_def tile = tile_def(tileidx_skill(skill, TRAINING_ENABLED));
-    show_description(inf, &tile);
+    show_description(inf, &tile, spell_fail_details);
 }
 
 #ifdef USE_TILE_LOCAL // only used in tiles
@@ -7556,7 +8219,8 @@ static void _maybe_note_armour_modifier(vector<vector<string>>& items,
     if (mult[0] == 0 && mult[1] == 0 && mult[2] == 0)
         return;
 
-    const item_def *body_armour = you.body_armour();
+    const item_def *body_armour = you.equipment.get_first_slot_item(
+        SLOT_BODY_ARMOUR, true);
     const int base_ac = body_armour ? you.base_ac_from(*body_armour, 100, false)
                                     : 0;
 
@@ -7754,6 +8418,23 @@ static string _describe_talisman_form(transformation form_type)
         _maybe_populate_form_table(items, bind(&Form::get_effect_size, form, placeholders::_1), "Bat Swarm Recharge", skill, 0, true, false);
         _maybe_populate_form_table(items, bind(&Form::get_effect_chance, form, placeholders::_1), "Daze Power", skill, 0, false, false);
     }
+    if (form_type == transformation::jademantle)
+    {
+        _maybe_populate_form_table(items, bind(&Form::get_effect_size, form, placeholders::_1), "Crystal HP", skill, 0, false, false);
+        _maybe_populate_form_table(items, bind(&Form::get_effect_chance, form, placeholders::_1), "Charge heal", skill, 0, false, false);
+        _maybe_populate_form_table(items, bind(&Form::get_skill_bonus, form, placeholders::_1), "Elem skill", skill, 0, false, true, 10, 1);
+    }
+    if (form_type == transformation::hypnogecko)
+    {
+        _maybe_populate_form_table(items, bind(&Form::get_effect_size, form, placeholders::_1), "Shed Tail HP", skill, 0, false, false);
+        _maybe_populate_form_table(items, bind(&Form::get_effect_chance, form, placeholders::_1), "Distraction Stab Chance", skill, 0, true, true);
+    }
+    if (form_type == transformation::mistmane)
+    {
+        _maybe_populate_form_table(items, bind(&Form::get_effect_size, form, placeholders::_1), "Cloud range", skill, 0, false, false, 10, 1);
+        _maybe_populate_form_table(items, bind(&Form::get_cloud_duration, form, placeholders::_1), "Cloud duration", skill, 0, true, false);
+        _maybe_populate_form_table(items, bind(&Form::get_effect_chance, form, placeholders::_1), "Distill rate", skill, 0, true, false);
+    }
 
     vector<int> column_width;
 
@@ -7804,7 +8485,7 @@ static string _describe_talisman_form(transformation form_type)
     }
 
     // Now add various one-off bits of (generally non-scaling) data after that
-    TablePrinter pr(4, 80);
+    TablePrinter pr(form_type == transformation::jademantle ? 2 : 4, 80);
     pr.AddRow();
 
     if (form->size != SIZE_CHARACTER)
@@ -7814,6 +8495,7 @@ static string _describe_talisman_form(transformation form_type)
     }
 
     _desc_form_val(pr, tagged_jtrans("[form table]", "Str"), form->str_mod);
+    _desc_form_val(pr, tagged_jtrans("[mon stat]", "Int"), form->int_mod);
     _desc_form_val(pr, tagged_jtrans("[form table]", "Dex"), form->dex_mod);
 
     _desc_form_resist(pr, MR_RES_FIRE, form->res_fire());
@@ -7847,9 +8529,12 @@ static string _describe_talisman_form(transformation form_type)
     else if (form_type == transformation::death)
         pr.AddCell(lbl("Will"), "+");
     else if (form_type == transformation::vampire)
-        pr.AddCell(lbl("Stealth"), "++");
-    else if (form_type == transformation::spider)
-        pr.AddCell(lbl("Stealth"), "+");
+        pr.AddCell("Stealth", "++");
+    else if (form_type == transformation::spider
+             || form_type == transformation::hypnogecko)
+    {
+        pr.AddCell("Stealth", "+");
+    }
     else if (form_type == transformation::aqua)
         pr.AddCell(lbl("Reach"), "+2");
     else if (form_type == transformation::sphinx)
@@ -7868,9 +8553,21 @@ static string _describe_talisman_form(transformation form_type)
     {
         pr.AddCell(lbl("Melee damage"), "-50%", RED);
     }
+    else if (form_type == transformation::fortress_crab)
+        pr.AddCell("Armour egos", "x2");
+    else if (form_type == transformation::vision
+             && !you.has_mutation(MUT_DAYSTALKER))
+    {
+        pr.AddCell("LoS", "+1");
+    }
+    else if (form_type == transformation::jademantle)
+        pr.AddCell("Non-elemental magic skill", "-33%", RED);
 
-    if (form_type == transformation::vampire || form_type == transformation::sphinx)
+    if (form_type == transformation::vampire || form_type == transformation::sphinx
+        || form_type == transformation::vision)
+    {
         pr.AddCell("SInv", "+");
+    }
 
     // Don't output extra blank lines if there's no content.
     if (pr.NumCells() > 0)

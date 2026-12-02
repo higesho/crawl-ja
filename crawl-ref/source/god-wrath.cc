@@ -33,6 +33,7 @@
 #include "japanese.h"
 #include "losglobal.h"
 #include "makeitem.h"
+#include "map-knowledge.h"
 #include "message.h"
 #include "misc.h"
 #include "mon-behv.h"
@@ -362,11 +363,15 @@ static bool _zin_retribution()
     return true;
 }
 
+// 90% chance of a bad action, 80% of which will be explore effects (with the other
+// 20% being random/combat effects)
 static bool _xom_retribution()
 {
-    const int severity = abs(you.raw_piety - HALF_MAX_PIETY);
-    const bool good = one_chance_in(10);
-    return xom_acts(severity, good) != XOM_DID_NOTHING;
+    const int tension = get_tension(GOD_XOM);
+    const xom_event_type action = xom_choose_action(one_chance_in(10), tension, !one_chance_in(5));
+    xom_take_action(action, tension);
+
+    return true;
 }
 
 static bool _cheibriados_retribution()
@@ -410,12 +415,9 @@ void lucy_check_meddling()
 
     vector<monster*> potential_banishees;
     for (monster_near_iterator mi(you.pos(), LOS_NO_TRANS); mi; ++mi)
-    {
-        monster *mon = *mi;
-        if (!mon || mon->attitude != ATT_HOSTILE || mon->is_peripheral())
-            continue;
-        potential_banishees.push_back(mon);
-    }
+        if (mi->hostile() && !mi->is_peripheral())
+            potential_banishees.push_back(*mi);
+
     if (potential_banishees.empty())
         return;
 
@@ -424,7 +426,7 @@ void lucy_check_meddling()
     for (monster *mon : potential_banishees)
     {
         // We might have banished a summoner and poofed its summons, etc.
-        if (invalid_monster(mon) || !mon->alive())
+        if (!mon->alive())
             continue;
         // 80% chance of banishing god wrath summons, 30% chance of banishing
         // other creatures nearby.
@@ -510,12 +512,12 @@ static monster* _get_wrath_avatar(god_type god)
     if (!avatar)
         return nullptr;
 
-    avatar->type       = MONS_GOD_WRATH_AVATAR;
-    avatar->behaviour  = BEH_SEEK;
-    avatar->attitude   = ATT_HOSTILE;
-    avatar->flags      = MF_NO_REWARD | MF_JUST_SUMMONED | MF_SEEN
-                         | MF_WAS_IN_VIEW | MF_HARD_RESET | MF_NAME_REPLACE;
-    avatar->god        = god;
+    avatar->type            = MONS_GOD_WRATH_AVATAR;
+    avatar->behaviour       = BEH_SEEK;
+    avatar->base_attitude   = ATT_HOSTILE;
+    avatar->flags           = MF_NO_REWARD | MF_JUST_SUMMONED | MF_SEEN
+                            | MF_WAS_IN_VIEW | MF_HARD_RESET | MF_NAME_REPLACE;
+    avatar->god             = god;
     avatar->set_position(you.pos());
     avatar->set_new_monster_id();
     env.mgrid(you.pos()) = avatar->mindex();
@@ -735,28 +737,15 @@ static bool _trog_retribution()
         // safely interrupt you, or tension's so high they're not making things
         // much worse, summon berserkers from the Brothers In Arms monster set.
         int count = 0;
-        int points = 2 + you.experience_level * 3;
-
         {
             msg::suppress msg;
 
-            while (points > 0)
+            const int wanted = random_range(3, 6);
+
+            for (int i = 0; i < wanted; ++i)
             {
-                int cost =
-                    min(min(random2avg((1 + you.experience_level / 4), 2) + 3,
-                            10),
-                        points);
-
-                // quick reduction for large values
-                if (points > 20 && coinflip())
-                {
-                    points -= 10;
-                    cost = min(1 + div_rand_round(you.experience_level, 2), 10);
-                }
-
-                points -= cost;
-
-                if (summon_berserker(cost * 20, 0))
+                const int pow = random_range(you.experience_level - 3, you.experience_level + 5);
+                if (summon_berserker(nullptr, trog_get_brother_type(pow)))
                     count++;
             }
         }
@@ -939,7 +928,7 @@ static void _lugonu_transloc_retribution()
         // Give extra opportunities for embarrassing teleports.
         simple_god_message(jtransc(" wrath scatters you!"), true, god);
         you.props[TELEPORTITIS_SOURCE].get_int() = MID_NOBODY;
-        you_teleport_now(false, jtrans("Space warps around you!"));
+        you_teleport_now(jtrans("Space warps around you!"));
     }
     else if (coinflip())
     {
@@ -1369,9 +1358,11 @@ static bool _dithmenos_retribution()
         if (!pos.origin())
         {
             monster* shadow = create_player_shadow(pos, false, spell);
-            simple_god_message(jtransc(shadow ? " turns your shadow against you."
-                                              : " fails to turn your shadows against you."),
+            simple_god_message(shadow ? " turns your own shadow against you."
+                                      : " fails to turn your shadow against you.",
                                false, god);
+            if (shadow)
+                mons_add_blame(shadow, "animated by the will of Dithmenos.");
         }
 
         break;
@@ -1500,7 +1491,7 @@ static bool _qazlal_retribution()
 
 static bool _choose_hostile_monster(const monster& mon)
 {
-    return mon.attitude == ATT_HOSTILE;
+    return mon.base_attitude == ATT_HOSTILE;
 }
 
 static int _wu_jian_summon_weapons()
@@ -1565,7 +1556,7 @@ static bool _wu_jian_retribution()
         case 2:
             wu_jian_sifu_message(jtransc(" whispers: These will loosen your tongue!"));
             you.increase_duration(DUR_SILENCE, 5 + random2(11), 50);
-            invalidate_agrid(true);
+            invalidate_agrid();
             break;
         case 3:
             wu_jian_sifu_message(jtransc(" says: Suffer, mortal!"));
@@ -1930,8 +1921,7 @@ void gozag_abandon_shops_on_level()
             dungeon_change_base_terrain(pos, DNGN_ABANDONED_SHOP);
             if (env.map_knowledge(pos).feat() == DNGN_ENTER_SHOP)
             {
-                const colour_t col = env.map_knowledge(pos).feat_colour();
-                env.map_knowledge(pos).set_feature(DNGN_ABANDONED_SHOP, col);
+                update_terrain_knowledge(pos, !env.map_knowledge(pos).seen());
                 redraw_view_at(pos);
             }
             env.markers.remove(feat);
@@ -1952,9 +1942,21 @@ void gozag_incite(monster *mon)
         mon->go_berserk(true);
         success = true;
     }
-    else if (!mon->has_ench(ENCH_HASTE))
+    else
     {
-        enchant_actor_with_flavour(mon, mon, BEAM_HASTE);
+        if (!mon->has_ench(ENCH_HASTE))
+        {
+            enchant_actor_with_flavour(mon, mon, BEAM_HASTE);
+            success = true;
+        }
+        if (!mon->has_ench(ENCH_EMPOWERED_SPELLS)
+            && mon->antimagic_susceptible())
+        {
+            mon->add_ench(ENCH_EMPOWERED_SPELLS);
+            simple_monster_message(*mon, " spells are empowered.", true);
+            success = true;
+        }
+
         success = true;
     }
 

@@ -62,7 +62,7 @@ enum extra_monster_index_type
 #define PAN_MONS_ALLOC 10
 #define MAX_MONS_ALLOC 20
 
-#define MAX_SUBTYPES   60
+#define MAX_SUBTYPES   64
 
 // max size of item list {dlb}:
 #define MAX_ITEMS 2000
@@ -154,9 +154,6 @@ const int ICEMAIL_TIME = 30 * BASELINE_DELAY;
 // This value is used to mark immune levels of WL
 const int WILL_INVULN = 5000;
 
-// This is the damage amount used to signal insta-death
-const int INSTANT_DEATH = -9999;
-
 // Maximum enchantment on weapons/secondary armours
 // Note: use armour_max_enchant(item) to get the correct limit for item
 const int MAX_WPN_ENCHANT = 9;
@@ -190,7 +187,7 @@ const int AGILITY_BONUS = 5;
 #define MAX_RUNES 15
 
 // Size of unique_items in player class
-#define MAX_UNRANDARTS 150
+#define MAX_UNRANDARTS 255
 
 // Haste/slow boost.
 #define haste_mul(x) div_rand_round((x) * 3, 2)
@@ -313,12 +310,12 @@ const char * const THUNDERBOLT_AIM_KEY     = "thunderbolt_aim";
 #define FAKE_MON_KEY "fake"
 #define MMOV_KEY "mmov"
 #define BATTLESPHERE_KEY "battlesphere"
-#define FOE_APPROACHING_KEY "foe_approaching"
-#define FAUX_PAS_KEY "foe_pos"
+#define CHAOS_BATTLESHAPE_KEY "battleshape"
 #define SWOOP_COOLDOWN_KEY "swoop_cooldown"
 #define OUTWARDS_KEY "outwards"
 #define INWARDS_KEY "inwards"
 #define BASE_POSITION_KEY "base_position"
+#define TREE_POSITION_KEY "tree_position"
 #define SUMMON_ID_KEY "summon_id"
 #define FLAY_BLOOD_KEY "flay_blood"
 #define IDEAL_RANGE_KEY "ideal_range"
@@ -326,6 +323,7 @@ const char * const THUNDERBOLT_AIM_KEY     = "thunderbolt_aim";
 #define BLOCKED_DEADLINE_KEY "blocked_deadline"
 #define BROTHERS_KEY "brothers_count"
 #define OLD_HEADS_KEY "old_heads"
+#define ORIGINAL_HEADS_KEY "original_heads"
 #define ELY_WRATH_HEALED_KEY "ely_wrath_healed"
 #define CAN_CLIMB_KEY "can_climb"
 #define SPEECH_PREFIX_KEY "speech_prefix"
@@ -340,6 +338,7 @@ const char * const THUNDERBOLT_AIM_KEY     = "thunderbolt_aim";
 #define PROTEAN_TARGET_KEY "protean_target"
 #define PASSWALL_ARMOUR_KEY "passwall_armour"
 #define SOUL_SPLINTERED_KEY "soul_splintered"
+#define ATTACKS_REMAINING_KEY "attacks_remaining"
 
 #define HELPLESS_KEY "helpless"
 #define POISONER_KEY "poisoner"
@@ -363,7 +362,6 @@ const char * const THUNDERBOLT_AIM_KEY     = "thunderbolt_aim";
 #define FORCE_MAP_KEY "force_map"
 #define DEBUG_BUILDER_LOGS_KEY "debug_builder_logs"
 
-#define NEEDS_AUTOPICKUP_KEY "needs_autopickup"
 #define CHARGES_KEY "charges"
 #define PLUS_KEY "plus"
 #define IDENT_KEY "ident"

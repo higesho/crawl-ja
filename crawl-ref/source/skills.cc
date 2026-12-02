@@ -30,6 +30,7 @@
 #include "japanese.h"
 #include "libutil.h"
 #include "message.h"
+#include "mutation.h"
 #include "notes.h"
 #include "output.h"
 #include "random.h"
@@ -39,23 +40,14 @@
 #include "state.h"
 #include "stringutil.h"
 #include "tag-version.h"
+#include "unwind.h"
+#include "xom.h"
 
-// MAX_COST_LIMIT is the maximum XP amount it will cost to raise a skill
-//                by 10 skill points (ie one standard practice).
-//
-// MAX_SPENDING_LIMIT is the maximum XP amount we allow the player to
-//                    spend on a skill in a single raise.
-//
-// Note that they don't have to be equal, but it is important to make
-// sure that they're set so that the spending limit will always allow
-// for 1 skill point to be earned.
-#define MAX_COST_LIMIT           265
-#define MAX_SPENDING_LIMIT       265
-
-static int _train(skill_type exsk, int &max_exp,
-                  bool simu = false, bool check_targets = true);
-static void _train_skills(int exp, const int cost, const bool simu);
-static int _training_target_skill_point_diff(skill_type exsk, int training_target);
+static int _train(skill_type exsk, int max_cost, bool simu = false);
+static void _train_skills(const bool simu);
+static int _training_target_skill_point_diff(skill_type exsk,
+                                             int training_target, bool base);
+static int _skill_points_for_target(skill_type exsk);
 
 // Basic goals for titles:
 // The higher titles must come last.
@@ -121,7 +113,7 @@ static const char *skill_titles[NUM_SKILLS][7] =
     // or, in U's case, invocations skill.
     {"Invocations",    "Unbeliever",    "Agnostic",        "Dissident",       "Heretic",        "Apostate",     "Invo"},
     {"Evocations",     "Charlatan",     "Prestidigitator", "Fetichist",       "Evocator",       "Ex Machina",  "Evo"},
-    {"Shapeshifting",  "Changeling",    "Mimic",           "Metamorph",       "Skinwalker",     "Shapeless @Genus@", "Shft"},
+    {"Shapeshifting",  "Changeling",    "Metamorph",       "Talismancer",     "Shapeless @Genus@",  "Protean", "Shft"},
 };
 
 static const char *martial_arts_titles[6] =
@@ -213,7 +205,7 @@ int one_level_cost(skill_type sk)
  */
 float scaled_skill_cost(skill_type sk)
 {
-    if (you.skills[sk] == MAX_SKILL_LEVEL || is_useless_skill(sk))
+    if (you.skills[sk] == MAX_SKILL_LEVEL || is_useless_skill(sk, false))
         return 0;
     int baseline = skill_cost_baseline();
     int next_level = one_level_cost(sk);
@@ -230,7 +222,7 @@ void cleanup_innate_magic_skills()
     unsigned int n_skills = 0;
     for (skill_type sk = SK_SPELLCASTING; sk <= SK_LAST_MAGIC; sk++)
     {
-        if (is_useless_skill(sk))
+        if (is_useless_skill(sk, false))
             continue;
         magic_xp += you.skill_points[sk];
         ++n_skills;
@@ -244,7 +236,7 @@ void cleanup_innate_magic_skills()
 
     for (skill_type sk = SK_SPELLCASTING; sk <= SK_LAST_MAGIC; sk++)
     {
-        if (is_useless_skill(sk))
+        if (is_useless_skill(sk, false))
             continue;
         you.skill_points[sk] = xp_per;
         you.skills[sk] = lvl;
@@ -261,7 +253,7 @@ void reassess_starting_skills(bool balance_djinn)
     for (skill_type next = NUM_SKILLS; next > SK_FIRST_SKILL; )
     {
         skill_type sk = --next;
-        ASSERT(you.skills[sk] == 0 || !is_useless_skill(sk));
+        ASSERT(you.skills[sk] == 0 || !is_useless_skill(sk, false));
 
         // Grant the amount of skill points required for a human.
         you.skill_points[sk] = you.skills[sk] ?
@@ -286,6 +278,15 @@ void reassess_starting_skills(bool balance_djinn)
 
         if (!you.skill_points[sk])
             continue;
+
+        // convert a percentage of gnoll skill points to a manual
+        if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
+        {
+            int holdover = you.skill_points[sk] / 2;
+            you.skill_points[sk] -= holdover;
+            ASSERT(you.skill_points[sk] >= 0);
+            you.skill_manual_points[sk] = holdover;
+        }
 
         // Find out what level that earns this character.
         you.skills[sk] = 0;
@@ -473,90 +474,6 @@ static void _init_queue(list<skill_type> &queue, FixedVector<T, SIZE> &array)
     ASSERT(queue.size() == (unsigned)EXERCISE_QUEUE_SIZE);
 }
 
-static void _erase_from_skills_to_hide(const skill_set &can_train)
-{
-    for (skill_type sk : can_train)
-        you.skills_to_hide.erase(sk);
-}
-
-/*
- * Check the inventory to see what skills are likely to be useful
- * among the ones in you.skills_to_hide.
- * Useful skills are removed from the set.
- */
-static void _check_inventory_skills()
-{
-    for (const auto &item : you.inv)
-    {
-        // Exit early if there's no more skill to check.
-        if (you.skills_to_hide.empty())
-            return;
-
-        skill_set skills;
-        if (!item.defined() || !item_skills(item, skills))
-            continue;
-
-        _erase_from_skills_to_hide(skills);
-    }
-}
-
-static void _check_spell_skills()
-{
-    for (spell_type spell : you.spells)
-    {
-        // Exit early if there's no more skill to check.
-        if (you.skills_to_hide.empty())
-            return;
-
-        if (spell == SPELL_NO_SPELL)
-            continue;
-
-        skill_set skills;
-        spell_skills(spell, skills);
-        _erase_from_skills_to_hide(skills);
-    }
-}
-
-static void _check_abil_skills()
-{
-    for (ability_type abil : get_god_abilities())
-    {
-        // Exit early if there's no more skill to check.
-        if (you.skills_to_hide.empty())
-            return;
-
-        you.skills_to_hide.erase(abil_skill(abil));
-    }
-}
-
-static void _check_active_talisman_skills()
-{
-    skill_set skills;
-    if (you.active_talisman()
-        && item_skills(*you.active_talisman(), skills))
-    {
-        _erase_from_skills_to_hide(skills);
-    }
-}
-
-/// Check to see if the player is a djinn with at least one magic skill
-/// un-hidden. If so, unhide all of them.
-static void _check_innate_magic_skills()
-{
-    if (!you.has_mutation(MUT_INNATE_CASTER))
-        return;
-
-    bool any_magic = false;
-    for (skill_type sk = SK_SPELLCASTING; sk <= SK_LAST_MAGIC; ++sk)
-        if (!is_removed_skill(sk) && !you.skills_to_hide.count(sk))
-            any_magic = true;
-    if (!any_magic)
-        return;
-
-    for (skill_type sk = SK_SPELLCASTING; sk <= SK_LAST_MAGIC; ++sk)
-        you.skills_to_hide.erase(sk);
-}
-
 string skill_names(const skill_set &skills)
 {
     // 日本語のスキル名を「戦闘と短剣」「戦闘、短剣と斧」の形で並べる
@@ -565,62 +482,8 @@ string skill_names(const skill_set &skills)
                               "と", "、");
 }
 
-static void _check_skills_to_show()
-{
-    for (skill_type sk : you.skills_to_show)
-    {
-        if (is_invalid_skill(sk) || is_useless_skill(sk))
-            continue;
-
-        you.should_show_skill.set(sk);
-    }
-
-    reset_training();
-    you.skills_to_show.clear();
-}
-
-static void _check_skills_to_hide()
-{
-    // Gnolls can't stop training skills.
-    if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-        return;
-
-    _check_inventory_skills();
-    _check_spell_skills();
-    _check_abil_skills();
-    _check_active_talisman_skills();
-    _check_innate_magic_skills();
-
-    if (you.skills_to_hide.empty())
-        return;
-
-    skill_set skills;
-    for (skill_type sk : you.skills_to_hide)
-    {
-        if (is_invalid_skill(sk))
-            continue;
-        if (you.skill_manual_points[sk])
-            continue;
-
-        if (skill_trained(sk) && you.training[sk])
-            skills.insert(sk);
-        you.should_show_skill.set(sk, false);
-    }
-
-    reset_training();
-    you.skills_to_hide.clear();
-}
-
-void update_can_currently_train()
-{
-    if (!you.skills_to_show.empty())
-        _check_skills_to_show();
-
-    if (!you.skills_to_hide.empty())
-        _check_skills_to_hide();
-}
-
-bool skill_default_shown(skill_type sk)
+/// Do we show this skill regardless of equipment, abilities and spells?
+static bool _skill_always_shown(skill_type sk)
 {
     if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
         return true;
@@ -633,44 +496,72 @@ bool skill_default_shown(skill_type sk)
     case SK_STEALTH:
     case SK_UNARMED_COMBAT:
     case SK_SPELLCASTING:
-        return !is_harmful_skill(sk);
+        return !is_useless_skill(sk);
     default:
         return false;
     }
 }
 
-/*
- * Init the can_currently_train array by examining inventory and spell list to
- * see which skills can be trained.
+/**
+ * Which skills should be shown in the skill menu when not showing all skills?
+ *
+ * This is the set of skills which are worth showing by default, examining the
+ * player's inventory, spells and god abilities to see which skills are useful.
  */
-void init_can_currently_train()
+skill_set default_shown_skills()
 {
-    // Clear everything out, in case this isn't the first game.
-    you.skills_to_show.clear();
-    you.skills_to_hide.clear();
-    you.can_currently_train.reset();
+    skill_set shown;
 
-    for (int i = 0; i < NUM_SKILLS; ++i)
+    // Skills that we show by default or have a manual for
+    for (skill_type sk = SK_FIRST_SKILL; sk < NUM_SKILLS; ++sk)
+        if (_skill_always_shown(sk) || you.skill_manual_points[sk])
+            shown.insert(sk);
+
+    // Skills for items
+    for (const auto &item : you.inv)
+        if (item.defined())
+            item_skills(item, shown);
+
+    // Skills for spells
+    for (spell_type spell : you.spells)
+        if (spell != SPELL_NO_SPELL)
+            spell_skills(spell, shown);
+
+    // Skills for gods
+    for (ability_type abil : get_god_abilities())
+        shown.insert(abil_skill(abil));
+
+    // Skills we are training or have experience in
+    for (skill_type sk = SK_FIRST_SKILL; sk < NUM_SKILLS; ++sk)
+        if (you.training[sk] || you.skill(sk, 10, false, false))
+            shown.insert(sk);
+
+    // Drop any invalid or useless skills
+    for (auto it = shown.begin(); it != shown.end(); )
     {
-        const skill_type sk = skill_type(i);
-
-        if (is_useless_skill(sk))
-            continue;
-
-        you.can_currently_train.set(sk);
-        you.should_show_skill.set(sk);
-        if (!skill_default_shown(sk))
-            you.skills_to_hide.insert(sk);
+        if (is_invalid_skill(*it) || is_useless_skill(*it))
+            it = shown.erase(it);
+        else
+            ++it;
     }
 
-    _check_skills_to_hide();
+    // Djinn show all of their magic skills if any one of them is shown.
+    if (you.has_mutation(MUT_INNATE_CASTER)
+        && any_of(begin(shown), end(shown), is_magic_skill))
+    {
+        for (skill_type sk = SK_SPELLCASTING; sk <= SK_LAST_MAGIC; ++sk)
+            if (!is_useless_skill(sk))
+                shown.insert(sk);
+    }
+
+    return shown;
 }
 
 void init_train()
 {
     for (int i = 0; i < NUM_SKILLS; ++i)
     {
-        if (you.can_currently_train[i] && you.skill_points[i])
+        if (!is_useless_skill((skill_type) i) && you.skill_points[i])
             you.train[i] = you.train_alt[i] = TRAINING_ENABLED;
         else
         {
@@ -943,7 +834,7 @@ void reset_training()
         // Focused skills get at least 20% training.
         for (int sk = 0; sk < NUM_SKILLS; ++sk)
             if (you.train[sk] == 2 && you.training[sk] < 20
-                && you.can_currently_train[sk])
+                && !is_useless_skill((skill_type) sk))
             {
                 you.training[sk] += 5 * (5 - you.training[sk] / 4);
             }
@@ -1015,7 +906,7 @@ bool is_magic_skill(skill_type sk)
     return sk > SK_LAST_MUNDANE && sk <= SK_LAST_MAGIC;
 }
 
-int _gnoll_total_skill_cost();
+pair<int, int> _gnoll_total_skill_cost();
 
 static int _magic_training()
 {
@@ -1059,47 +950,15 @@ static int _min_points_to_raise_all(int min_training)
     return points;
 }
 
-/// Is your current `exp_available` enough to raise all of your skills
-/// proportionately to you.training?
-static bool _xp_available_for_skill_points(int points)
-{
-    int cost_level = you.skill_cost_level;
-    int cost = calc_skill_cost(cost_level);
-    int xp_needed = 0;
-    // XXX: could do this more efficiently
-    for (int i = 0; i < points; ++i)
-    {
-        xp_needed += cost;
-        if (xp_needed > you.exp_available)
-            return false;
-
-        const int total_xp = you.total_experience + xp_needed;
-        const int new_level = calc_skill_cost_level(total_xp, cost_level);
-        if (new_level != cost_level)
-        {
-            cost_level = new_level;
-            cost = calc_skill_cost(cost_level);
-        }
-    }
-    return true;
-}
-
 static int _innate_casting_magic_max_spend_for_target()
 {
     int max_training = INT_MAX;
     for (skill_type sk = SK_SPELLCASTING; sk <= SK_LAST_MAGIC; ++sk)
     {
-        if (!you.training[sk] || !you.training_targets[sk])
+        if (!you.training[sk])
             continue;
 
-        int training_target = you.training_targets[sk];
-        if (training_target > you.skill(sk, 10, false, false))
-        {
-            int target_skill_point_diff = _training_target_skill_point_diff(
-                                                          sk, training_target);
-            if (target_skill_point_diff > 0)
-                max_training = min(max_training, target_skill_point_diff);
-        }
+        max_training = min(max_training, _skill_points_for_target(sk));
     }
     return max_training;
 }
@@ -1118,7 +977,7 @@ static void _train_with_innate_casting(bool simu)
             return;
 
         const int points = _min_points_to_raise_all(min);
-        if (!_xp_available_for_skill_points(points))
+        if (you.skill_points_available < points)
             break;
 
         const int max_magic_skill_spend =
@@ -1132,11 +991,10 @@ static void _train_with_innate_casting(bool simu)
             int p = you.training[i] / min;
             if (is_magic_skill((skill_type)i) && p > max_magic_skill_spend)
                 p = max_magic_skill_spend;
-            int xp = calc_skill_cost(you.skill_cost_level) * p;
             // We don't want to disable training for magic skills midway.
             // Finish training all skills and check targets afterward.
             const auto sk = static_cast<skill_type>(i);
-            _train(sk, xp, simu, false);
+            _train(sk, p, simu);
             _level_up_check(sk, simu);
         }
 
@@ -1149,10 +1007,11 @@ static void _train_with_innate_casting(bool simu)
             {
                 if (!_is_sacrificed_skill(sk))
                     continue;
-                const int p = magic_training / min;
-                const int xp = calc_skill_cost(you.skill_cost_level) * p;
-                you.exp_available -= xp;
-                you.total_experience += xp;
+                int p = magic_training / min;
+                if (p > max_magic_skill_spend)
+                    p = max_magic_skill_spend;
+                you.skill_points_available -= p;
+                ASSERT(you.skill_points_available >= 0);
             }
         }
 
@@ -1160,173 +1019,136 @@ static void _train_with_innate_casting(bool simu)
     }
 }
 
+static void _train_distributed_skills(bool simu)
+{
+    // We only train one skill point at a time into each skill because skills
+    // hitting max can change the training cost
+    while (true)
+    {
+        const pair<int, int> cost = _gnoll_total_skill_cost();
+        if (cost.first <= 0)
+            break;
+        const int max_cost = div_round_up(cost.first, cost.second);
+        if (you.skill_points_available < max_cost)
+            break;
+
+        int actual_cost = div_rand_round(cost.first, cost.second);
+        int old_sp_available = you.skill_points_available;
+        for (int i = NUM_SKILLS - 1; i >= 0; --i)
+        {
+            if (you.training[i] <= 0)
+                continue;
+            skill_type sk = static_cast<skill_type>(i);
+            _train(sk, 1, simu);
+            _level_up_check(sk, simu);
+        }
+        you.skill_points_available = old_sp_available - actual_cost;
+        ASSERT(you.skill_points_available >= 0);
+        dprf(DIAG_SKILLS,
+            "Trained all gnoll skills by 1 at total cost %d.", actual_cost);
+    }
+}
+
 void train_skills(bool simu)
 {
-    int cost, exp;
     if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-    {
-        do
-        {
-            exp = you.exp_available;
-            cost = _gnoll_total_skill_cost();
-            if (exp >= cost)
-            {
-                _train_skills(exp, calc_skill_cost(you.skill_cost_level), simu);
-                dprf(DIAG_SKILLS,
-                    "Trained all gnoll skills by 1 at total cost %d.", cost);
-            }
-        }
-        while (exp != you.exp_available);
-    }
+        _train_distributed_skills(simu);
     else if (you.has_mutation(MUT_INNATE_CASTER))
         _train_with_innate_casting(simu);
     else
-    {
-        do
-        {
-            cost = calc_skill_cost(you.skill_cost_level);
-            exp = you.exp_available;
-            if (you.skill_cost_level == MAX_SKILL_COST_LEVEL)
-                _train_skills(exp, cost, simu);
-            else
-            {
-                // Amount of experience points needed to reach the next skill cost level
-                const int next_level = skill_cost_needed(you.skill_cost_level + 1)
-                                       - you.total_experience;
-                ASSERT(next_level > 0);
-                _train_skills(min(exp, next_level + cost - 1), cost, simu);
-            }
-        }
-        while (you.exp_available >= cost && exp != you.exp_available);
-    }
+        _train_skills(simu);
 
     for (int i = 0; i < NUM_SKILLS; ++i)
         check_skill_level_change(static_cast<skill_type>(i), !simu);
 
     // We might have disabled some skills on level up.
     reset_training();
+
+    // Check if we need to update a gale centaur's prevailing wind.
+    update_four_winds();
 }
 
-//#define DEBUG_TRAINING_COST
-static void _train_skills(int exp, const int cost, const bool simu)
+static void _train_skills(const bool simu)
 {
-    bool skip_first_phase = false;
-    int magic_gain = 0;
-    FixedVector<int, NUM_SKILLS> sk_exp;
-    sk_exp.init(0);
-    vector<skill_type> training_order;
+    // The number of skill points we would like to put into each skill scaled
+    // by total_training to make it an integer
+    FixedVector<int, NUM_SKILLS> skill_weights;
+    vector<skill_type> skill_order;
 #ifdef DEBUG_DIAGNOSTICS
     FixedVector<int, NUM_SKILLS> total_gain;
     total_gain.init(0);
-#endif
-#ifdef DEBUG_TRAINING_COST
-    int exp_pool = you.exp_available;
-    dprf(DIAG_SKILLS,
-         "skill cost level: %d, cost: %dxp/skp, max XP usable: %d.",
-         you.skill_cost_level, cost, exp);
 #endif
 
     // pre-check training targets -- may disable some skills.
     if (!simu)
         check_training_targets();
 
-    // We scale the training array to the amount of XP available in the pool.
-    // That gives us the amount of XP available to train each skill.
-    for (int i = 0; i < NUM_SKILLS; ++i)
+    while (you.skill_points_available > 0)
     {
-        if (you.training[i] > 0)
+        const int old_sp_available = you.skill_points_available;
+        skill_weights.init(0);
+        skill_order.clear();
+
+        int total_training = 0;
+        for (int i = 0; i < NUM_SKILLS; ++i)
         {
-            sk_exp[i] = you.training[i] * exp / 100;
-            if (sk_exp[i] < cost && !you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-            {
-                // One skill has a too low training to be trained at all.
-                // We skip the first phase and go directly to the random
-                // phase so it has a chance to be trained.
-                skip_first_phase = true;
+            if (you.training[i] <= 0)
+                continue;
+            skill_weights[i] = you.training[i] * you.skill_points_available;
+            total_training += you.training[i];
+            skill_order.push_back(static_cast<skill_type>(i));
+        }
+
+        // The order we increase skills in can affect what title the player gets
+        // and how much we exceed targets due to cross training, so process the
+        // skills in a random order.
+        shuffle_array(skill_order);
+
+        for (skill_type sk : skill_order)
+        {
+            if (skill_weights[sk] < total_training)
+                continue;
+            int sp_to_spend = skill_weights[sk] / total_training;
+            skill_weights[sk] -= sp_to_spend * total_training;
+            int gain = _train(sk, sp_to_spend, simu);
+            if (_level_up_check(sk, simu))
+                skill_weights[sk] = 0;
+#ifdef DEBUG_DIAGNOSTICS
+            total_gain[sk] += gain;
+#else
+            UNUSED(gain);
+#endif
+        }
+
+        // If there are still skill points available, we use them to train
+        // skills selected with random_choose_weighted
+        while (you.skill_points_available > 0)
+        {
+            skill_type sk = SK_NONE;
+            sk = static_cast<skill_type>(random_choose_weighted(skill_weights));
+            if (is_invalid_skill(sk))
                 break;
-            }
-            training_order.push_back(static_cast<skill_type>(i));
-        }
-    }
-
-    if (!skip_first_phase)
-    {
-        // We randomize the order, to avoid a slight bias to first skills.
-        // Being trained first can make a difference if skill cost increases.
-        if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-            reverse(training_order.begin(), training_order.end());
-        else
-            shuffle_array(training_order);
-        for (auto sk : training_order)
-        {
-            int gain = 0;
-
-            if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-                sk_exp[sk] = exp;
-            while (sk_exp[sk] >= cost && you.training[sk])
-            {
-                exp -= sk_exp[sk];
-                gain += _train(sk, sk_exp[sk], simu);
-                exp += sk_exp[sk];
-                ASSERT(exp >= 0);
-                if (_level_up_check(sk, simu))
-                    sk_exp[sk] = 0;
-                if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-                    break;
-            }
-
-            if (gain && is_magic_skill(sk))
-                magic_gain += gain;
-
+            int gain = _train(sk, 1, simu);
+            skill_weights[sk] = 0;
+            _level_up_check(sk, simu);
 #ifdef DEBUG_DIAGNOSTICS
-           total_gain[sk] += gain;
+            total_gain[sk] += gain;
+#else
+            UNUSED(gain);
 #endif
         }
-    }
-    // If there's enough xp in the pool, we use it to train skills selected
-    // with random_choose_weighted.
-    while (exp >= cost)
-    {
-        if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
+
+        if (!simu)
+            check_training_targets();
+
+        // No skill to train. Can happen if all skills are at 27.
+        if (old_sp_available == you.skill_points_available)
             break;
-        int gain;
-        skill_type sk = SK_NONE;
-        if (!skip_first_phase)
-            sk = static_cast<skill_type>(random_choose_weighted(sk_exp));
-        if (is_invalid_skill(sk) || !you.train[sk])
-            sk = static_cast<skill_type>(random_choose_weighted(you.training));
-        if (!is_invalid_skill(sk))
-        {
-            gain = _train(sk, exp, simu);
-            ASSERT(exp >= 0);
-            sk_exp[sk] = 0;
-        }
-        else
-        {
-            // No skill to train. Can happen if all skills are at 27.
-            break;
-        }
-
-        _level_up_check(sk, simu);
-
-        if (gain && is_magic_skill(sk))
-            magic_gain += gain;
-
-#ifdef DEBUG_DIAGNOSTICS
-        total_gain[sk] += gain;
-#endif
     }
-
-    // clean up any cross-training effects
-    if (!simu)
-        check_training_targets();
 
 #ifdef DEBUG_DIAGNOSTICS
     if (!crawl_state.script)
     {
-#ifdef DEBUG_TRAINING_COST
-        int total = 0;
-#endif
         for (int i = 0; i < NUM_SKILLS; ++i)
         {
             skill_type sk = static_cast<skill_type>(i);
@@ -1336,67 +1158,53 @@ static void _train_skills(int exp, const int cost, const bool simu)
                 dprf(DIAG_SKILLS, "Trained %s by %d.",
                      skill_name(sk), total_gain[sk]);
             }
-#ifdef DEBUG_TRAINING_COST
-            total += total_gain[sk];
         }
-        dprf(DIAG_SKILLS, "Total skill points gained: %d, cost: %d XP.",
-             total, exp_pool - you.exp_available);
-#else
-        }
-#endif
     }
 #endif
-
-    // Avoid doubly rewarding spell practise in sprint
-    // (by inflated XP and inflated piety gain)
-    if (crawl_state.game_is_sprint())
-        magic_gain = sprint_modify_exp_inverse(magic_gain);
-
-    if (magic_gain && !simu)
-        did_god_conduct(DID_SPELL_PRACTISE, div_rand_round(magic_gain, 10));
 }
 
 bool skill_trained(int i)
 {
-    return you.can_currently_train[i] && you.train[i];
+    return !is_useless_skill((skill_type) i) && you.train[i];
 }
 
 /**
- * Is the training target, if any, met or exceeded for skill sk?
+ * Is the given training target met or exceeded for skill sk?
  *
- * @param sk the skill to check. This checks crosstraining and ash bonuses,
- * but not other skill modifiers.
- * @param target the target to check against. Defaults to you.training_targets[sk]
+ * @param sk the skill to check.
+ * @param target the target to check against.
+ * @param base whether to check the base skill level, rather than the modified
+ * one. The modified level checks crosstraining and ash bonuses, but not other
+ * skill modifiers.
  *
  * @return whether the skill target has been met.
  */
-bool target_met(skill_type sk, unsigned int target)
+bool target_met(skill_type sk, unsigned int target, bool base)
 {
-    return you.skill(sk, 10, false, false) >= (int) target;
-}
-
-bool target_met(skill_type sk)
-{
-    return target_met(sk, you.training_targets[sk]);
+    return you.skill(sk, 10, base, false) >= (int) target;
 }
 
 /**
- * Check the training target (if any) for skill sk, and change state
- * appropriately. If the target has been met or exceeded, this will turn off
- * targeting for that skill, and stop training it. This does *not* reset the
- * training percentages, though, so if it's used mid-training, you need to take
- * care of that.
+ * Is the training target of the given kind, if any, met or exceeded for skill
+ * sk?
  *
  * @param sk the skill to check.
- * @return whether a target was reached.
+ * @param base whether to check the base target, rather than the modified one.
+ *
+ * @return whether the skill target has been met.
  */
-bool check_training_target(skill_type sk)
+bool target_met(skill_type sk, bool base)
 {
-    if (you.training_targets[sk] && target_met(sk))
+    return target_met(sk, you.get_training_target(sk, base), base);
+}
+
+static bool _check_training_target(skill_type sk, bool base)
+{
+    auto &targets = base ? you.base_training_targets : you.training_targets;
+    if (targets[sk] && target_met(sk, base))
     {
-        bool base = you.skill(sk, 10, false, false) != you.skill(sk, 10);
-        auto targ = you.training_targets[sk];
-        you.training_targets[sk] = 0;
+        auto targ = targets[sk];
+        targets[sk] = 0;
         if (you.has_mutation(MUT_INNATE_CASTER) && is_magic_skill(sk))
             set_magic_training(TRAINING_DISABLED);
         else
@@ -1408,6 +1216,23 @@ bool check_training_target(skill_type sk)
         return true;
     }
     return false;
+}
+
+/**
+ * Check the training targets (if any) for skill sk, and change state
+ * appropriately. If a target has been met or exceeded, this will turn off
+ * that target for that skill, and stop training it. This does *not* reset the
+ * training percentages, though, so if it's used mid-training, you need to take
+ * care of that.
+ *
+ * @param sk the skill to check.
+ * @return whether a target was reached.
+ */
+bool check_training_target(skill_type sk)
+{
+    bool change = _check_training_target(sk, false);
+    change |= _check_training_target(sk, true);
+    return change;
 }
 
 /**
@@ -1428,19 +1253,57 @@ bool check_training_targets()
     return change;
 }
 
+//#define DEBUG_TRAINING_COST
 void check_skill_cost_change(bool quiet)
 {
 #ifdef DEBUG_TRAINING_COST
     int initial_cost = you.skill_cost_level;
 #endif
 
-    you.skill_cost_level = calc_skill_cost_level(you.total_experience, you.skill_cost_level);
+    you.skill_cost_level = calc_skill_cost_level(you.skill_exp_spent,
+                                                 you.skill_cost_level);
 
 #ifdef DEBUG_TRAINING_COST
     if (!quiet && initial_cost != you.skill_cost_level)
         dprf("Adjusting skill cost level to %d", you.skill_cost_level);
 #else
     UNUSED(quiet);
+#endif
+}
+
+void gain_skill_experience(int amount)
+{
+    you.skill_exp_available += amount;
+#ifdef DEBUG_TRAINING_COST
+    int total_sp_gained = 0;
+    int total_skill_xp_cost = 0;
+#endif
+    while (true)
+    {
+        int skill_point_cost = calc_skill_cost(you.skill_cost_level);
+        if (you.skill_exp_available < skill_point_cost)
+            break;
+        int sp_gain = you.skill_exp_available / skill_point_cost;
+        if (you.skill_cost_level < MAX_SKILL_COST_LEVEL)
+        {
+            int next_level_start = skill_cost_needed(you.skill_cost_level + 1);
+            int skill_xp_on_level = next_level_start - you.skill_exp_spent;
+            int max_sp_gain = div_round_up(skill_xp_on_level, skill_point_cost);
+            sp_gain = min(sp_gain, max_sp_gain);
+        }
+        int skill_xp_cost = sp_gain * skill_point_cost;
+        you.skill_points_available += sp_gain;
+        you.skill_exp_available -= skill_xp_cost;
+        you.skill_exp_spent += skill_xp_cost;
+        check_skill_cost_change();
+#ifdef DEBUG_TRAINING_COST
+        total_sp_gained += sp_gain;
+        total_skill_xp_cost += skill_xp_cost;
+#endif
+    }
+#ifdef DEBUG_TRAINING_COST
+        dprf(DIAG_SKILLS, "Total skill points gained: %d, cost: %d skill XP.",
+             total_sp_gained, total_skill_xp_cost);
 #endif
 }
 
@@ -1469,30 +1332,48 @@ static int _total_skill_count()
     return count;
 }
 
-// The current cost of raising each skill by one skill point, taking the
-// gnoll penalty for useless skills into account and rounding up for all
-// computations. Used to ensure that gnoll skills rise evenly - we don't
-// train anything unless we have this much xp to spend.
-int _gnoll_total_skill_cost()
+static int _trained_skill_count()
 {
-    int this_cost;
-    int total_cost = 0;
-    int cur_cost_level = you.skill_cost_level;
-    const int useless_count = _useless_skill_count();
-    const int total_count = _total_skill_count();
-    const int num = total_count;
-    const int denom = total_count - useless_count;
+    int result = 0;
     for (int i = 0; i < NUM_SKILLS; ++i)
     {
-        if (!you.training[i])
-            continue;
-        cur_cost_level = calc_skill_cost_level(you.total_experience + total_cost, cur_cost_level);
-        this_cost = calc_skill_cost(cur_cost_level);
-        if (num != denom)
-            this_cost = (num * this_cost + denom - 1) / denom;
-        total_cost += this_cost;
+        if (you.training[i] > 0)
+            result++;
     }
-    return total_cost;
+    return result;
+}
+
+// The current cost of raising each skill by one skill point, taking the
+// gnoll penalty for useless skills into account. Used to ensure that gnoll
+// skills rise evenly - we don't train anything unless we have this many skill
+// points to spend.
+pair<int, int> _gnoll_total_skill_cost()
+{
+    const int useless_count = _useless_skill_count();
+    const int total_count = _total_skill_count();
+    const int trained_count = _trained_skill_count();
+    const int denom = total_count - useless_count;
+    if (denom <= 0)
+        return { 0, 1 };
+    return { total_count * trained_count, denom };
+}
+
+int gnoll_total_skill_cost()
+{
+    pair<int, int> result = _gnoll_total_skill_cost();
+    return div_round_up(result.first, result.second);
+}
+
+// The current skill point cost of raising all djinni magic skills by one point
+int djinni_magic_skill_cost()
+{
+    int result = 0;
+    for (skill_type sk = SK_SPELLCASTING; sk <= SK_LAST_MAGIC; ++sk)
+    {
+        if (can_enable_skill(sk) || _is_sacrificed_skill(sk))
+            result++;
+    }
+    return result;
 }
 
 void change_skill_points(skill_type sk, int points, bool do_level_up)
@@ -1505,10 +1386,162 @@ void change_skill_points(skill_type sk, int points, bool do_level_up)
     check_skill_level_change(sk, do_level_up);
 }
 
+enum wind_skill_type
+{
+    WIND_MELEE,
+    WIND_RANGED,
+    WIND_STEALTH,
+    WIND_MAGIC,
+
+    WIND_NONE = -1
+};
+
+static wind_skill_type _skill_to_wind(skill_type sk)
+{
+    switch (sk)
+    {
+        case SK_LONG_BLADES:
+        case SK_UNARMED_COMBAT:
+        case SK_MACES_FLAILS:
+        case SK_AXES:
+        case SK_STAVES:
+        case SK_POLEARMS:
+            return WIND_MELEE;
+
+        case SK_RANGED_WEAPONS:
+            return WIND_RANGED;
+
+        case SK_SHORT_BLADES:
+        case SK_STEALTH:
+            return WIND_STEALTH;
+
+        case SK_AIR_MAGIC:
+        case SK_EARTH_MAGIC:
+        case SK_FIRE_MAGIC:
+        case SK_ICE_MAGIC:
+        case SK_NECROMANCY:
+        case SK_FORGECRAFT:
+        case SK_SUMMONINGS:
+        case SK_ALCHEMY:
+        case SK_CONJURATIONS:
+        case SK_TRANSLOCATIONS:
+        case SK_HEXES:
+            return WIND_MAGIC;
+
+        default:
+            return WIND_NONE;
+    }
+}
+
+// Initialize tracking for four winds skills. (Called at game start and in some
+// other cases of direct skill changes.)
+void init_four_winds()
+{
+    you.wind_category_weight.init(0);
+    for (skill_type sk = SK_FIRST_SKILL; sk < NUM_SKILLS; ++sk)
+    {
+        wind_skill_type wind = _skill_to_wind(sk);
+        if (wind == WIND_NONE)
+            continue;
+
+        const int sk_lv = you.skill(sk, 10, true, false);
+        you.wind_category_weight[wind] = max(you.wind_category_weight[wind], sk_lv);
+    }
+
+    // Set the current prevailing wind based on any mutations the player may
+    // already have (in case of ties, on file load).
+    for (int i = 0; i < 4; ++i)
+        if (you.has_mutation(static_cast<mutation_type>(MUT_NORTH_WIND + i)))
+            you.prevailing_wind = i;
+}
+
+// Checks if the prevailing wind has changed (or is nearing change) and gives
+// appropriate messages and mutation adjustments
+void update_four_winds(bool force_recheck)
+{
+    if (you.get_mutation_level(MUT_STAMPEDE) < 2)
+        return;
+
+    if (force_recheck)
+        init_four_winds();
+
+    wind_skill_type prevailing = WIND_MELEE;
+    int prevailing_amount = 0;
+
+    // In case of ties, stay with the wind you already had.
+    // (This is especially important once the player reaches 27 in a skill, so
+    // that the skill that first reaches that becomes 'locked in'.)
+    if (you.prevailing_wind != -1)
+    {
+        prevailing_amount = you.wind_category_weight[you.prevailing_wind];
+        prevailing = static_cast<wind_skill_type>(you.prevailing_wind);
+    }
+
+    for (int i = 0; i < 4; ++i)
+    {
+        if (you.wind_category_weight[i] > prevailing_amount)
+        {
+            prevailing_amount = you.wind_category_weight[i];
+            prevailing = static_cast<wind_skill_type>(i);
+        }
+    }
+
+    if (you.prevailing_wind != prevailing)
+    {
+        you.gave_wind_change_warning = false;
+
+        // Lose old wind mutation (if one exists) and gain new one.
+        // (Messaging is handled by the mutations themselves.)
+        if (you.innate_mutation[MUT_NORTH_WIND + you.prevailing_wind])
+        {
+            you.innate_mutation[MUT_NORTH_WIND + you.prevailing_wind]--;
+            delete_mutation(static_cast<mutation_type>(MUT_NORTH_WIND + you.prevailing_wind), "Changing winds", false, true, false);
+        }
+        perma_mutate(static_cast<mutation_type>(MUT_NORTH_WIND + prevailing), 1, "Changing winds");
+        you.prevailing_wind = prevailing;
+    }
+    else if (!you.gave_wind_change_warning)
+    {
+        for (int i = 0; i < 4; ++i)
+        {
+            if (i == prevailing)
+                continue;
+
+            // If the player gained skill in a category that is within 1 level of being
+            // the top skill, and has never been warned about this, warn them now.
+            if (you.wind_category_inc[i]
+                && you.wind_category_weight[i] + 10 >= prevailing_amount)
+            {
+                mprf(MSGCH_WARN, "You feel the winds around you beginning to shift...");
+                you.gave_wind_change_warning = true;
+                break;
+            }
+        }
+    }
+    // If we've previously given a warning, check to see if a gap has opened up
+    // again, even if the player's wind has not actually changed.
+    else
+    {
+        int gap = INT_MAX;
+        for (int i = 0; i < 4; ++i)
+        {
+            if (i == prevailing)
+                continue;
+
+            gap = min(gap, you.wind_category_weight[prevailing] - you.wind_category_weight[i]);
+        }
+        if (gap >= 15)
+            you.gave_wind_change_warning = false;
+    }
+
+    you.wind_category_inc.init(false);
+}
+
 // Calculates the skill points required to reach the training target
 // Does not currently consider Ashenzari skill boost for experience currently being gained
 // so this may still result in some overtraining
-static int _training_target_skill_point_diff(skill_type exsk, int training_target)
+static int _training_target_skill_point_diff(skill_type exsk,
+                                             int training_target, bool base)
 {
     int target_level = training_target / 10;
     int target_fractional = training_target % 10;
@@ -1526,9 +1559,13 @@ static int _training_target_skill_point_diff(skill_type exsk, int training_targe
                             * target_fractional, 10);
     }
 
-    int you_skill_points = you.skill_points[exsk] + get_crosstrain_points(exsk);
-    if (ash_has_skill_boost(exsk))
-        you_skill_points += ash_skill_point_boost(exsk, training_target);
+    int you_skill_points = you.skill_points[exsk];
+    if (!base)
+    {
+        you_skill_points += get_crosstrain_points(exsk);
+        if (ash_has_skill_boost(exsk))
+            you_skill_points += ash_skill_point_boost(exsk, training_target);
+    }
 
     int target_skill_point_diff = target_skill_points - you_skill_points;
 
@@ -1539,48 +1576,58 @@ static int _training_target_skill_point_diff(skill_type exsk, int training_targe
     return target_skill_point_diff;
 }
 
-static int _train(skill_type exsk, int &max_exp, bool simu, bool check_targets)
+// How many skill points can be put into a skill before its training target
+// is reached? INT_MAX if it has no unmet target.
+static int _skill_points_for_target(skill_type exsk)
+{
+    int max_points = INT_MAX;
+    for (bool base : { false, true })
+    {
+        const int target = you.get_training_target(exsk, base);
+        if (!target || target <= you.skill(exsk, 10, base, false))
+            continue;
+
+        const int diff = _training_target_skill_point_diff(exsk, target, base);
+        if (diff > 0)
+            max_points = min(max_points, diff);
+    }
+    return max_points;
+}
+
+static int _train(skill_type exsk, int max_cost, bool simu)
 {
     // This will be added to you.skill_points[exsk];
-    int skill_inc = 1;
+    int skill_inc = min(you.skill_points_available, max_cost);
+    if (!you.has_mutation(MUT_DISTRIBUTED_TRAINING))
+        skill_inc = min(skill_inc, _skill_points_for_target(exsk));
 
-    // This will be deducted from you.exp_available.
-    int cost = calc_skill_cost(you.skill_cost_level);
+    const int max_skill_points = skill_exp_needed(MAX_SKILL_LEVEL, exsk);
+    int max_useful_skill_inc = max_skill_points - you.skill_points[exsk];
+    skill_inc = min(skill_inc, max_useful_skill_inc);
 
-    if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-    {
-        int useless_count = _useless_skill_count();
-        int total_count = _total_skill_count();
-        int num = total_count;
-        int denom = total_count - useless_count;
-        if (num != denom)
-            cost = div_rand_round(num * cost, denom);
-    }
-    else
-    {
-        // Scale cost and skill_inc to available experience.
-        const int spending_limit = min(10 * MAX_SPENDING_LIMIT, max_exp);
-        skill_inc = spending_limit / cost;
-
-        int training_target = you.training_targets[exsk];
-        if (training_target > you.skill(exsk, 10, false, false))
-        {
-            int target_skill_point_diff = _training_target_skill_point_diff(exsk, training_target);
-            if (target_skill_point_diff > 0)
-                skill_inc = min(skill_inc, target_skill_point_diff);
-        }
-        cost = skill_inc * cost;
-    }
-
-    if (skill_inc <= 0 || cost > max_exp)
+    if (skill_inc <= 0)
         return 0;
 
+    int bonus = 0;
     // Bonus from manual
-    int bonus_left = skill_inc;
     if (you.skill_manual_points[exsk])
     {
-        const int bonus = min<int>(bonus_left, you.skill_manual_points[exsk]);
-        skill_inc += bonus;
+        bonus = min<int>(skill_inc, you.skill_manual_points[exsk]);
+        int total_skill_inc = skill_inc + bonus;
+        if (total_skill_inc > max_useful_skill_inc)
+        {
+            int decrease = total_skill_inc - max_useful_skill_inc;
+            int no_manual_inc = skill_inc - bonus;
+            int no_manual_decrease = min(decrease, no_manual_inc);
+            skill_inc -= no_manual_decrease;
+            decrease -= no_manual_decrease;
+            if (decrease)
+            {
+                int half_decrease = decrease / 2;
+                skill_inc -= half_decrease;
+                bonus -= decrease - half_decrease;
+            }
+        }
         you.skill_manual_points[exsk] -= bonus;
         if (!you.skill_manual_points[exsk] && !simu && !crawl_state.simulating_xp_gain)
         {
@@ -1591,31 +1638,158 @@ static int _train(skill_type exsk, int &max_exp, bool simu, bool check_targets)
                  skill_name_jc(exsk));
         }
     }
+    int cost = skill_inc;
+    skill_inc += bonus;
 
     const skill_type old_best_skill = best_skill(SK_FIRST_SKILL, SK_LAST_SKILL);
     const int old_level = you.skill(exsk, 10, true);
     you.skill_points[exsk] += skill_inc;
-    you.exp_available -= cost;
-    you.total_experience += cost;
-    max_exp -= cost;
+    you.skill_points_available -= cost;
+    ASSERT(you.skill_points_available >= 0);
 
     if (!simu)
-    {
-        if (check_targets)
-            check_training_targets();
         redraw_skill(exsk, old_best_skill, (you.skill(exsk, 10, true) > old_level));
-    }
 
-    check_skill_cost_change();
-    ASSERT(you.exp_available >= 0);
-    ASSERT(max_exp >= 0);
     you.redraw_experience = true;
+
+    // If this raises the highest skill of one of our skill categories, update it.
+    // (We don't check if this changes the prevailing wind until later.)
+    if (_skill_to_wind(exsk) != WIND_NONE)
+    {
+        int sk_val = you.skill(exsk, 10, true, false);
+        if (you.wind_category_weight[_skill_to_wind(exsk)] < sk_val)
+        {
+            you.wind_category_weight[_skill_to_wind(exsk)] = sk_val;
+            you.wind_category_inc[_skill_to_wind(exsk)] = true;
+        }
+    }
 
     return skill_inc;
 }
 
+static int _modified_level_at_points(skill_type sk, int points)
+{
+    unwind_var<uint8_t> level(you.skills[sk],
+                              calc_skill_level_change(sk, you.skills[sk], points));
+    unwind_var<unsigned int> skill_points(you.skill_points[sk], points);
+    return you.skill(sk, 10, false, false);
+}
+
+int max_modified_skill_level(skill_type sk)
+{
+    return _modified_level_at_points(sk, skill_exp_needed(MAX_SKILL_LEVEL, sk));
+}
+
+// The skill points required to reach a certain base skill level.
+int skill_points_for_base_level(skill_type skill, int scaled_level)
+{
+    if (scaled_level > MAX_SKILL_LEVEL * 10)
+        scaled_level = MAX_SKILL_LEVEL * 10;
+
+    int level = scaled_level / 10;
+    int fractional = scaled_level % 10;
+
+    unsigned int target = skill_exp_needed(level, skill);
+    if (fractional)
+    {
+        int next_level_cost = skill_exp_needed(level + 1, skill);
+        int one_level_cost = next_level_cost - target;
+        target += div_round_up(one_level_cost * fractional, 10);
+    }
+
+    return target;
+}
+
+// The skill points required to reach a certain modified skill level.
+// -1 if this level is unreachable due to reductions (e.g. from jademantle).
+int skill_points_for_level(skill_type sk, int scaled_level)
+{
+    if (max_modified_skill_level(sk) < scaled_level)
+        return -1;
+
+    int lo = 0;
+    int hi = skill_exp_needed(MAX_SKILL_LEVEL, sk);
+    while (lo < hi)
+    {
+        const int mid = lo + (hi - lo) / 2;
+        if (_modified_level_at_points(sk, mid) >= scaled_level)
+            hi = mid;
+        else
+            lo = mid + 1;
+    }
+    return lo;
+}
+
+// Returns the amount your skill experience would have to change by for your
+// skill points to change by the given amount
+int skill_experience_for_skill_points(int skill_points)
+{
+    int skill_cost_level = you.skill_cost_level;
+    int skill_exp_spent = you.skill_exp_spent;
+    int result = 0;
+    while (skill_points > 0)
+    {
+        int cost_for_one_sp = calc_skill_cost(skill_cost_level);
+        int sp_gain = skill_points;
+        if (skill_cost_level < MAX_SKILL_COST_LEVEL)
+        {
+            int next_cost_level = skill_cost_needed(skill_cost_level + 1);
+            int max_cost = next_cost_level - skill_exp_spent;
+            int max_sp_gain = div_round_up(max_cost, cost_for_one_sp);
+            sp_gain = min(sp_gain, max_sp_gain);
+        }
+        int cost = sp_gain * cost_for_one_sp;
+        skill_points -= sp_gain;
+        result += cost;
+        skill_exp_spent += cost;
+        skill_cost_level = calc_skill_cost_level(skill_exp_spent,
+                                                 skill_cost_level);
+    }
+    while (skill_points < 0)
+    {
+        int cost = calc_skill_cost(skill_cost_level);
+        int cost_level_start = (int)skill_cost_needed(skill_cost_level);
+        if (skill_exp_spent < cost_level_start + cost)
+        {
+            if (skill_cost_level <= 1)
+            {
+                result -= skill_exp_spent;
+                break;
+            }
+            int previous_level = skill_cost_level - 1;
+            int previous_cost = calc_skill_cost(skill_cost_level);
+            if (skill_exp_spent < cost_level_start + previous_cost)
+            {
+                skill_cost_level = previous_level;
+                cost = previous_cost;
+            }
+        }
+        skill_points++;
+        skill_exp_spent -= cost;
+        result -= cost;
+    }
+    return result;
+}
+
+static int _skill_points_for_level(skill_type skill, int scaled_amount,
+                                   bool base_only)
+{
+    int target = base_only ? skill_points_for_base_level(skill, scaled_amount) :
+                             skill_points_for_level(skill, scaled_amount);
+    if (target < 0)
+        return 0;
+
+    int skill_points_needed = target - (int)you.skill_points[skill];
+    // This assumes that the manual won't run out part way through, presumably
+    // because we don't want to let the player know how long it has remaining
+    if (!base_only && you.skill_manual_points[skill] && skill_points_needed > 0)
+        skill_points_needed = div_round_up(skill_points_needed, 2);
+    return skill_points_needed;
+}
+
 /**
- * Calculate the difference in skill points and xp for new skill level `amount`.
+ * Calculate the difference in skill points and skill xp for new skill level
+ * `amount`.
  *
  * If `base_only` is false, this will produce an estimate only. Otherwise, it is
  * exact. This function is used in both estimating skill targets, and in
@@ -1631,127 +1805,22 @@ static int _train(skill_type exsk, int &max_exp, bool simu, bool check_targets)
  *          manuals).
  *
  * @return a pair consisting of the difference in skill points, and the
- *          difference in xp.
+ *          difference in skill xp.
  */
-skill_diff skill_level_to_diffs(skill_type skill, double amount,
-                            int scaled_training,
-                            bool base_only)
+skill_diff skill_level_to_diffs(skill_type skill,
+                                double amount,
+                                int scaled_training,
+                                bool base_only)
 {
-    // TODO: should this use skill_state?
-    // TODO: can `amount` be converted to fixed point?
-    double level;
-    double fractional = modf(amount, &level);
-    if (level >= MAX_SKILL_LEVEL)
-    {
-        level = MAX_SKILL_LEVEL;
-        fractional = 0;
-    }
-
-    unsigned int target = skill_exp_needed(level, skill);
-    if (fractional)
-    {
-        target += (skill_exp_needed(level + 1, skill)
-                  - skill_exp_needed(level, skill)) * fractional + 1;
-    }
-
-    // We're calculating you.skill_points[skill] and calculating the new
-    // you.total_experience to update skill cost.
-
-    unsigned int you_skill = you.skill_points[skill];
-
-    if (!base_only)
-    {
-        // Factor in crosstraining bonus at the time of the query.
-        // This will not address the case where some cross-training skills are
-        // also being trained.
-        you_skill += get_crosstrain_points(skill);
-
-        // Estimate the ash bonus, based on current skill levels and piety.
-        // This isn't perfectly accurate, because the boost changes as
-        // skill increases. TODO: exact solution.
-        // It also assumes that piety won't change.
-        if (ash_has_skill_boost(skill))
-            you_skill += ash_skill_point_boost(skill, you.skills[skill] * 10);
-
-        // Factor in wildshape amulet bonus (+5 shapeshifting levels)
-        if (skill == SK_SHAPESHIFTING && you.wearing_jewellery(AMU_WILDSHAPE))
-        {
-            const int wildshape_level = min(you.skills[skill] + 5,
-                                            (int)MAX_SKILL_LEVEL);
-            you_skill += skill_exp_needed(wildshape_level, skill)
-                         - skill_exp_needed(you.skills[skill], skill);
-        }
-
-        if (you.skill_manual_points[skill])
-            target = you_skill + (target - you_skill) / 2;
-    }
-
-    if (target == you_skill)
-        return skill_diff();
-
-    // Do we need to increase or decrease skill points/xp?
-    // XXX: reducing with ash bonuses in play could lead to weird results.
-    const bool decrease_skill = target < you_skill;
-
-    int you_xp = you.total_experience;
-    int you_skill_cost_level = you.skill_cost_level;
-
-#ifdef DEBUG_TRAINING_COST
-    dprf(DIAG_SKILLS, "target skill points: %d.", target);
-#endif
-    while (you_skill != target)
-    {
-        // each loop is the max skill points that can be gained at the
-        // current skill cost level, up to `target`.
-
-        // If we are decreasing, find the xp needed to get to the current skill
-        // cost level. Otherwise, find the xp needed to get to the next one.
-        const int next_level = skill_cost_needed(you_skill_cost_level +
-                                                    (decrease_skill ? 0 : 1));
-
-        // max xp that can be added (or subtracted) in one pass of the loop
-        int max_xp = abs(next_level - you_xp);
-
-        // When reducing, we don't want to stop right at the limit, unless
-        // we're at skill cost level 0.
-        if (decrease_skill && you_skill_cost_level)
-            ++max_xp;
-
-        const int cost = calc_skill_cost(you_skill_cost_level);
-        // Maximum number of skill points to transfer in one go.
-        // It's max_xp/cost rounded up.
-        const int max_skp = max((max_xp + cost - 1) / cost, 1);
-
-        skill_diff delta;
-        delta.skill_points = min<int>(abs((int)(target - you_skill)),
-                                 max_skp);
-        delta.experience = delta.skill_points * cost;
-
-        if (decrease_skill)
-        {
-            // We are decreasing skill points / xp to reach the target. Ensure
-            // that the delta is negative but won't result in negative skp or xp
-            delta.skill_points = -min<int>(delta.skill_points, you_skill);
-            delta.experience = -min<int>(delta.experience, you_xp);
-        }
-
-#ifdef DEBUG_TRAINING_COST
-        dprf(DIAG_SKILLS, "cost level: %d, total experience: %d, "
-             "next level: %d, skill points: %d, delta_skp: %d, delta_xp: %d.",
-             you_skill_cost_level, you_xp, next_level,
-             you_skill, delta.skill_points, delta.experience);
-#endif
-        you_skill += (delta.skill_points * scaled_training
-                                        + (decrease_skill ? -99 : 99)) / 100;
-        you_xp += delta.experience;
-        you_skill_cost_level = calc_skill_cost_level(you_xp, you_skill_cost_level);
-    }
-
-    return skill_diff(you_skill - you.skill_points[skill],
-                                you_xp - you.total_experience);
+    // TODO: should `amount` be fixed point to start with?
+    int scaled_amount = (int)(amount * 10);
+    int sp_needed = _skill_points_for_level(skill, scaled_amount, base_only);
+    sp_needed = div_round_up(sp_needed * 100, scaled_training);
+    int skill_xp_need = skill_experience_for_skill_points(sp_needed);
+    return skill_diff(sp_needed, skill_xp_need);
 }
 
-void set_skill_level(skill_type skill, double amount, bool quiet)
+void set_skill_level(skill_type skill, double amount)
 {
     double level;
     modf(amount, &level);
@@ -1760,21 +1829,28 @@ void set_skill_level(skill_type skill, double amount, bool quiet)
 
     you.skills[skill] = level;
     you.skill_points[skill] += diffs.skill_points;
-    you.total_experience += diffs.experience;
+    you.skill_exp_spent += diffs.skill_experience;
 #ifdef DEBUG_TRAINING_COST
-    if (!quiet)
-    {
-        dprf("Change (total): %d skp (%d), %d xp (%d)",
-            diffs.skill_points, you.skill_points[skill],
-            diffs.experience, you.total_experience);
-    }
+    dprf("Change (total): %d skp (%d), %d xp (%d)",
+        diffs.skill_points, you.skill_points[skill],
+        diffs.skill_experience, you.skill_exp_spent);
 #endif
 
-    check_skill_cost_change(quiet);
+    check_skill_cost_change();
 
     // need to check them all, to handle crosstraining.
-    if (!quiet)
-        check_training_targets();
+    check_training_targets();
+}
+
+// Sets a level to the specified level, but does't trigger any of the effects
+// that usually happen on setting it such as meeting skill targets. The skill
+// can then be restored by setting you.skills[skill] and you.skill_points[skill]
+// to their starting values.
+void preview_skill_level(skill_type skill, int scaled_level)
+{
+    int sp_needed = skill_points_for_base_level(skill, scaled_level);
+    you.skills[skill] = scaled_level / 10;
+    you.skill_points[skill] = sp_needed;
 }
 
 int get_skill_progress(skill_type sk, int level, int points, int scale)
@@ -1807,70 +1883,92 @@ int get_skill_percentage(const skill_type x)
 }
 
 /**
- * Get the training target for a skill.
+ * Get a training target for a skill.
  *
  * @param sk the skill to set
+ * @param base whether to get the base target, rather than the modified one.
  * @return the current target, scaled by 10 -- so between 0 and 270.
  *         0 means no target.
  */
-int player::get_training_target(const skill_type sk) const
+int player::get_training_target(const skill_type sk, bool base) const
 {
-    ASSERT_LESS(training_targets[sk], 271);
-    return training_targets[sk];
+    const auto &targets = base ? base_training_targets : training_targets;
+    ASSERT_LESS(targets[sk], 271);
+    return targets[sk];
 }
 
 /**
- * Set the training target for a skill.
+ * Set a training target for a skill.
  *
  * @param sk the skill to set
  * @param target the new target, between 0.0 and 27.0.  0.0 means no target.
+ * @param base whether to set the base target, rather than the modified one.
  */
-bool player::set_training_target(const skill_type sk, const double target, bool announce)
+bool player::set_training_target(const skill_type sk, const double target,
+                                 bool announce, bool base)
 {
-    return set_training_target(sk, (int) round(target * 10), announce);
+    return set_training_target(sk, (int) round(target * 10), announce, base);
 }
 
-void player::clear_training_targets()
+void player::clear_training_targets(bool base)
 {
     for (skill_type sk = SK_FIRST_SKILL; sk < NUM_SKILLS; ++sk)
-        set_training_target(sk, 0);
+        set_training_target(sk, 0, false, base);
+}
+
+void player::clear_all_training_targets()
+{
+    clear_training_targets(false);
+    clear_training_targets(true);
 }
 
 /**
- * Set the training target for a skill, scaled by 10.
+ * Set a training target for a skill, scaled by 10.
  *
  * @param sk the skill to set
  * @param target the new target, scaled by ten, so between 0 and 270.  0 means
  *               no target.
+ * @param base whether to set the base target, rather than the modified one.
+ *               Setting one kind of target clears the other kind.
  *
  * @return whether setting the target succeeded.
  */
-bool player::set_training_target(const skill_type sk, const int target, bool announce)
+bool player::set_training_target(const skill_type sk, const int target,
+                                 bool announce, bool base)
 {
+    auto &targets = base ? base_training_targets : training_targets;
     if (target > 270) // if target is above 270, reject with an error
     {
         mpr(jtrans("Your training target must be 27 or below!"));
         return false;
     }
     const int ranged_target = min(max((int) target, 0), 270);
-    if (announce && ranged_target != (int) training_targets[sk])
+    if (announce && ranged_target != (int) targets[sk])
     {
         if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
             mpr(jtrans("You can't set training targets!"));
         else if (ranged_target == 0)
-            mprf(jtransc("Clearing the skill training target for %s."), skill_name_jc(sk));
+        {
+            mprf("Clearing the %sskill training target for %s.",
+                 base ? "base " : "", skill_name(sk));
+        }
         else
         {
-            mprf(jtransc("Setting a skill training target for %s at %d.%d."), skill_name_jc(sk),
-                                    ranged_target / 10, ranged_target % 10);
+            mprf("Setting a %sskill training target for %s at %d.%d.",
+                 base ? "base " : "", skill_name(sk),
+                 ranged_target / 10, ranged_target % 10);
         }
     }
     if (!can_enable_skill(sk)) // checks for gnolls
     {
-        training_targets[sk] = 0;
+        targets[sk] = 0;
         return false;
     }
-    training_targets[sk] = ranged_target;
+    // Clear the other kind of target (base/modified)
+    if (ranged_target)
+        set_training_target(sk, 0, announce, !base);
+
+    targets[sk] = ranged_target;
     return true;
 }
 
@@ -1943,6 +2041,39 @@ unsigned get_skill_rank(unsigned skill_lev)
                            /* level 27 */    : 4;
 }
 
+// A unique title depending on the day that the current game was started.
+// (With titles rotating each day, in a 27 day cycle.)
+static const char *xom_title[27] =
+{
+    "Xom's Canvas",
+    "Aleatoric Ace",
+    "Hand of Misfortune",
+    "Avatar of the Absurd",
+    "Heavens' Harlequin",
+    "Bringer of Disorder",
+    "Hopelessly Reckless",
+    "Calamity-Blessed",
+    "Living Farce",
+    "Champion of Folly",
+    "Lord of Playthings",
+    "Circus Champion",
+    "Prime Anarchist",
+    "Unburdened By Reality",
+    "Connoisseur of Chaos",
+    "Procedurally Generated",
+    "Crown Chesspiece",
+    "Profoundly Silly",
+    "Dismantled Masterpiece",
+    "Ringmaster's Favourite",
+    "Divine Plaything",
+    "Riotous Rainbow",
+    "Extremely Free Spirit",
+    "Stunt@genus@",
+    "Godsjester",
+    "Whimsical Wunderkind",
+    "Survivor of Endless Pranks",
+};
+
 /**
  * Special conduct skill title tracking, extending the range of skill titles
  * beyond what's covered in skill_title_by_rank. These titles are used only if
@@ -2001,11 +2132,179 @@ string special_conduct_title(skill_type best_skill, uint8_t skill_rank)
         return "Keeper of the Flame";
     }
 
-    // Award for being very good at crab
-    if (you.form == transformation::fortress_crab
-        && best_skill == SK_SHAPESHIFTING && skill_rank == 5)
+    // Form conduct titles. These require exclusively using a form after a
+    // certain level threshold (XL 8/11/14/17/20, depending on form tier),
+    // possibly with some other requirement.
+    // Put the form exclusivity check last because it requires a lot of computation.
+    switch (you.default_form)
     {
-        return "Pinnacle of Evolution";
+    case transformation::walking_scroll:
+        if (player_exclusively_used_form_since(8) && you.experience_level > 17)
+            return "Papyrus Preeminent";
+        break;
+    case transformation::vision:
+        if (best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(8))
+        {
+            if (you.species == SP_KOBOLD)
+                return "Farsighted";
+            return "Veil Piercer";
+        }
+        break;
+    case transformation::hypnogecko:
+        if (you.species == SP_FELID && best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(8))
+            return "Leopard Gecko";
+        break;
+     case transformation::quill:
+        if (you.species == SP_SPRIGGAN && best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(8))
+            return "Hedgehog";
+        break;
+    case transformation::spore:
+        if (you.species == SP_FORMICID && best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(11))
+            return "Cordyceps Champion";
+        break;
+    case transformation::medusa:
+        if (best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(11))
+            return species::name(you.species, species::SPNAME_GENUS) + " O' War";
+        break;
+    case transformation::sun_scarab:
+        if (best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(11))
+            return "Who Moves the Sun";
+        break;
+    case transformation::rime_yak:
+        if (best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(11))
+            return "Little Ice Age";
+        break;
+    case transformation::mistmane:
+        if (you.species == SP_ONI
+            && best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(11))
+        {
+            return "Brewmaster";
+        }
+        break;
+    case transformation::spider:
+        if (best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(14))
+            return "Arachnophile";
+        break;
+    case transformation::werewolf:
+        if (best_skill == SK_SHAPESHIFTING && skill_rank == 5
+            && player_exclusively_used_form_since(14))
+        {
+            // Okawaru, or Ru sac love
+            if (you.allies_forbidden())
+                return "Lone Wolf";
+            return "Apex Predator";
+        }
+        break;
+    case transformation::serpent:
+        if (best_skill == SK_SHAPESHIFTING && skill_rank == 5
+            && player_exclusively_used_form_since(14))
+        {
+            return "Whose Coils Crush All";
+        }
+        break;
+    case transformation::eel_hands:
+        if (you_worship(GOD_JIYVA) && piety_rank(you.raw_piety) >= 6
+            && best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(14))
+        {
+            return "Jellied Eel";
+        }
+        break;
+    case transformation::maw:
+        if (best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(14))
+        {
+            if (you.species == SP_GALE_CENTAUR && !is_good_god(you.religion))
+                return "Black Horse"; // Famine
+            else if (you.species == SP_MERFOLK)
+                return "Piranha";
+
+            return "Insatiable";
+        }
+        break;
+    case transformation::aqua:
+        if (best_skill == SK_SHAPESHIFTING && skill_rank == 5
+            && player_exclusively_used_form_since(14))
+        {
+            if (you.species == SP_GALE_CENTAUR)
+                return "Hippocampus";
+            return "Tideshaper";
+        }
+        break;
+    case transformation::fortress_crab:
+        if (best_skill == SK_SHAPESHIFTING && skill_rank == 5
+            && player_exclusively_used_form_since(14))
+        {
+            return "Pinnacle of Evolution";
+        }
+        break;
+    case transformation::sphinx:
+        if (you.species == SP_HUMAN && best_skill == SK_SHAPESHIFTING
+            && player_exclusively_used_form_since(17))
+        {
+            return "Riddle's Answer";
+        }
+        break;
+    case transformation::vampire:
+        if (best_skill == SK_SHAPESHIFTING && skill_rank == 5
+            && player_exclusively_used_form_since(17))
+        {
+            return "Bloodprince";
+        }
+        break;
+    case transformation::dragon:
+        if (species::is_draconian(you.species) && best_skill == SK_SUMMONINGS
+            && skill_rank == 5 && player_exclusively_used_form_since(17))
+        {
+            return "Dragonlord";
+        }
+        break;
+    case transformation::hive:
+        if (best_skill == SK_SHAPESHIFTING && skill_rank == 5
+            && player_exclusively_used_form_since(17))
+        {
+            if (you_worship(GOD_TROG))
+                return "Beeserker";
+            return "Endless Swarm";
+        }
+        break;
+    case transformation::statue:
+        if (you.species == SP_MINOTAUR && you_worship(GOD_GOZAG)
+            && you.gold >= 10000 && player_exclusively_used_form_since(17))
+        {
+            return "Golden Calf";
+        }
+        break;
+    case transformation::blade:
+        if ((best_skill == SK_SHORT_BLADES || best_skill == SK_LONG_BLADES)
+            && skill_rank == 5 && player_exclusively_used_form_since(17))
+        {
+            return "Hundred Blades";
+        }
+        break;
+    case transformation::storm:
+        if (you_worship(GOD_QAZLAL) && piety_rank(you.raw_piety) >= 6
+            && player_exclusively_used_form_since(20))
+        {
+            return "Storm of the Century";
+        }
+        break;
+    case transformation::death:
+        if (you.species == SP_GALE_CENTAUR && player_exclusively_used_form_since(20))
+            return "Pale Horse"; // Needs no introduction
+        break;
+    default:
+        break;
+    }
+
+    // Those who joined Xom by XL 8 and never left get a title that varies based
+    // on the day the game was started. (This isn't really a 'challenge' in the
+    // same sense as most of these, but is in this function because it is
+    // player-centric and doesn't work for ghosts.)
+    if (you_worship(GOD_XOM) && you.worshipped[GOD_XOM] == 1
+        && best_skill == SK_FIGHTING && skill_rank == 5
+        && you.props.exists(XOM_EARLY_JOIN_KEY))
+    {
+        const int day = (you.birth_time / 86400) % 27;
+        return xom_title[day];
     }
 
     return title;
@@ -2052,11 +2351,8 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
                 result = "Hell Knight";
             else if (species == SP_HUMAN && skill_rank == 5 && god == GOD_YREDELEMNUL)
                 result = "Death Knight";
-            break;
-
-        case SK_POLEARMS:
-            if (species == SP_ARMATAUR && skill_rank == 5)
-                result = "Prickly Pangolin";
+            else if (species == SP_GALE_CENTAUR && skill_rank == 5 && !is_good_god(god))
+                result = "White Horse"; // Conquest, rather than Conqueror
             break;
 
         case SK_UNARMED_COMBAT:
@@ -2128,6 +2424,8 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
                 result = "Cogmind";
             else if (species == SP_DEMIGOD && skill_rank == 5)
                 result = "Ascendant";
+            else if (god == GOD_SIF_MUNA)
+                result = god_title(god, species, piety);
             break;
 
         case SK_CONJURATIONS:
@@ -2160,12 +2458,10 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
             break;
 
         case SK_FORGECRAFT:
-            if (species == SP_ONI && skill_rank == 4)
-                result = "Brimstone Smiter";
-            else if (species == SP_ONI && skill_rank == 5)
-                result = "Titancaster";
-            else if (species == SP_BARACHI && skill_rank == 5)
+            if (species == SP_BARACHI && skill_rank == 5)
                 result = "Frogwright";
+            else if (species == SP_MOUNTAIN_DWARF && skill_rank == 5)
+                result = "Godsmith";
             break;
 
         case SK_SUMMONINGS:
@@ -2189,6 +2485,8 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
         case SK_ALCHEMY:
             if (species::is_draconian(species) && skill_rank == 5)
                 result = "Swamp Dragon";
+            else if (species == SP_GALE_CENTAUR && is_evil_god(god))
+                result = "Nuckelavee";
             break;
 
         case SK_FIRE_MAGIC:
@@ -2230,6 +2528,11 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
                 result = "Thief of Divinity";
             break;
 
+        case SK_SHAPESHIFTING:
+            if (species == SP_FELID && skill_rank == 5)
+                result = "Copycat";
+            break;
+
         case SK_INVOCATIONS:
             if (species == SP_MUMMY && skill_rank == 5 && god == GOD_GOZAG)
                 result = "Royal Mummy";
@@ -2241,16 +2544,14 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
                 result = "Necrodancer";
             else if (species::is_draconian(species) && skill_rank == 5 && is_good_god(god))
                 result = "Pearl Dragon";
+            else if (species == SP_GALE_CENTAUR && skill_rank == 5 && god == GOD_TROG)
+                result = "Red Horse"; // War
             else if (species == SP_GARGOYLE && skill_rank == 5 && god == GOD_JIYVA)
                 result = "Rockslime";
             else if (species == SP_VINE_STALKER && skill_rank == 5 && god == GOD_NEMELEX_XOBEH)
                 result = "Black Lotus";
             else if (species == SP_VINE_STALKER && skill_rank == 5 && god == GOD_DITHMENOS)
                 result = "Nightshade";
-            else if (species == SP_ARMATAUR && skill_rank == 5 && god == GOD_QAZLAL)
-                result = "Rolling Thunder";
-            else if (species == SP_ARMATAUR && skill_rank == 5 && is_good_god(god))
-                result = "Holy Roller";
             else if (species == SP_COGLIN && skill_rank == 5 && god == GOD_FEDHAS)
                 result = "Cobgoblin"; // hm.
             else if (species == SP_REVENANT && skill_rank == 5 && god == GOD_XOM)
@@ -2294,8 +2595,10 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
         {
             god_type betrayed_god = static_cast<god_type>(
                 you.attribute[ATTR_TRAITOR]);
-            result = god_title(betrayed_god, species, 0);
-            god_titled = true;
+
+            // good gods shouldn't traitor title you unless wrath is active
+            if (!is_good_god(betrayed_god) || active_penance(betrayed_god))
+                result = god_title(betrayed_god, species, 0);
         }
 
         if (conducts)
@@ -2336,15 +2639,37 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
 
 /** What is the player's current title.
  *
- *  @param the whether to prepend a definite article.
+ *  @param use_prefix whether to prepend the title's prefix (usually 'the'),
+ *                    along with leading spacing.
  *  @returns the title.
  */
-string player_title(bool /*the*/)
+string player_title(bool use_prefix)
 {
     // 日本語の称号には冠詞("the ", "La ", ", ")を付けない。
     // 名前との組み立ては表示する側(output.cc など)で行う。
     const skill_type best = best_skill(SK_FIRST_SKILL, SK_LAST_SKILL);
-    return skill_title_by_rank(best, get_skill_rank(you.skills[best]));
+    const string title =
+            skill_title_by_rank(best, get_skill_rank(you.skills[best]));
+    const string prefix = !use_prefix ? "" : player_title_prefix(title);
+    return prefix + title;
+}
+
+// Note: Must including leading spacing, where appropriate, for proper UI formatting.
+string player_title_prefix(const string& title)
+{
+    if (title == "Petite Mort")
+        return " La ";
+    else if (title == "Ex Machina")
+        return " ";
+    else if (title == "Hundred Blades")
+        return " of a ";
+    else if (title == "Xom's Canvas"
+             || title == "Unburdened By Reality"
+             || title == "Survivor of Endless Pranks"
+             || title.rfind("Who", 0) == 0)
+        return ", ";
+    else
+        return " the ";
 }
 
 skill_type best_skill(skill_type min_skill, skill_type max_skill,
@@ -2498,31 +2823,28 @@ static bool _is_sacrificed_skill(skill_type skill)
     return false;
 }
 
-bool is_useless_skill(skill_type skill)
+bool is_forbidden_skill(skill_type skill)
+{
+    return is_magic_skill(skill)
+           && god_forbids_training_magic(you.religion)
+           && !you.has_mutation(MUT_DISTRIBUTED_TRAINING);
+}
+
+bool is_useless_skill(skill_type skill, bool include_god)
 {
     return is_removed_skill(skill)
        || _is_sacrificed_skill(skill)
-       || species_apt(skill) == UNUSABLE_SKILL;
+       || species_apt(skill) == UNUSABLE_SKILL
+       || (include_god && is_forbidden_skill(skill));
 }
 
-bool is_harmful_skill(skill_type skill)
-{
-    return is_magic_skill(skill) && you_worship(GOD_TROG);
-}
-
-/**
- * Does the player have trainable skills?
- *
- * @param check_all If true, also consider skills that are harmful and/or
- *        currently untrainable. Useless skills are never considered.
- *        Defaults to false.
- */
-bool trainable_skills(bool check_all)
+/// Does the player have trainable skills?
+bool trainable_skills()
 {
     for (skill_type i = SK_FIRST_SKILL; i < NUM_SKILLS; ++i)
     {
         skill_type sk = static_cast<skill_type>(i);
-        if (can_enable_skill(sk, check_all))
+        if (can_enable_skill(sk))
             return true;
     }
 
@@ -2656,7 +2978,7 @@ void dump_skills(string &text)
             text += " ";
             text += make_stringf(jtransc("%c Level %.*f%s %s"),
                                  real == 270       ? 'O' :
-                                 !you.can_currently_train[i] ? ' ' :
+                                 is_useless_skill((skill_type) i) ? ' ' :
                                  you.train[i] == 2 ? '*' :
                                  you.train[i]      ? '+' :
                                                      '-',
@@ -2674,24 +2996,21 @@ void dump_skills(string &text)
 }
 
 skill_state::skill_state() :
-        skill_cost_level(0), total_experience(0), auto_training(true),
-        exp_available(0), saved(false)
+        auto_training(true), skill_points_available(0), saved(false)
 {
 }
 
 void skill_state::save()
 {
-    can_currently_train = you.can_currently_train;
     skills              = you.skills;
     train               = you.train;
     training            = you.training;
     skill_points        = you.skill_points;
     training_targets    = you.training_targets;
-    skill_cost_level    = you.skill_cost_level;
+    base_training_targets = you.base_training_targets;
     skill_order         = you.skill_order;
     auto_training       = you.auto_training;
-    exp_available       = you.exp_available;
-    total_experience    = you.total_experience;
+    skill_points_available = you.skill_points_available;
     skill_manual_points = you.skill_manual_points;
     for (int i = 0; i < NUM_SKILLS; i++)
     {
@@ -2710,10 +3029,8 @@ void skill_state::restore_levels()
 {
     you.skills                      = skills;
     you.skill_points                = skill_points;
-    you.skill_cost_level            = skill_cost_level;
     you.skill_order                 = skill_order;
-    you.exp_available               = exp_available;
-    you.total_experience            = total_experience;
+    you.skill_points_available      = skill_points_available;
     you.skill_manual_points         = skill_manual_points;
 }
 
@@ -2727,13 +3044,25 @@ void skill_state::restore_training()
         {
             you.train[sk] = train[sk];
             you.training_targets[sk] = training_targets[sk];
+            you.base_training_targets[sk] = base_training_targets[sk];
         }
     }
 
-    you.can_currently_train         = can_currently_train;
     you.auto_training               = auto_training;
     reset_training();
     check_training_targets();
+}
+
+static bool _needs_experience_potion_menu()
+{
+    if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
+        return false;
+    // Normal training for djinn can leave skill points unspent, but it
+    // shouldn't be more than 100
+    if (you.has_mutation(MUT_INNATE_CASTER))
+        return you.skill_points_available > 100;
+    // Pretty arbitrary
+    return you.skill_points_available >= 10;
 }
 
 // Sanitize skills after an upgrade, racechange, etc.
@@ -2741,9 +3070,12 @@ void fixup_skills()
 {
     for (skill_type sk = SK_FIRST_SKILL; sk < NUM_SKILLS; ++sk)
     {
+        // Skills we innately can't train should be zeroed, god-hated
+        // ones should not be trained.
+        if (is_useless_skill(sk, false))
+            you.skill_points[sk] = 0;
         if (is_useless_skill(sk))
         {
-            you.skill_points[sk] = 0;
             // gnolls have everything existent enabled, so that the
             // training percentage is calculated correctly. (Useless
             // skills still won't be trained for them.)
@@ -2761,15 +3093,10 @@ void fixup_skills()
                                    skill_exp_needed(MAX_SKILL_LEVEL, sk));
         check_skill_level_change(sk);
     }
-    init_can_currently_train();
     reset_training();
 
-    if (you.exp_available >= 10 * calc_skill_cost(you.skill_cost_level)
-        && !you.has_mutation(MUT_DISTRIBUTED_TRAINING)
-        && !you.has_mutation(MUT_INNATE_CASTER))
-    {
+    if (_needs_experience_potion_menu())
         skill_menu(SKMF_EXPERIENCE);
-    }
 
     check_training_targets();
 }
@@ -2777,17 +3104,14 @@ void fixup_skills()
 /** Can the player enable training for this skill?
  *
  * @param sk The skill to check.
- * @param override if true, don't consider whether the skill is currently
- *                 untrainable / harmful.
  * @returns True if the skill can be enabled for training, false otherwise.
  */
-bool can_enable_skill(skill_type sk, bool override)
+bool can_enable_skill(skill_type sk)
 {
     // TODO: should this check you.skill_points or you.skills?
     return !you.has_mutation(MUT_DISTRIBUTED_TRAINING)
        && you.skills[sk] < MAX_SKILL_LEVEL
-       && !is_useless_skill(sk)
-       && (override || (you.can_currently_train[sk] && !is_harmful_skill(sk)));
+       && !is_useless_skill(sk);
 }
 
 void set_training_status(skill_type sk, training_status st)
@@ -2801,6 +3125,11 @@ void set_training_status(skill_type sk, training_status st)
 void set_magic_training(training_status st)
 {
     for (skill_type sk = SK_SPELLCASTING; sk <= SK_LAST_MAGIC; ++sk)
-        if (!is_removed_skill(sk))
-            you.train[sk] = you.train_alt[sk] = st;
+    {
+        if (is_removed_skill(sk))
+            continue;
+        if (st != TRAINING_DISABLED && you.skills[sk] >= MAX_SKILL_LEVEL)
+            continue;
+        you.train[sk] = you.train_alt[sk] = st;
+    }
 }

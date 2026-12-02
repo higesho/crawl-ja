@@ -8,6 +8,7 @@
 #include "fake-main.hpp"
 
 #include "coordit.h"
+#include "describe-spells.h"
 #include "describe.h" // get_item_description
 #include "fight.h" // spines_damage
 #include "item-name.h"
@@ -24,6 +25,7 @@
 #include "syscalls.h"
 #include "tag-version.h"
 #include "version.h"
+#include "viewchar.h"
 
 const coord_def MONSTER_PLACE(20, 20);
 
@@ -140,7 +142,7 @@ static string monster_int(const monster& mon)
 
 static string monster_size(const monster& mon)
 {
-    switch (mon.body_size())
+    switch (mon.body_size(PSIZE_BODY))
     {
     case SIZE_TINY:
         return "tiny";
@@ -250,158 +252,15 @@ static string dice_def_string(dice_def dice)
                            make_stringf("%dd%d", dice.num, dice.size);
 }
 
-static dice_def mi_calc_iood_damage(monster* mons)
-{
-    const int pow = mons_power_for_hd(SPELL_IOOD, mons->get_hit_dice());
-    return iood_damage(pow, INFINITE_DISTANCE);
-}
-
-static string mi_calc_smiting_damage(monster* /*mons*/) { return "7-17"; }
-
-static string mi_calc_brain_bite_damage(monster* /*mons*/) { return "4-8*"; }
-
-static string mi_calc_pyre_arrow_damage(monster* mons)
-{
-    return make_stringf("2d%d*", 2 + mons->get_hit_dice() * 12 / 14);
-}
-
-static string mi_calc_antimagic_gaze_drain(monster* mons)
-{
-    const int pow = mons_power_for_hd(SPELL_ANTIMAGIC_GAZE, mons->get_hit_dice());
-    return make_stringf("0-%d MP", pow / 8);
-}
-
-static string mi_calc_airstrike_damage(monster* mons, spell_type spell_cast)
-{
-    const int pow = mons_power_for_hd(spell_cast, mons->get_hit_dice());
-    dice_def dice = base_airstrike_damage(pow);
-    return make_stringf("%dd%d+(%d/space)", dice.num, dice.size,
-                        spell_cast == SPELL_SLEETSTRIKE ? 3 : 2);
-}
-
-static string mi_calc_glaciate_damage(monster* mons)
-{
-    int pow = 12 * mons->get_experience_level();
-    // Minimum of the number of dice, or the max damage at max range
-    int minimum = min(10, (54 + 3 * pow / 2) / 6);
-    // Maximum damage at minimum range.
-    int max = (54 + 3 * pow / 2) / 3;
-
-    return make_stringf("%d-%d", minimum, max);
-}
-
-static string mi_calc_chain_lightning_damage(monster* mons)
-{
-    const spell_type spell = SPELL_CHAIN_LIGHTNING;
-    const zap_type zap = spell_to_zap(spell);
-    const int pow = mons_power_for_hd(spell, mons->spell_hd(spell));
-    const dice_def dice = zap_damage(zap, pow, true, false);
-    return dice_def_string(dice);
-}
-
-static string mi_calc_vampiric_drain_damage(monster* mons)
-{
-    int pow = 12 * mons->get_experience_level();
-
-    // The current formula is 3 + random2avg(9, 2) + 1 + random2(pow) / 7.
-    // Min is 3 + 0 + 1 + (0 / 7) = 4.
-    // Max is 3 + 8 + 1 + (pow - 1) / 7 = 12 + (pow - 1) / 7.
-    int min = 4;
-    int max = 12 + (pow - 1) / 7;
-    return make_stringf("%d-%d", min, max);
-}
-
-static string mi_calc_major_healing(monster* mons)
-{
-    const int min = 50;
-    const int max = min + mons->spell_hd(SPELL_MAJOR_HEALING) * 10;
-    return make_stringf("%d-%d", min, max);
-}
-
-static string mi_calc_scorch_damage(monster* mons)
-{
-    const int pow = mons_power_for_hd(SPELL_SCORCH, mons->get_hit_dice());
-    return dice_def_string(scorch_damage(pow, false));
-}
-
-static string mi_calc_irradiate_damage(const monster &mon)
-{
-    const int pow = mons_power_for_hd(SPELL_IRRADIATE, mon.get_hit_dice());
-    return dice_def_string(irradiate_damage(pow));
-}
-
-static string mi_calc_resonance_strike_damage(monster* mons)
-{
-    const int pow = mons->spell_hd(SPELL_RESONANCE_STRIKE);
-    dice_def dice = resonance_strike_base_damage(pow);
-    return describe_resonance_strike_dam(dice);
-}
-
 /**
  * @return e.g.: "2d6", "5-12".
  */
-static string mons_human_readable_spell_damage_string(monster* monster,
-                                                      spell_type sp)
+static string mons_human_readable_spell_damage_string(const monster_info* mi, spell_type sp)
 {
-    const int pow = mons_power_for_hd(sp, monster->spell_hd(sp));
-    bolt spell_beam = mons_spell_beam(monster, sp, pow, true);
-    switch (sp)
-    {
-        case SPELL_PORTAL_PROJECTILE:
-        case SPELL_LRD:
-            return ""; // Fake damage beam
-        case SPELL_SCORCH:
-            return mi_calc_scorch_damage(monster);
-        case SPELL_SMITING:
-            return mi_calc_smiting_damage(monster);
-        case SPELL_BRAIN_BITE:
-            return mi_calc_brain_bite_damage(monster);
-        case SPELL_PYRE_ARROW:
-            return mi_calc_pyre_arrow_damage(monster);
-        case SPELL_ANTIMAGIC_GAZE:
-            return mi_calc_antimagic_gaze_drain(monster);
-        case SPELL_AIRSTRIKE:
-        case SPELL_SLEETSTRIKE:
-            return mi_calc_airstrike_damage(monster, sp);
-        case SPELL_GLACIATE:
-            return mi_calc_glaciate_damage(monster);
-        case SPELL_CHAIN_LIGHTNING:
-            return mi_calc_chain_lightning_damage(monster);
-        case SPELL_CONJURE_BALL_LIGHTNING:
-            return "3x" + dice_def_string(ball_lightning_damage(mons_ball_lightning_hd(pow, false)));
-        case SPELL_MARSHLIGHT:
-            return "2x" + dice_def_string(zap_damage(ZAP_FOXFIRE, pow, true));
-        case SPELL_PLASMA_BEAM:
-            return "2x" + dice_def_string(zap_damage(ZAP_PLASMA, pow, true));
-        case SPELL_PERMAFROST_ERUPTION:
-            return "2x" + dice_def_string(zap_damage(ZAP_PERMAFROST_ERUPTION_COLD, pow, true));
-        case SPELL_WATERSTRIKE:
-            spell_beam.damage = waterstrike_damage(monster->spell_hd(sp));
-            break;
-        case SPELL_RESONANCE_STRIKE:
-            return mi_calc_resonance_strike_damage(monster);
-        case SPELL_IOOD:
-            spell_beam.damage = mi_calc_iood_damage(monster);
-            break;
-        case SPELL_POLAR_VORTEX:
-            return dice_def_string(polar_vortex_dice(pow, true)) + "*";
-        case SPELL_IRRADIATE:
-            return mi_calc_irradiate_damage(*monster);
-        case SPELL_VAMPIRIC_DRAINING:
-            return mi_calc_vampiric_drain_damage(monster);
-        case SPELL_MAJOR_HEALING:
-            return mi_calc_major_healing(monster);
-        case SPELL_MINOR_HEALING:
-        case SPELL_HEAL_OTHER:
-            return dice_def_string(spell_beam.damage) + "+3";
-
-        default:
-            break;
-    }
-
-    if (spell_beam.damage.size && spell_beam.damage.num)
-        return dice_def_string(spell_beam.damage);
-    return "";
+    string str = spell_effect_string(sp, mi);
+    if (!str.empty() && str.front() == '(' && str.back() == ')')
+        str = str.substr(1, str.size() - 2);
+    return str;
 }
 
 static string shorten_spell_name(string name)
@@ -476,7 +335,7 @@ static string _spell_flag_string(const mon_spell_slot& slot)
 
 // ::first is spell name, ::second is possible damages
 typedef multimap<string, string> spell_damage_map;
-static void record_spell_set(monster* mp, set<string>& spell_lists,
+static void record_spell_set(const monster_info* mi, monster* mp, set<string>& spell_lists,
                              spell_damage_map& damages)
 {
     string ret;
@@ -499,7 +358,7 @@ static void record_spell_set(monster* mp, set<string>& spell_lists,
                 ret += make_stringf("head %d: ", k + 1)
                        + shorten_spell_name(rawname) + " (";
                 ret +=
-                    mons_human_readable_spell_damage_string(mp, breath) + ")";
+                    mons_human_readable_spell_damage_string(mi, breath) + ")";
             }
             ret += "}";
 
@@ -512,17 +371,14 @@ static void record_spell_set(monster* mp, set<string>& spell_lists,
         ret += spell_name;
         ret += _spell_flag_string(slot);
 
-        for (int j = 0; j < 100; j++)
+        const string damage =
+            mons_human_readable_spell_damage_string(mi, sp);
+        const auto range = damages.equal_range(spell_name);
+        if (!damage.empty()
+            && none_of(range.first, range.second, [&](const pair<string,string>& entry){ return entry.second == damage; }))
         {
-            string damage =
-            mons_human_readable_spell_damage_string(mp, sp);
-            const auto range = damages.equal_range(spell_name);
-            if (!damage.empty()
-                && none_of(range.first, range.second, [&](const pair<string,string>& entry){ return entry.first == spell_name && entry.second == damage; }))
-            {
-                // TODO: use emplace once we drop g++ 4.7 support
-                damages.insert(make_pair(spell_name, damage));
-            }
+            // TODO: use emplace once we drop g++ 4.7 support
+            damages.insert(make_pair(spell_name, damage));
         }
     }
     spell_lists.insert(ret);
@@ -572,7 +428,7 @@ static string monster_symbol(const monster& mon)
     if (me)
     {
         monster_info mi(&mon, MILEV_NAME);
-        symbol += me->basechar;
+        symbol += stringize_glyph((me->basechar));
         symbol = colour(mi.colour(), symbol);
     }
     return symbol;
@@ -745,6 +601,16 @@ static string canned_reports[][2] = {
                  " | Res: sanity | XP: ∞ | Int: god | Sz: !!!"))},
 };
 
+static std::string _get_willpower_description(const monster & mon)
+{
+    const auto willpower = mon.willpower(false);
+    if (willpower == WILL_INVULN)
+        return colour(LIGHTMAGENTA, "will(invuln)");
+    if (willpower == 0)
+        return "";
+    return colour(MAGENTA, make_stringf("will(%d)", willpower));
+}
+
 int main(int argc, char* argv[])
 {
     alarm(5);
@@ -882,8 +748,9 @@ int main(int argc, char* argv[])
         mev += mp->evasion();
         set_min_max(mp->speed, speed_min, speed_max);
         set_min_max(mp->hit_points, hp_min, hp_max);
+        monster_info mi(mp, MILEV_SKIP_SAFE);
 
-        record_spell_set(mp, spell_lists, damages);
+        record_spell_set(&mi, mp, spell_lists, damages);
 
         // If it was a unique or had unrands, let it/them generate in future
         // iterations as well.
@@ -916,15 +783,8 @@ int main(int argc, char* argv[])
                               || spec_type == MONS_SHAPESHIFTER
                               || spec_type == MONS_GLOWING_SHAPESHIFTER;
 
-    const bool nonbase =
-        mons_species(mon.type) == MONS_DRACONIAN && mon.type != MONS_DRACONIAN;
-
     const monsterentry* me =
         shapeshifter ? get_monster_data(spec_type) : mon.find_monsterentry();
-
-    const monsterentry* mbase =
-        nonbase ? get_monster_data(draconian_subspecies(mon))
-                : (monsterentry*)0;
 
     if (me)
     {
@@ -1003,10 +863,10 @@ int main(int argc, char* argv[])
                 if (attk.type == AT_CLAW && mon.has_claws() >= 3)
                     monsterattacks += colour(LIGHTGREEN, "(claw)");
 
-                if (_monster_has_reachcleave(mon))
-                    monsterattacks += "(reach)(cleave)";
-                else if (flavour_has_reach(attk.flavour))
-                    monsterattacks += "(reach)";
+                if (attk.reach > 1)
+                    monsterattacks += make_stringf("(reach %d)", attk.reach);
+                if (attk.cleaves)
+                    monsterattacks += "(cleave)";
 
                 switch (attk.flavour)
                 {
@@ -1014,7 +874,6 @@ int main(int argc, char* argv[])
                     monsterattacks += "(swoop)";
                     break;
                 case AF_ACID:
-                case AF_REACH_TONGUE:
                     monsterattacks +=
                         colour(YELLOW, damage_flavour("acid", "4d3"));
                     break;
@@ -1083,7 +942,7 @@ int main(int argc, char* argv[])
                         LIGHTRED, damage_flavour("strong poison", hd * 11 / 3,
                                                  hd * 13 / 2));
                     break;
-                case AF_REACH_CLEAVE_UGLY:
+                case AF_UGLY_THING:
                     monsterattacks += colour(
                         LIGHTBLUE, damage_flavour("ugly", hd, 3 * hd - 1));
                     break;
@@ -1093,7 +952,6 @@ int main(int argc, char* argv[])
                 case AF_SCARAB:
                     monsterattacks += colour(LIGHTMAGENTA, "(scarab)");
                     break;
-                case AF_RIFT:
                 case AF_DISTORT:
                     monsterattacks += colour(LIGHTBLUE, "(distort)");
                     break;
@@ -1126,6 +984,9 @@ int main(int argc, char* argv[])
                                              damage_flavour("(drown)",
                                                             hd * 3 / 4,
                                                             hd * 3 / 2));
+                    break;
+                case AF_CONTAM_WATER:
+                    monsterattacks += colour(YELLOW, "(contam + shallow water)");
                     break;
                 case AF_FLOOD:
                     monsterattacks += colour(LIGHTBLUE, "(flood)");
@@ -1184,10 +1045,10 @@ int main(int argc, char* argv[])
                 case AF_DOOM:
                     monsterattacks += colour(RED, "(doom)");
                     break;
-                case AF_CRUSH:
+                case AF_BURSTSHROOM:
+                    monsterattacks += colour(MAGENTA, "(burstshroom)");
+                case AF_CONSTRICT:
                 case AF_PLAIN:
-                case AF_REACH:
-                case AF_REACH_STING:
                     break;
 #if TAG_MAJOR_VERSION == 34
                 case AF_DISEASE:
@@ -1211,6 +1072,10 @@ int main(int argc, char* argv[])
                 case AF_DRAIN_INT:
                 case AF_DRAIN_DEX:
                 case AF_DRAIN_STAT:
+                case AF_REACH:
+                case AF_REACH_STING:
+                case AF_REACH_TONGUE:
+                case AF_RIFT:
                     monsterattacks += colour(LIGHTRED, "(?\?\?)");
                     break;
 #endif
@@ -1305,33 +1170,14 @@ int main(int argc, char* argv[])
 
         printf("%s", monsterflags.c_str());
 
-        if (me->willpower == 5000)
+        const auto willpower_description = _get_willpower_description(mon);
+        if (!willpower_description.empty())
         {
             if (monsterresistances.empty())
                 monsterresistances = " | Res: ";
             else
                 monsterresistances += ", ";
-            monsterresistances += colour(LIGHTMAGENTA, "will(invuln)");
-        }
-        else if (me->willpower < 0)
-        {
-            const int res = (mbase) ? mbase->willpower : me->willpower;
-            if (monsterresistances.empty())
-                monsterresistances = " | Res: ";
-            else
-                monsterresistances += ", ";
-            monsterresistances +=
-                colour(MAGENTA,
-                       "will(" + to_string(hd * res * 4 / 3 * -1) + ")");
-        }
-        else if (me->willpower > 0)
-        {
-            if (monsterresistances.empty())
-                monsterresistances = " | Res: ";
-            else
-                monsterresistances += ", ";
-            monsterresistances += colour(
-                MAGENTA, "will(" + to_string(me->willpower) + ")");
+            monsterresistances += willpower_description;
         }
 
         const resists_t res(shapeshifter ? me->resists :

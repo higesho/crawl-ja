@@ -23,6 +23,8 @@ const int BULLSEYE_TO_HIT_DIV = 6;
 const int REPEL_MISSILES_EV_BONUS = 15;     // Players
 const int DEFLECT_MISSILES_EV_BONUS = 24;   // Monsters
 
+const int PHASE_SHIFT_EV_BONUS = 15;
+
 class attack
 {
 // Public Properties
@@ -46,6 +48,11 @@ public:
     int     special_damage; // TODO: We'll see if we can remove this
     int     aux_damage;     // TODO: And this too
 
+    // A tally of all direct weapon + brand damage inflicted by this attack
+    // (including damage against cleave targets, both hits of quick blades,
+    // and aux attacks).
+    int       total_damage_done;
+
     beam_type special_damage_flavour;
 
     bool    stab_attempt;
@@ -61,6 +68,8 @@ public:
     attack_type     attk_type;
     attack_flavour  attk_flavour;
     int             attk_damage;
+    int             attk_reach;
+    bool            attk_cleaves;
 
     const item_def  *weapon;
     brand_type      damage_brand;
@@ -81,6 +90,13 @@ public:
 
     bool simu;
 
+    // Parameters that may be edited outside of attack and must be included in
+    // attack::copy_params_to()
+    int          dmg_mult;        // percentage multiplier to max damage roll
+                                  // (0 = +0% damage, 50 = +50% damage, etc.)
+    int          flat_dmg_bonus;  // flat damage to add to this attack, pre-AC
+    int          to_hit_bonus;    // flat to-hit bonus on this attack
+
 // Public Methods
 public:
     attack(actor *attk, actor *defn, actor *blame = 0);
@@ -91,16 +107,17 @@ public:
     virtual int post_roll_to_hit_modifiers(int mhit, bool random);
 
     // Exact copies of their melee_attack predecessors
-    string actor_name(const actor *a, description_level_type desc,
-                      bool actor_visible);
-    string actor_pronoun(const actor *a, pronoun_type ptyp, bool actor_visible);
-    string anon_name(description_level_type desc);
-    string anon_pronoun(pronoun_type ptyp);
+    string actor_name(const actor *a, description_level_type desc);
 
     // TODO: Definitely want to get rid of this, which we can't really do
     // until we refactor the whole pronoun / desc usage from these lowly
     // classes all the way up to monster/player (and actor) classes.
     string defender_name(bool allow_reflexive);
+
+    void copy_params_to(attack &other) const;
+
+    // Generally should not be called externally, but unrand melee effects need this.
+    int inflict_damage(int dam, beam_type flavour = NUM_BEAMS);
 
 // Private Properties
     string aux_source;
@@ -125,8 +142,9 @@ protected:
     int adjusted_weapon_damage() const;
     virtual int get_weapon_plus();
     virtual int calc_base_unarmed_damage() const;
+    int target_debuff_count() const;
     virtual int calc_mon_to_hit_base() = 0;
-    virtual int apply_damage_modifiers(int damage) = 0;
+    virtual int apply_mon_damage_modifiers(int damage) = 0;
     int apply_rev_penalty(int damage) const;
     virtual int calc_damage();
     int lighting_effects();
@@ -162,9 +180,6 @@ protected:
 
     bool paragon_defends_player();
 
-    virtual int inflict_damage(int dam, beam_type flavour = NUM_BEAMS,
-                               bool clean = false);
-
     /* Output */
     string debug_damage_number();
     string evasion_margin_adverb();
@@ -175,9 +190,6 @@ protected:
     void stab_message();
 
     void handle_noise(const coord_def & pos);
-
-    string atk_name(description_level_type desc);
-    string def_name(description_level_type desc);
 
     attack_flavour random_chaos_attack_flavour();
     bool apply_poison_damage_brand();
@@ -200,3 +212,6 @@ private:
 };
 
 string attack_strength_punctuation(int dmg);
+
+string block_event_string(const actor* blocker, const string& projectile,
+                          bool reflected = false);

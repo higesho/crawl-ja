@@ -67,54 +67,9 @@ static void _print_holy_pacification_speech(const string &key,
     }
 }
 
-static bool _mons_hostile(const monster* mon)
-{
-    // Needs to be done this way because of friendly/neutral enchantments.
-    return !mon->wont_attack() && !mon->neutral();
-}
-
 string unpacifiable_reason(const monster& mon)
 {
     return unpacifiable_reason(monster_info(&mon));
-}
-
-/**
- * Is it possible for the player to pacify this monster, independent of their
- * total 'heal power'? If not, why not?
- *
- * @param mon   The monster to be checked for pacifiability.
- * @return      A description of why the monster can't be pacified, if it can't;
- *              e.g. "You cannot pacify this monster while she is sleeping!"
- *              If the monster *can* be pacified, returns the empty string.
- */
-string unpacifiable_reason(const monster_info& mi)
-{
-    // I was thinking of jellies when I wrote this, but maybe we shouldn't
-    // exclude zombies and such... (jpeg)
-    if (mi.intel() <= I_BRAINLESS // no self-awareness
-        || mons_is_tentacle_or_tentacle_segment(mi.type)) // body part
-    {
-        return jtrans("You cannot pacify mindless monsters!");
-    }
-
-    const mon_holy_type holiness = mi.holi;
-
-    if (holiness & MH_NONLIVING)
-        return jtrans("You cannot pacify nonliving monsters!");
-
-    if (mons_class_is_stationary(mi.type)) // not able to leave the level
-        return jtrans("You cannot pacify immobile monsters!");
-
-    if (mi.is(MB_SLEEPING) || mi.is(MB_DORMANT)) // unaware of what's happening
-    {
-        if (mi.is(MB_SLEEPING))
-            return jtrans("You cannot pacify this monster while it is asleep!");
-        else
-            return jtrans("You cannot pacify this monster while it is dormant!");
-    }
-
-    // pacifiable, maybe!
-    return "";
 }
 
 /**
@@ -154,7 +109,7 @@ static int _pacification_heal_div(mon_holy_type holiness)
 static int _pacification_sides(const monster_type mc, int pow)
 {
     const int heal_mult = (mons_class_intel(mc) < I_HUMAN) ? 3  // animals
-                                                      : 1; // other
+                                                           : 1; // other
     const int heal_div = _pacification_heal_div(mons_class_holiness(mc));
     // ignoring monster holiness & int
     const int base_sides = you.skill(SK_INVOCATIONS, pow) + pow;
@@ -163,121 +118,72 @@ static int _pacification_sides(const monster_type mc, int pow)
     return sides;
 }
 
-/**
- * Pan lords and player ghosts are beyond Elyvilon's light
- */
-static int _pacification_hp(monster_type mc)
+// Use real HP for random Pan lords and player ghosts, and average HP for everyone else.
+static int _pacification_hp(const monster_info& mi)
 {
-    return mons_is_pghost(mc) || mc == MONS_PANDEMONIUM_LORD ? 1000
-        : mons_avg_hp(mc);
+    return mons_is_pghost(mi.type) || mi.type == MONS_PANDEMONIUM_LORD
+                ? mi.get_known_max_hp()
+                : mons_avg_hp(mi.type);
+}
+
+static int _pacification_hp(const monster& mon)
+{
+    return mons_is_pghost(mon.type) || mon.type == MONS_PANDEMONIUM_LORD
+                ? mon.stat_maxhp()
+                : mons_avg_hp(mon.type);
 }
 
 /**
- * Try to pacify the given monster. Aborts if that's clearly impossible.
+ * Is it possible for the player to pacify this monster at their current
+ * level of Invocations?
  *
- * @param mon           The monster to be pacified, potentially.
- * @param healed        The amount of healing the pacification attempt uses.
- * @param pow           The healing power.
- * @param fail          Whether the healing invocation has failed (and will
- *                      return spret::failED after targeting checks finish).
- * @return              Whether the pacification effect was aborted
- *                      (spret::abort) or the invocation failed (spret::fail);
- *                      returns spret::success otherwise, regardless of whether
- *                      the target was actually pacified.
+ * @param mon   The monster to be checked for pacifiability.
+ * @return      A description of why the monster can't be pacified, if it can't;
+ *              e.g. "You cannot pacify this monster while she is sleeping!"
+ *              If the monster *can* be pacified, returns the empty string.
  */
-static spret _try_to_pacify(monster &mon, int healed, int pow,
-                                 bool fail)
+string unpacifiable_reason(const monster_info& mi)
 {
-    const monster_info mi(&mon);
-    const string illegal_reason = unpacifiable_reason(mi);
-    if (!illegal_reason.empty())
+    if (mi.attitude != ATT_HOSTILE)
+        return make_stringf("%s isn't hostile.", mi.common_name(DESC_THE).c_str());
+
+    // I was thinking of jellies when I wrote this, but maybe we shouldn't
+    // exclude zombies and such... (jpeg)
+    if (mi.intel() <= I_BRAINLESS // no self-awareness
+        || mons_is_tentacle_or_tentacle_segment(mi.type)) // body part
     {
-        mpr(illegal_reason);
-        return spret::abort;
+        return "You cannot pacify mindless monsters!";
     }
 
-    fail_check();
+    const mon_holy_type holiness = mi.holi;
 
-    const int mon_hp = _pacification_hp(mon.type);
+    if (holiness & MH_NONLIVING)
+        return jtrans("You cannot pacify nonliving monsters!");
 
-    if (_pacification_sides(mon.type, pow) < mon_hp)
+    if (mons_class_is_stationary(mi.type)) // not able to leave the level
+        return jtrans("You cannot pacify immobile monsters!");
+
+    if (mi.is(MB_SLEEPING) || mi.is(MB_DORMANT)) // unaware of what's happening
+    {
+        return make_stringf("You cannot pacify this monster while %s %s %s!",
+                            mi.pronoun(PRONOUN_SUBJECTIVE),
+                            conjugate_verb("are",
+                                           mi.pronoun_plurality()).c_str(),
+                            mi.is(MB_SLEEPING) ? "asleep" : "dormant");
+    }
+
+    // Now check if the power currently has enough power to pacify them
+    const int pow = 30 + you.skill(SK_INVOCATIONS);
+    const int mon_hp = _pacification_hp(mi);
+    if (_pacification_sides(mi.type, pow) < mon_hp)
     {
         // monster avg hp too high to ever be pacified with your invo skill.
-        mprf(jtransc("%s would be completely unfazed by your meagre offer of peace."),
-             mon.name(DESC_THE).c_str());
-        return spret::abort;
+        return make_stringf("%s would be completely unfazed by your meagre offer of peace.",
+                            mi.common_name(DESC_THE).c_str());
     }
 
-    // Take the min of two rolls of 1d(_pacification_sides)
-    const int pacified_roll = biased_random2(_pacification_sides(mon.type, pow) - 1,2);
-    dprf("pacified roll: %d, monclass avmhp: %d", pacified_roll, mon_hp);
-    if (pacified_roll * 23 / 20 < mon_hp)
-    {
-        // not even close.
-        mprf(jtransc("The light of Elyvilon fails to reach %s."),
-             mon.name(DESC_THE).c_str());
-        return spret::success;
-    }
-
-    if (pacified_roll < mon_hp)
-    {
-        // closer! ...but not quite.
-        mprf(jtransc("The light of Elyvilon almost touches upon %s."),
-             mon.name(DESC_THE).c_str());
-        return spret::success;
-    }
-
-    // we did it!
-    // let the player know.
-    if (mon.is_holy())
-    {
-        string key;
-
-        // Quadrupeds can't salute, etc.
-        if (mon_shape_is_humanoid(get_mon_shape(mon)))
-            key = "_humanoid";
-
-        _print_holy_pacification_speech(key, mon,
-                                        MSGCH_FRIEND_ENCHANT);
-
-        if (!one_chance_in(3)
-            && mon.can_speak()
-            && mon.type != MONS_MENNAS) // Mennas is mute and only has visual speech
-        {
-            _print_holy_pacification_speech("_speech", mon, MSGCH_TALK);
-        }
-    }
-    else
-        simple_monster_message(mon, jtransc(" turns neutral."));
-
-    record_monster_defeat(&mon, KILL_PACIFIED);
-    mons_pacify(mon, ATT_NEUTRAL);
-
-    heal_monster(mon, healed);
-    return spret::success;
-}
-
-/**
- * Heal a monster and print an appropriate message.
- *
- * Should only be called if the player is responsible!
- * @param patient the monster to be healed
- * @param amount  how many HP to restore
- * @return whether the monster could be healed.
- */
-bool heal_monster(monster& patient, int amount)
-{
-    if (!patient.heal(amount))
-        return false;
-
-    mprf(jtransc("You heal %s."), patient.name(DESC_THE).c_str());
-
-    if (patient.hit_points == patient.max_hit_points)
-        simple_monster_message(patient, jtransc(" is completely healed."));
-    else
-        print_wounds(patient);
-
-    return true;
+    // pacifiable, maybe!
+    return "";
 }
 
 /**
@@ -301,7 +207,7 @@ bool heal_monster(monster& patient, int amount)
 static int _pacify_chance(const monster_info& mi, const int pow, int scale)
 {
     const int sides = _pacification_sides(mi.type, pow);
-    const int target = _pacification_hp(mi.type);
+    const int target = _pacification_hp(mi);
 
     if (sides <= target + 1)
         return 0;
@@ -310,15 +216,16 @@ static int _pacify_chance(const monster_info& mi, const int pow, int scale)
          / (sides * sides - sides);
 }
 
-static vector<string> _desc_pacify_chance(const monster_info& mi, const int pow)
+vector<string> desc_pacify_chance(const monster_info& mi)
 {
     vector<string> descs;
+    const int pow = 30 + you.skill(SK_INVOCATIONS);
 
     if (mi.intel() <= I_BRAINLESS)
         descs.push_back(jtrans("mindless"));
     else if (!unpacifiable_reason(mi).empty()
              || _pacification_sides(mi.type, pow)
-                <= _pacification_hp(mi.type) + 1)
+                <= _pacification_hp(mi) + 1)
         descs.push_back(jtrans("uninterested"));
     else
     {
@@ -331,52 +238,63 @@ static vector<string> _desc_pacify_chance(const monster_info& mi, const int pow)
     return descs;
 }
 
-spret cast_healing(int pow, bool fail)
+void cast_pacify(const coord_def& pos, int power)
 {
-    // This arithmetic is to make the healing amount match Greater Healing
-    const int base = div_rand_round(pow, 3);
-    const int healed = base + roll_dice(2, base) - 2;
-    ASSERT(healed >= 1);
+    monster* mon = monster_at(pos);
 
-    dist spd;
-
-    direction_chooser_args args;
-    args.restricts = DIR_TARGET;
-    args.mode = TARG_INJURED_FRIEND;
-    args.needs_path = false;
-    args.self = confirm_prompt_type::cancel;
-    const string heal_prefix = jtrans("Heal");
-    args.target_prefix = heal_prefix.c_str();
-    args.get_desc_func = bind(_desc_pacify_chance, placeholders::_1, pow);
-    direction(spd, args);
-
-    if (!spd.isValid)
-        return spret::abort;
-    if (cell_is_invalid_target(spd.target))
+    // Fishing for an invisible monster and failed to find one.
+    if (!mon)
     {
         canned_msg(MSG_NOTHING_THERE);
-        return spret::abort;
+        return;
     }
 
-    monster* mons = monster_at(spd.target);
-    if (!mons)
+    const int mon_hp = _pacification_hp(*mon);
+
+    // Take the min of two rolls of 1d(_pacification_sides)
+    const int pacified_roll = biased_random2(_pacification_sides(mon->type, power) - 1,2);
+    dprf("pacified roll: %d, monclass avmhp: %d", pacified_roll, mon_hp);
+    if (pacified_roll * 23 / 20 < mon_hp)
     {
-        fail_check();
-        canned_msg(MSG_NOTHING_THERE);
-        // This isn't a cancel, to avoid leaking invisible monster
-        // locations.
-        return spret::success;
+        // not even close.
+        mprf("The light of Elyvilon fails to reach %s.",
+             mon->name(DESC_THE).c_str());
+        return;
     }
 
-    if (_mons_hostile(mons))
-        return _try_to_pacify(*mons, healed, pow, fail);
+    if (pacified_roll < mon_hp)
+    {
+        // closer! ...but not quite.
+        mprf("The light of Elyvilon almost touches upon %s.",
+             mon->name(DESC_THE).c_str());
+        return;
+    }
 
-    fail_check();
+    // we did it!
+    // let the player know.
+    if (mon->is_holy())
+    {
+        string key;
 
-    if (!heal_monster(*mons, healed))
-        canned_msg(MSG_NOTHING_HAPPENS);
+        // Quadrupeds can't salute, etc.
+        if (mon_shape_is_humanoid(get_mon_shape(*mon)))
+            key = "_humanoid";
 
-    return spret::success;
+        _print_holy_pacification_speech(key, *mon, MSGCH_FRIEND_ENCHANT);
+
+        if (!one_chance_in(3)
+            && mon->can_speak()
+            && mon->type != MONS_MENNAS) // Mennas is mute and only has visual speech
+        {
+            _print_holy_pacification_speech("_speech", *mon, MSGCH_TALK);
+        }
+    }
+    else
+        simple_monster_message(*mon, " turns neutral.");
+
+    record_monster_defeat(mon, KILL_PACIFIED);
+    mons_pacify(*mon, ATT_NEUTRAL);
+    mon->heal(mon->max_hit_points);
 }
 
 /**
@@ -572,9 +490,12 @@ static void _dispellable_monster_buffs(const monster &mon,
         if (ench == ENCH_CONFUSION && mons_class_flag(mon.type, M_CONFUSED))
             continue;
 
-        // Gozag-incited haste is permanent.
-        if (ench == ENCH_HASTE && mon.has_ench(ENCH_GOZAG_INCITE))
+        // Gozag-granted buffs are permanent.
+        if ((ench == ENCH_HASTE || ench == ENCH_EMPOWERED_SPELLS)
+            && mon.has_ench(ENCH_GOZAG_INCITE))
+        {
             continue;
+        }
 
         if (mon.has_ench(ench))
             buffs.push_back(ench);
@@ -854,11 +775,8 @@ spret cast_tomb(int pow, actor* victim, int source, bool fail)
                 push_items_from(*ai, &adj_spots);
 
             // All traps are destroyed.
-            if (trap_def *ptrap = trap_at(*ai))
-            {
-                ptrap->destroy();
-                env.grid(*ai) = DNGN_FLOOR;
-            }
+            if (feat_is_trap(env.grid(*ai)))
+                destroy_trap(*ai);
 
             // Actually place the wall.
             if (zin)
@@ -877,7 +795,8 @@ spret cast_tomb(int pow, actor* victim, int source, bool fail)
                 tile_env.flv(*ai).feat = TILE_DNGN_SILVER_WALL;
                 if (env.map_knowledge(*ai).seen())
                 {
-                    env.map_knowledge(*ai).set_feature(DNGN_METAL_WALL);
+                    update_terrain_knowledge(*ai);
+                    update_grid_colour_knowledge(*ai);
                     env.map_knowledge(*ai).clear_item();
 #ifdef USE_TILE
                     tile_env.bk_bg(*ai) = TILE_DNGN_SILVER_WALL;
@@ -897,7 +816,8 @@ spret cast_tomb(int pow, actor* victim, int source, bool fail)
                 tile_env.flv(*ai).feat = TILE_WALL_SANDSTONE;
                 if (env.map_knowledge(*ai).seen())
                 {
-                    env.map_knowledge(*ai).set_feature(DNGN_ROCK_WALL);
+                    update_terrain_knowledge(*ai);
+                    update_grid_colour_knowledge(*ai);
                     env.map_knowledge(*ai).clear_item();
 #ifdef USE_TILE
                     tile_env.bk_bg(*ai) = TILE_WALL_SANDSTONE;
@@ -925,7 +845,6 @@ spret cast_tomb(int pow, actor* victim, int source, bool fail)
                                             tomb_duration,
                                             source,
                                             victim->mindex()));
-        env.markers.clear_need_activate(); // doesn't need activation
     }
     else
         canned_msg(MSG_NOTHING_HAPPENS);
@@ -974,7 +893,7 @@ spret cast_smiting(int pow, monster* mons, bool fail)
     fail_check();
 
     god_conduct_trigger conducts[3];
-    set_attack_conducts(conducts, *mons, you.can_see(*mons));
+    set_attack_conducts(conducts, *mons, you.aware_of(*mons));
 
     // damage at 0 Invo ranges from 9-12 (avg 10), to 9-72 (avg 40) at 27.
     int damage = 6 + beogh_smiting_dice(pow).roll();
@@ -1245,7 +1164,7 @@ int torment_actor(actor* victim, actor *attacker, torment_source_type taux)
             }
 
             if (set_conducts)
-                set_attack_conducts(conducts, *mons, you.can_see(*mons));
+                set_attack_conducts(conducts, *mons, you.aware_of(*mons));
         }
     }
 
@@ -1280,6 +1199,7 @@ void setup_cleansing_flame_beam(bolt &beam, int pow,
     beam.target       = where;
     beam.name         = "golden flame";
     beam.colour       = YELLOW;
+    beam.origin_spell = SPELL_CLEANSING_FLAME;
     beam.aux_source   = (caster == cleansing_flame_source::tso)
                         ? "the Shining One's cleansing flame"
                         : "cleansing flame";
@@ -1296,6 +1216,7 @@ void setup_cleansing_flame_beam(bolt &beam, int pow,
     {
         beam.thrower   = KILL_YOU;
         beam.source_id = MID_PLAYER;
+        beam.attitude  = ATT_FRIENDLY;
     }
     else
     {
@@ -1305,6 +1226,7 @@ void setup_cleansing_flame_beam(bolt &beam, int pow,
 
         beam.thrower   = KILL_MON;
         beam.source_id = attacker->mid;
+        beam.attitude  = attacker->attitude();
     }
 }
 
@@ -1323,7 +1245,7 @@ void majin_bo_vampirism(monster &mon, int damage)
 
     dprf("Majin bo might trigger, dam: %d.", damage);
 
-    if (damage < 1 || !actor_is_susceptible_to_vampirism(mon)
+    if (damage < 1 || !actor_can_drain_life_from(you, mon)
         || you.hp == you.hp_max || you.duration[DUR_DEATHS_DOOR])
     {
         return;

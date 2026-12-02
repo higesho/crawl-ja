@@ -12,8 +12,9 @@
 
 #include "abyss.h"
 #include "acquire.h"
-#include "database.h"
+#include "act-iter.h"
 #include "dbg-util.h"
+#include "env.h"
 #include "god-abil.h"
 #include "god-wrath.h"
 #include "item-use.h"
@@ -74,6 +75,9 @@ static xom_event_type _find_xom_event_from_string(const string &event_name)
 
     for (int i = 0; i <= XOM_LAST_REAL_ACT; ++i)
     {
+        if (i > XOM_LAST_BAD_ACT && i < XOM_FIRST_BLESSING)
+            continue;
+
         const xom_event_type xi = static_cast<xom_event_type>(i);
         const string x_name = lowercase_string(xom_effect_to_name(xi));
 
@@ -134,6 +138,15 @@ void wizard_change_species()
     }
 
     change_species_to(sp);
+
+    if (you.can_see_invisible())
+        env.invis_knowledge.clear();
+    else
+    {
+        for (monster_iterator mi; mi; ++mi)
+            if (testbits((*mi)->flags, MF_WAS_IN_VIEW) && !you.can_see(**mi))
+                mi->sense_if_invisible();
+    }
 }
 
 // Casts a specific spell by number or name.
@@ -256,7 +269,10 @@ void wizard_heal(bool super_heal)
         you.duration[DUR_FIRE_VULN] = 0;
         you.duration[DUR_POISON_VULN] = 0;
         you.duration[DUR_SLIMIFYING] = 0;
+        you.duration[DUR_ANTISWIFT] = 0;
+        you.duration[DUR_SIROCCO_COOLDOWN] = 0;
         you.attribute[ATTR_DOOM] = 0;
+        you.attribute[ATTR_OSTRACISM] = 0;
         delete_all_temp_mutations("Super heal");
         decr_zot_clock();
         you.redraw_stats = true;
@@ -264,6 +280,7 @@ void wizard_heal(bool super_heal)
         gain_draconian_breath_uses(MAX_DRACONIAN_BREATH);
         gain_grave_claw_soul(true, true);
         you.props[ENKINDLE_CHARGES_KEY].get_int() = enkindle_max_charges();
+        you.props.erase(HYPNOGECKO_LOST_TAIL_KEY);
 
         you.props.erase(COGLIN_GIZMO_KEY);
     }
@@ -290,46 +307,6 @@ void wizard_set_piety_to(int newpiety, bool force)
     if (newpiety > piety_breakpoint(5) && you_worship(GOD_RU))
     {
         mprf(jtransc("Ru piety can't be greater than %d."), piety_breakpoint(5));
-        return;
-    }
-
-    if (you_worship(GOD_XOM))
-    {
-        you.raw_piety = newpiety;
-        you.redraw_title = true; // redraw piety display
-
-        int newinterest;
-        if (!force)
-        {
-            char buf[30];
-
-            // For Xom, also allow setting interest.
-            mprf(MSGCH_PROMPT,
-                 jtrans_notrimc("Enter new interest (current = %d, Enter for 0): "),
-                 you.gift_timeout);
-
-            if (cancellable_get_line_autohist(buf, sizeof buf))
-            {
-                canned_msg(MSG_OK);
-                return;
-            }
-
-            newinterest = atoi(buf);
-        }
-        else
-            newinterest = newpiety;
-
-        if (newinterest >= 0 && newinterest < 256)
-            you.gift_timeout = newinterest;
-        else
-            mpr(jtrans("Interest must be between 0 and 255."));
-
-        mprf(jtransc("Set piety to %d, interest to %d."), you.raw_piety, newinterest);
-
-        const string new_xom_favour = describe_xom_favour();
-        // 訳は xom.txt の "You are now ..." の各項目
-        const string msg = jtrans("You are now " + new_xom_favour);
-        god_speaks(you.religion, msg.c_str());
         return;
     }
 
@@ -372,6 +349,29 @@ void wizard_set_gold()
         you.set_gold(max(atoi(buf), 0));
 
     mprf(jtransc("You now have %d gold pieces."), you.gold);
+}
+
+void wizard_set_gift_timeout()
+{
+    mprf(MSGCH_PROMPT, "Enter new gift timeout (current = %d, Enter for 0): ",
+         you.gift_timeout);
+
+    char buf[30];
+    if (cancellable_get_line_autohist(buf, sizeof buf))
+    {
+        canned_msg(MSG_OK);
+        return;
+    }
+
+    const int newtimeout = atoi(buf);
+    if (newtimeout < 0 || newtimeout > 255)
+    {
+        mpr("Gift timeout must be between 0 and 255.");
+        return;
+    }
+
+    you.gift_timeout = newtimeout;
+    mprf("Set gift timeout to %d.", you.gift_timeout);
 }
 
 void wizard_set_piety()
@@ -463,10 +463,12 @@ void wizard_set_skill_level(skill_type skill)
 
     redraw_skill(skill);
 
-    mprf(old_amount < amount ? jtransc("Increased %s to skill level %.1f.") :
-         old_amount > amount ? jtransc("Lowered %s to skill level %.1f.")
-                             : jtransc("Reset %s to skill level %.1f."),
-         skill_name_jc(skill), amount);
+    mprf("%s %s to skill level %.1f.", (old_amount < amount ? "Increased" :
+                                      old_amount > amount ? "Lowered"
+                                                          : "Reset"),
+         skill_name(skill), amount);
+
+    update_four_winds(true);
 }
 
 void wizard_set_all_skills()
@@ -496,13 +498,13 @@ void wizard_set_all_skills()
 
         you.redraw_title = true;
 
-        // We're not updating skill cost here since XP hasn't changed.
-
         calc_hp(true);
         calc_mp();
 
         you.redraw_armour_class = true;
         you.redraw_evasion = true;
+
+        update_four_winds(true);
     }
 }
 
@@ -514,9 +516,17 @@ bool wizard_add_mutation()
     if (you.has_mutation(MUT_MUTATION_RESISTANCE))
         mpr(jtrans("Ignoring mut resistance to apply mutation."));
 
-    msgwin_get_line(jtrans_notrim("Which mutation (name, 'good', 'bad', 'any', "
-                                  "'xom', 'slime', 'qazlal')? "),
+    msgwin_get_line("Which mutation (name, 'good', 'bad', 'any', "
+                    "'xom', 'slime', 'qazlal', 'temp')? ",
                     specs, sizeof(specs));
+
+    bool temp = !strcasecmp(specs, "temp");
+    auto mutclass = temp ? MUTCLASS_TEMPORARY : MUTCLASS_NORMAL;
+    if (temp)
+    {
+        msgwin_get_line("Which temporary mutation (name, 'good', 'bad', 'any', "
+                        "'xom', 'slime', 'qazlal')? ", specs, sizeof(specs));
+    }
 
     if (specs[0] == '\0')
     {
@@ -528,7 +538,10 @@ bool wizard_add_mutation()
     mutation_type mutat = mutation_from_name(specs, true, &partial_matches);
 
     if (mutat >= CATEGORY_MUTATIONS)
-         return mutate(mutat, "wizard power", true, true);
+    {
+         return mutate(mutat, "wizard power", true, true, false, false,
+                       mutclass);
+    }
 
     if (mutat == NUM_MUTATIONS)
     {
@@ -577,7 +590,19 @@ bool wizard_add_mutation()
         else if (levels > 0)
         {
             for (int i = 0; i < levels; ++i)
-                if (mutate(mutat, "wizard power", true, true))
+            {
+                if (mutate(mutat, "wizard power", true, true, false, false,
+                           mutclass))
+                {
+                    success = true;
+                }
+            }
+        }
+        else if (temp)
+        {
+            int levels2 = min(-levels, you.get_temp_mutation_level(mutat));
+            for (int i = 0; i < levels2; ++i)
+                if (delete_single_mutation_level(mutat, "wizard power", true))
                     success = true;
         }
         else
@@ -829,7 +854,7 @@ static void debug_uptick_xl(int newxl, bool train)
 {
     if (train)
     {
-        you.exp_available += 10 * (exp_needed(newxl) - you.experience);
+        gain_skill_experience(10 * (exp_needed(newxl) - you.experience));
         train_skills();
     }
     you.experience = exp_needed(newxl);
@@ -859,8 +884,6 @@ static void debug_downtick_xl(int newxl)
     you.experience = exp_needed(newxl);
     level_change();
     reset_ds_muts_from_schedule(newxl); // needs to happen after the level change
-    you.skill_cost_level = 0;
-    check_skill_cost_change();
     // restore maxhp loss
     you.hp_max_adj_perm -= 1000;
     calc_hp();
@@ -1010,13 +1033,13 @@ void wizard_transform()
 
     vector<WizardEntry> choices;
     choices.emplace_back(WizardEntry(0, "None", 0));
-    for (size_t i = 0; i < form_names.size(); ++i)
-        choices.emplace_back(WizardEntry(0, form_names[i].second, i));
+    for (const auto &form_name : form_names)
+        choices.emplace_back(WizardEntry(0, form_name.second, form_name.first));
 
     auto menu = WizardMenu(jtrans("Which form (ESC to exit)?"), choices);
     if (!menu.run(true))
         return;
-    auto form = static_cast<transformation>(form_names[menu.result()].first);
+    auto form = static_cast<transformation>(menu.result());
 
     you.transform_uncancellable = false;
     if (you.default_form == you.form && you.form != transformation::none)
@@ -1070,17 +1093,14 @@ void wizard_xom_acts()
 {
     char specs[80];
 
-    msgwin_get_line(jtrans_notrim("What action should Xom take? (Blank = any) "),
-                    specs, sizeof(specs));
-
-    const int severity = you_worship(GOD_XOM) ? abs(you.raw_piety - HALF_MAX_PIETY)
-                                              : random_range(0, HALF_MAX_PIETY);
+    msgwin_get_line_autohist(jtrans_notrim("What action should Xom take? (Blank = any) ") ,
+                             specs, sizeof(specs));
 
     if (specs[0] == '\0')
     {
         const maybe_bool nice = you_worship(GOD_XOM) ? maybe_bool::maybe :
                                 coinflip();
-        const xom_event_type result = xom_acts(severity, nice);
+        const xom_event_type result = xom_acts(nice);
         dprf("Xom did '%s'.", xom_effect_to_name(result).c_str());
 #ifndef DEBUG_DIAGNOSTICS
         UNUSED(result);
@@ -1096,7 +1116,7 @@ void wizard_xom_acts()
     }
 
     dprf("Okay, Xom is doing '%s'.", xom_effect_to_name(event).c_str());
-    xom_take_action(event, severity);
+    xom_take_action(event, get_tension(GOD_XOM));
 }
 
 void wizard_set_zot_clock()
@@ -1114,5 +1134,31 @@ void wizard_set_zot_clock()
         mprf(jtransc("Zot clock should be between 0 and %d"), max_zot_clock);
     else
         set_turns_until_zot(turns_left);
+}
+
+void wizard_reset_god_capstones()
+{
+    // generic
+    you.one_time_ability_used.reset();
+
+    // Makhleb
+    for (int i = 0; i < NUM_MUTATIONS; i++)
+    {
+        if (you.innate_mutation[i] && is_makhleb_mark((mutation_type)i))
+        {
+            you.innate_mutation[i]--;
+            delete_mutation((mutation_type)i,"wizard power", false, true, false);
+        }
+    }
+    you.props.erase(MAKHLEB_OFFERED_MARKS_KEY);
+    makhleb_initialize_marks();
+
+    // Okawaru
+    you.props.erase(OKAWARU_WEAPON_GIFTED_KEY);
+    you.props.erase(OKAWARU_ARMOUR_GIFTED_KEY);
+    you.props.erase(OKAWARU_WEAPONS_KEY);
+    you.props.erase(OKAWARU_ARMOUR_KEY);
+
+    mpr("Reset capstone god abilities.");
 }
 #endif

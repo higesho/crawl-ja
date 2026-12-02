@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <sstream>
 
+#include "act-iter.h"
 #include "cloud.h"
 #include "coord.h"
 #include "coordit.h"
@@ -68,24 +69,13 @@ static bool _need_auto_exclude(const monster* mon, bool sleepy = false)
     {
         if ((pat.matches(name_en) || pat.matches(name))
             && _mon_needs_auto_exclude(mon, sleepy)
-            && (mon->attitude == ATT_HOSTILE))
+            && (mon->base_attitude == ATT_HOSTILE))
         {
             return true;
         }
     }
 
     return false;
-}
-
-// Nightstalker reduces LOS, so reducing the maximum exclusion radius
-// only makes sense. This is only possible because it's a permanent
-// mutation; other sources of LOS reduction should not have this effect.
-// Similarly, Barachim's LOS increase.
-static int _get_full_exclusion_radius()
-{
-    // XXX: dedup with update_vision_range()!
-    return LOS_DEFAULT_RANGE - you.get_mutation_level(MUT_NIGHTSTALKER)
-                             + (you.species == SP_BARACHI ? 1 : 0);
 }
 
 /**
@@ -97,25 +87,30 @@ void add_auto_excludes()
         return;
 
     vector<monster*> mons;
-    for (radius_iterator ri(you.pos(), LOS_DEFAULT); ri; ++ri)
+    // We don't use LOS_DEFAULT because we want to include monsters that are
+    // currently visible via revelation.
+    for (monster_near_iterator mi(you.pos(), LOS_NONE); mi; ++mi)
     {
-        monster *mon = monster_at(*ri);
-        if (!mon || mon->is_summoned())
+        monster *mon = *mi;
+        if (!you.can_see(*mon))
+            continue;
+
+        if (mon->is_summoned())
             continue;
 
         // Something of a speed hack, but some vaults have a TON of plants.
         if (mon->is_firewood())
             continue;
-        if (_need_auto_exclude(mon) && !is_exclude_root(*ri))
+        if (_need_auto_exclude(mon) && !is_exclude_root(mon->pos()))
         {
-            int radius = _get_full_exclusion_radius();
+            int radius = LOS_MAX_RANGE;
             // Sting and Harpoon Shot's minimum ranges, respectively.
             if (mon->type == MONS_SCRUB_NETTLE)
                 radius = min(radius, 4);
             else if (mon->type == MONS_STARFLOWER)
                 radius = min(radius, 6);
 
-            set_exclude(*ri, radius, true);
+            set_exclude(mon->pos(), radius, true);
             mons.emplace_back(mon);
         }
     }
@@ -128,22 +123,22 @@ void add_auto_excludes()
     learned_something_new(HINT_AUTO_EXCLUSION);
 }
 
+// The opacity for an exclusion rooted at p.
+static const opacity_func &_exclusion_opacity(const coord_def &p)
+{
+    const monster_info *mi = env.map_knowledge(p).monsterinfo();
+    // Don't exclude past glass for stationary monsters.
+    if (mi && mi->is_stationary())
+        return opc_excl_no_trans;
+    return opc_excl;
+}
+
 travel_exclude::travel_exclude(const coord_def &p, int r,
                                bool autoexcl, string dsc, bool vaultexcl)
     : pos(p), radius(r),
+      los(p, _exclusion_opacity(p), circle_def(r, C_SQUARE)),
       uptodate(false), autoex(autoexcl), desc(dsc), vault(vaultexcl)
 {
-    const monster_info *mi = env.map_knowledge(p).monsterinfo();
-    if (mi)
-    {
-        // Don't exclude past glass for stationary monsters.
-        if (mi->is_stationary())
-            los = los_def(p, opc_fully_no_trans, circle_def(r, C_SQUARE));
-        else
-            los = los_def(p, opc_excl, circle_def(r, C_SQUARE));
-    }
-    else
-        los = los_def(p, opc_excl, circle_def(r, C_SQUARE));
     set_los();
 }
 
@@ -162,6 +157,7 @@ void travel_exclude::set_los()
     uptodate = true;
     if (radius > 1)
     {
+        los.set_opacity(_exclusion_opacity(pos));
         // Radius might have been changed, and this is cheap.
         los.set_bounds(circle_def(radius, C_SQUARE));
         los.update();
@@ -242,7 +238,10 @@ void exclude_set::add_exclude_points(travel_exclude& ex)
     else
         ex.los.update();
 
-    for (radius_iterator ri(ex.pos, ex.radius, C_SQUARE); ri; ++ri)
+    // Cap the range of any exclusion by the player's default LoS in their
+    // current form and equipment.
+    const int radius = min(ex.radius, (int)you.normal_vision);
+    for (radius_iterator ri(ex.pos, radius, C_SQUARE); ri; ++ri)
         if (ex.affects(*ri))
             exclude_points.insert(*ri);
 }
@@ -518,7 +517,7 @@ void cycle_exclude_radius(const coord_def &p)
             del_exclude(p);
     }
     else
-        set_exclude(p, _get_full_exclusion_radius());
+        set_exclude(p, LOS_MAX_RANGE);
 }
 
 // Remove a possible exclude.
@@ -560,9 +559,9 @@ void set_exclude(const coord_def &p, int radius, bool autoexcl, bool vaultexcl,
             // Don't list a monster in the exclusion annotation if the
             // exclusion was triggered by e.g. the flamethrowers' lua check.
             const map_cell& cell = env.map_knowledge(p);
-            if (cell.monster() != MONS_NO_MONSTER)
+            if (cell.mon_type() != MONS_NO_MONSTER)
             {
-                desc = mons_type_name(cell.monster(), DESC_PLAIN);
+                desc = mons_type_name(cell.mon_type(), DESC_PLAIN);
                 if (cell.detected_monster())
                     desc += " (detected)";
             }

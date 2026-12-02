@@ -317,6 +317,11 @@ namespace species
         return species == SP_GARGOYLE || species == SP_DJINNI;
     }
 
+    bool is_plant(species_type species)
+    {
+        return species == SP_VINE_STALKER;
+    }
+
     bool can_swim(species_type species)
     {
         return get_species_def(species).habitat == HT_WATER;
@@ -359,10 +364,8 @@ namespace species
      */
     string walking_title(species_type sp)
     {
-        if (sp == SP_ARMATAUR)
-            return "Roll";
         // XXX: To form 'hopping' and 'hopper' properly
-        else if (sp == SP_BARACHI)
+        if (sp == SP_BARACHI)
             return "Hopp";
         return walking_verb(sp);
     }
@@ -771,6 +774,9 @@ void change_species_to(species_type sp)
 
     // Sanitize skills.
     fixup_skills();
+
+    you.prevailing_wind = -1;
+    update_four_winds(true);
 
     calc_hp();
     calc_mp();

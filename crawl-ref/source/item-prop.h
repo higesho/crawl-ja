@@ -128,7 +128,7 @@ int wand_charge_value(int type, int item_level = 1) PURE;
 bool is_known_empty_wand(const item_def &item) PURE;
 #endif
 bool is_offensive_wand(const item_def &item) PURE;
-bool is_enchantable_weapon(const item_def &weapon, bool unknown = false) PURE;
+bool is_enchantable_weapon(const item_def &wpn, bool unknown = false) PURE;
 bool is_enchantable_armour(const item_def &arm, bool unknown = false) PURE;
 
 bool is_shield(const item_def *item) PURE;
@@ -149,7 +149,6 @@ int weapon_rarity(int w_type) IMMUTABLE;
 bool is_weapon_too_large(const item_def &item, size_type size) PURE;
 
 hands_reqd_type basic_hands_reqd(const item_def &item, size_type size) PURE;
-hands_reqd_type hands_reqd(const actor* ac, object_class_type base_type, int sub_type);
 
 bool is_giant_club_type(int wpn_type) IMMUTABLE;
 bool is_ranged_weapon_type(int wpn_type) IMMUTABLE;
@@ -180,7 +179,7 @@ bool is_crossbow(const item_def &item) PURE;
 bool is_slowed_by_armour(const item_def *item) PURE;
 const char *missile_name(missile_type ammo) IMMUTABLE;
 string launched_projectile_name(const item_def &item);
-bool is_throwable(const actor *actor, const item_def &wpn) PURE;
+bool is_throwable(const actor *actor, const item_def &wpn, bool base = false) PURE;
 
 bool ammo_always_destroyed(const item_def &missile) PURE;
 bool ammo_never_destroyed(const item_def &missile) PURE;
@@ -219,8 +218,6 @@ bool ring_has_stackable_effect(const item_def &item) PURE;
 item_rarity_type consumable_rarity(const item_def &item);
 item_rarity_type consumable_rarity(object_class_type base_type, int sub_type);
 
-bool oni_likes_potion(potion_type type);
-
 // generic item property functions:
 int armour_type_prop(const uint8_t arm, const armour_flag prop) PURE;
 
@@ -230,7 +227,7 @@ int get_armour_res_poison(const item_def &arm, bool check_artp) PURE;
 int get_armour_res_elec(const item_def &arm, bool check_artp) PURE;
 int get_armour_life_protection(const item_def &arm, bool check_artp) PURE;
 int get_armour_willpower(const item_def &arm, bool check_artp) PURE;
-int get_armour_res_corr(const item_def &arm) PURE;
+int get_armour_res_corr(const item_def &arm, bool check_artp) PURE;
 bool get_armour_see_invisible(const item_def &arm, bool check_artp) PURE;
 bool get_armour_rampaging(const item_def &arm, bool check_artp) PURE;
 
@@ -240,6 +237,7 @@ int get_jewellery_res_poison(const item_def &ring, bool check_artp) PURE;
 int get_jewellery_res_elec(const item_def &ring, bool check_artp) PURE;
 int get_jewellery_life_protection(const item_def &ring, bool check_artp) PURE;
 int get_jewellery_willpower(const item_def &ring, bool check_artp) PURE;
+int get_jewellery_res_corr(const item_def &ring, bool check_artp) PURE;
 bool get_jewellery_see_invisible(const item_def &ring, bool check_artp) PURE;
 
 int property(const item_def &item, int prop_type) PURE;
@@ -272,6 +270,7 @@ void maybe_mark_set_known(object_class_type type, int sub_type);
 int item_for_set(item_set_type typ);
 bool item_excluded_from_set(object_class_type type, int sub_type);
 bool item_known_excluded_from_set(object_class_type type, int sub_type);
+bool item_known_not_to_generate(object_class_type type, int sub_type);
 item_set_type item_set_by_name(string name);
 string item_name_for_set(item_set_type typ);
 
@@ -289,6 +288,7 @@ inline constexpr bool item_type_is_equipment(object_class_type base_type)
                || base_type == OBJ_GIZMOS;
 }
 
+vector<equipment_slot> item_granted_slots(const item_def& item);
 bool item_gives_equip_slots(const item_def& item);
 
 bool item_grants_flight(const item_def& item);
@@ -299,3 +299,7 @@ bool is_usable_talisman(const item_def& item);
 void remove_whitespace(string &str);
 
 int jewellery_usefulness_limit(jewellery_type type);
+
+bool item_affects_agrid(const item_def& item);
+
+bool item_is_droppable(const item_def& item);

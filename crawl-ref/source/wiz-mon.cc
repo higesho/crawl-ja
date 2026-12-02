@@ -23,7 +23,6 @@
 #include "english.h"
 #include "files.h"
 #include "ghost.h"
-#include "god-blessing.h"
 #include "invent.h"
 #include "item-prop.h"
 #include "items.h"
@@ -38,6 +37,7 @@
 #include "mon-poly.h"
 #include "mon-speak.h"
 #include "output.h"
+#include "player-notices.h"
 #include "prompt.h"
 #include "religion.h"
 #include "shout.h"
@@ -70,7 +70,7 @@ void wizard_create_spec_monster_name()
     }
 
     mons_list mlist;
-    string err = mlist.add_mons(specs);
+    string err = mlist.add_mons(specs, false, true);
 
     if (!err.empty())
     {
@@ -81,7 +81,8 @@ void wizard_create_spec_monster_name()
         if (strlen(specs) >= 3 && partial != MONS_PROGRAM_BUG)
         {
             mlist.clear();
-            newerr = mlist.add_mons(remove_prepended_the(mons_type_name(partial, DESC_PLAIN)));
+            newerr = mlist.add_mons(remove_prepended_the(mons_type_name(partial, DESC_PLAIN)),
+                                    false, true);
         }
 
         if (!newerr.empty())
@@ -166,7 +167,7 @@ void debug_list_monsters()
 
     sort(mon_nums, mon_nums + MAX_MONSTERS, _sort_monster_list);
 
-    int total_exp = 0, total_adj_exp = 0, total_nonuniq_exp = 0;
+    int total_exp = 0, total_nonuniq_exp = 0;
 
     string prev_name = "";
     int    count     = 0;
@@ -200,18 +201,16 @@ void debug_list_monsters()
         count++;
         prev_name = name;
 
-        int exp = exp_value(*mi);
-        total_exp += exp;
-        if (!mons_is_unique(mi->type))
-            total_nonuniq_exp += exp;
-
         if ((mi->flags & (MF_WAS_NEUTRAL | MF_NO_REWARD))
             || mi->is_summoned())
         {
             continue;
         }
 
-        total_adj_exp += exp;
+        int exp = exp_value(*mi);
+        total_exp += exp;
+        if (!mons_is_unique(mi->type))
+            total_nonuniq_exp += exp;
     }
 
     if (count > 1)
@@ -222,18 +221,26 @@ void debug_list_monsters()
     else
         mons.push_back(prev_name);
 
-    mpr_comma_separated_list(jtrans_notrim("Monsters: "), mons, "、", "、");
+    if (!mons.empty())
+        mpr_comma_separated_list("Monsters: ", mons);
 
-    if (total_adj_exp == total_exp)
+    if (!env.lurkers.empty())
     {
-        mprf(jtransc("%d monsters, %d total exp value (%d non-uniq)"),
-             nfound, total_exp, total_nonuniq_exp);
+        vector<monster*> lurkers;
+        for (lurker_data &lurker : env.lurkers)
+        {
+            lurkers.push_back(&lurker.mon.mons);
+            const int exp = exp_value(lurker.mon.mons);
+            total_exp += exp;
+            if (!mons_is_unique(lurker.mon.mons.type))
+                total_nonuniq_exp += exp;
+            nfound++;
+        }
+        mprf("Lurkers: %s", multimonster_name_string(lurkers, true).c_str());
     }
-    else
-    {
-        mprf(jtransc("%d monsters, %d total exp value (%d non-uniq, %d adjusted)"),
-             nfound, total_exp, total_nonuniq_exp, total_adj_exp);
-    }
+
+    mprf("%d monsters, %d total exp value (%d non-uniq)",
+            nfound, total_exp, total_nonuniq_exp);
 }
 
 static string _habitat_debug_name(habitat_type ht)
@@ -251,7 +258,7 @@ static string _habitat_debug_name(habitat_type ht)
         result += "malign_gateway|";
     if (ht & HT_WALLS_ONLY)
         result += "walls|";
-    if (ht >= (HT_WALLS_ONLY << 1))
+    if (static_cast<int>(ht) >= (HT_WALLS_ONLY << 1))
         result += "INVALID|";
     if (result.empty())
         return "none";
@@ -304,11 +311,11 @@ void debug_stethoscope(int mon)
     mprf(MSGCH_DIAGNOSTICS, "%s (id #%d; type=%d loc=(%d,%d) align=%s)",
          mons.name(DESC_THE, true).c_str(),
          i, mons.type, mons.pos().x, mons.pos().y,
-         ((mons.attitude == ATT_HOSTILE)        ? "hostile" :
-          (mons.attitude == ATT_FRIENDLY)       ? "friendly" :
-          (mons.attitude == ATT_NEUTRAL)        ? "neutral" :
-          (mons.attitude == ATT_GOOD_NEUTRAL)   ? "good neutral"
-                                                : "unknown alignment"));
+         ((mons.base_attitude == ATT_HOSTILE)        ? "hostile" :
+          (mons.base_attitude == ATT_FRIENDLY)       ? "friendly" :
+          (mons.base_attitude == ATT_NEUTRAL)        ? "neutral" :
+          (mons.base_attitude == ATT_GOOD_NEUTRAL)   ? "good neutral"
+                                                     : "unknown alignment"));
 
     // Print stats and other info.
     mprf(MSGCH_DIAGNOSTICS,
@@ -493,10 +500,7 @@ void wizard_dismiss_all_monsters(bool force_all)
     }
 
     int count = dismiss_monsters(buf);
-    mprf(jtransc("Dismissed %i monsters."), count);
-    // If it was turned off turn autopickup back on if all monsters went away.
-    if (!*buf)
-        autotoggle_autopickup(false);
+    mprf("Dismissed %i monster%s.", count, count == 1 ? "" : "s");
 }
 
 void debug_make_monster_shout(monster* mon)
@@ -546,24 +550,6 @@ void debug_make_monster_shout(monster* mon)
     }
 
     mpr(jtrans("== Done =="));
-}
-
-void wizard_apply_monster_blessing(monster* mon)
-{
-    mprf(MSGCH_PROMPT, "%s", jtrans_notrimc("Apply blessing of the (S)hining One? "));
-
-    char type = (char) getchm(KMC_DEFAULT);
-    type = toalower(type);
-
-    if (type != 's')
-    {
-        canned_msg(MSG_OK);
-        return;
-    }
-    god_type god = GOD_SHINING_ONE;
-
-    if (!bless_follower(mon, god, true))
-        mprf(jtransc("%s won't bless this monster for you!"), god_name_jc(god));
 }
 
 void wizard_give_monster_item(monster* mon)
@@ -647,9 +633,12 @@ static void _move_monster(const coord_def& where, int idx1)
     {
         mon2->move_to(where, MV_INTERNAL | MV_NO_MGRID_UPDATE);
         mon1->check_redraw(where);
+        env.invis_knowledge.update(*mon2);
     }
     if (!you.see_cell(moves.target))
         mon1->flags &= ~(MF_WAS_IN_VIEW | MF_SEEN | MF_SENSED);
+
+    env.invis_knowledge.update(*mon1);
 }
 
 void wizard_move_player_or_monster(const coord_def& where)

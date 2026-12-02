@@ -33,6 +33,8 @@
 #include "items.h"
 #include "japanese.h"
 #include "libutil.h"
+#include "mapdef.h"
+#include "map-knowledge.h"
 #include "melee-attack.h" // mut_aux_attack_desc
 #include "menu.h"
 #include "message.h"
@@ -41,11 +43,16 @@
 #include "output.h"
 #include "player-stats.h"
 #include "religion.h"
+#include "shout.h"
 #include "skills.h"
+#include "spl-clouds.h"
 #include "state.h"
 #include "stringutil.h"
 #include "tag-version.h"
 #include "terrain.h"
+#include "rltiles/tiledef-dngn.h"
+#include "tile-env.h"
+#include "tileview.h"
 #include "transform.h"
 #include "unicode.h"
 #include "view.h"
@@ -220,10 +227,12 @@ static const mutation_conflict mut_conflicts[] =
     { MUT_COLD_RESISTANCE,     MUT_COLD_VULNERABILITY,      true},
     { MUT_SHOCK_RESISTANCE,    MUT_SHOCK_VULNERABILITY,     true},
     { MUT_STRONG_WILLED,       MUT_WEAK_WILLED,             true},
+    // It is slightly odd to have two inverses for devolution, but it makes
+    // sense as long as those inverses are themselves conflicting.
     { MUT_MUTATION_RESISTANCE, MUT_DEVOLUTION,              true},
     { MUT_EVOLUTION,           MUT_DEVOLUTION,              true},
-    { MUT_MUTATION_RESISTANCE, MUT_EVOLUTION,               true},
 
+    { MUT_MUTATION_RESISTANCE, MUT_EVOLUTION,              false},
     { MUT_FANGS,               MUT_BEAK,                   false},
     { MUT_ANTENNAE,            MUT_HORNS,                  false},
     { MUT_BEAK,                MUT_HORNS,                  false},
@@ -239,7 +248,6 @@ static const mutation_conflict mut_conflicts[] =
     { MUT_HP_CASTING,          MUT_HIGH_MAGIC,             false},
     { MUT_HP_CASTING,          MUT_LOW_MAGIC,              false},
     { MUT_HP_CASTING,          MUT_EFFICIENT_MAGIC,        false},
-    { MUT_ROLLPAGE,            MUT_INHIBITED_REGENERATION, false},
 
 #if TAG_MAJOR_VERSION == 34
     { MUT_NO_REGENERATION,     MUT_INHIBITED_REGENERATION, false},
@@ -695,7 +703,8 @@ static vector<pair<string,string>> _get_form_fakemuts()
             result.push_back({p.first, _badmut(jtrans(p.second))});
 
     // Note: serpent form suppresses any innate cold-bloodedness
-    if (you.form == transformation::serpent)
+    if (you.form == transformation::serpent
+        || you.form == transformation::hypnogecko)
     {
         // XXX Hacky suppression with rC+
         if (you.res_cold())
@@ -710,6 +719,9 @@ static vector<pair<string,string>> _get_form_fakemuts()
                 _badmut(jtrans("You are cold-blooded and may be slowed by cold attacks."))});
         }
     }
+
+    if (you.form == transformation::vision && !you.has_mutation(MUT_DAYSTALKER))
+        result.push_back({"", _formmut("You have an extended range of vision and can be seen from far away.")});
 
     if (you.form == transformation::blade
         && you_can_wear(SLOT_BODY_ARMOUR, false) != false)
@@ -882,43 +894,49 @@ static vector<pair<string, string>> _get_fakemuts()
     if (!armour_mut.first.empty() && !you.has_mutation(MUT_NO_ARMOUR))
         result.push_back(armour_mut);
 
-    if (player_res_poison(false, false, false, false) == 3)
-        result.push_back({"", _innatemut(jtrans("You are immune to poison."))});
+    if (you.holiness() & MH_NONLIVING)
+    {
+        const string desc = "Your fleshless body is immune to poison, disease, and asphyxiation.";
+        result.push_back({"fleshless physiology",
+                            (you.holiness(true, false) & MH_NONLIVING) ? _innatemut(desc)
+                                                                       : _formmut(desc)});
+    }
+    else if (you.holiness() & MH_PLANT)
+    {
+        const string desc = "Your plant body is immune to sleep, blinding, and asphyxiation.";
+        result.push_back({"plant physiology",
+                            (you.holiness(true, false) & MH_PLANT) ? _innatemut(desc)
+                                                                   : _formmut(desc)});
+    }
+    else if (you.holiness() == MH_UNDEAD)
+    {
+        const string desc = "You are undead, granting you many immunities and vulnerabilities.";
+        result.push_back({"undead",
+            (you.holiness(true, false) & MH_UNDEAD) ? _innatemut(desc)
+                                                    : _formmut(desc)});
+    }
 
     return result;
 }
 
 static vector<mutation_type> _get_ordered_mutations()
 {
-    vector<mutation_type> muts;
+    vector<mutation_type> muts, mut_mutable, mut_temporary;
 
-    // First add (non-removable) inborn abilities and demon powers.
     for (int i = 0; i < NUM_MUTATIONS; i++)
     {
         mutation_type mut = static_cast<mutation_type>(i);
         if (you.has_innate_mutation(mut))
             muts.push_back(mut);
+        else if (you.has_temporary_mutation(mut))
+            mut_temporary.push_back(mut);
+        else if (you.get_base_mutation_level(mut, false, false, true) > 0)
+            mut_mutable.push_back(mut);
     }
-
-    // Now add removable mutations.
-    for (int i = 0; i < NUM_MUTATIONS; i++)
-    {
-        mutation_type mut = static_cast<mutation_type>(i);
-        if (you.get_base_mutation_level(mut, false, false, true) > 0
-            && !you.has_innate_mutation(mut)
-            && !you.has_temporary_mutation(mut))
-        {
-            muts.push_back(mut);
-        }
-    }
-
-    //Finally, temporary mutations.
-    for (int i = 0; i < NUM_MUTATIONS; i++)
-    {
-        mutation_type mut = static_cast<mutation_type>(i);
-        if (you.has_temporary_mutation(mut))
-            muts.push_back(mut);
-    }
+    // Add (non-removable) inborn abilities and demon powers first, then
+    // removable mutations and finally temporary mutations.
+    muts.insert(muts.end(), mut_mutable.begin(), mut_mutable.end());
+    muts.insert(muts.end(), mut_temporary.begin(), mut_temporary.end());
 
     return muts;
 }
@@ -933,7 +951,7 @@ static vector<bane_type> _get_active_banes()
     return banes;
 }
 
-static vector<string> _get_mutations_descs(bool terse)
+static vector<string> _get_mutation_and_bane_descs(bool terse)
 {
     vector<pair<string, string>> fakemuts = _get_fakemuts();
     vector<string> result;
@@ -951,12 +969,15 @@ static vector<string> _get_mutations_descs(bool terse)
                                                you.sacrifices[mut] != 0));
     }
 
+    for (bane_type bane : _get_active_banes())
+        result.push_back(terse ? bane_name(bane) : bane_desc(bane));
+
     return result;
 }
 
 string terse_mutation_list()
 {
-    const vector<string> mutations = _get_mutations_descs(true);
+    const vector<string> mutations = _get_mutation_and_bane_descs(true);
 
     if (mutations.empty())
         return jtrans("no striking features");
@@ -967,7 +988,7 @@ string terse_mutation_list()
     }
 }
 
-string describe_mutations(bool drop_title)
+string describe_muts_for_chardump(bool drop_title)
 {
 #ifdef DEBUG
 #ifndef USE_TILE_LOCAL
@@ -985,7 +1006,7 @@ string describe_mutations(bool drop_title)
         result += "</white>\n\n";
     }
 
-    const vector<string> mutations = _get_mutations_descs(false);
+    const vector<string> mutations = _get_mutation_and_bane_descs(false);
 
     if (mutations.empty())
         result += jtrans("You are rather mundane.") + "\n";
@@ -1248,13 +1269,42 @@ static int _calc_mutation_amusement_value(mutation_type which_mutation)
     return amusement;
 }
 
-static bool _accept_mutation(mutation_type mutat, bool temp)
+static bool _conflict_unresolvable(const mutation_conflict &conflict,
+                                   mutation_type mutation,
+                                   bool temp,
+                                   bool override)
+{
+    const mutation_type confl_mut = conflict.get_conflict(mutation);
+    if (confl_mut == MUT_NON_MUTATION || you.get_base_mutation_level(confl_mut) == 0)
+        return false;
+
+    const bool innate_only = you.get_base_mutation_level(confl_mut, true, false, false)
+                                    == you.get_base_mutation_level(confl_mut);
+
+    // Can only reduce innate mutations with temporary mutations.
+    if (conflict.is_inverse)
+        return innate_only && !temp;
+
+    // Can only resolve a non-inverse conflict when overriding, which is allowed
+    // for non-innate muts.
+    return innate_only || !override;
+}
+
+static bool _accept_mutation(mutation_type mutat, bool temp, bool catalyst,
+                             bool delete_noninv_conflicts)
 {
     if (!_is_valid_mutation(mutat))
         return false;
 
     if (!mut_is_compatible(mutat, true))
         return false;
+
+    // Don't accept a mutation that will be blocked by a conflict.
+    for (const mutation_conflict& conflict : mut_conflicts)
+    {
+        if (_conflict_unresolvable(conflict, mutat, temp, delete_noninv_conflicts))
+            return false;
+    }
 
     // Devolution gives out permanent badmuts, so we don't want to give it as
     // a temporary mut. Stat mutations are too boring to have a relevant effect
@@ -1264,6 +1314,15 @@ static bool _accept_mutation(mutation_type mutat, bool temp)
             || mutat == MUT_WEAK
             || mutat == MUT_CLUMSY
             || mutat == MUT_DOPEY))
+    {
+        return false;
+    }
+
+    // Catalyst mutations avoid the boring pure stat mutation trio, and also
+    // try to avoid providing any auxes that could disable equipment.
+    if (catalyst
+        && (is_body_facet(mutat) || mutat == MUT_STRONG
+            || mutat == MUT_CLEVER || mutat == MUT_AGILE))
     {
         return false;
     }
@@ -1318,7 +1377,8 @@ bool is_makhleb_mark(mutation_type mut)
 }
 
 static mutation_type _get_random_mutation(mutation_type mutclass,
-                                          mutation_permanence_class perm)
+                                          mutation_permanence_class perm,
+                                          bool delete_noninv_conflicts)
 {
     mutflag mt;
     switch (mutclass)
@@ -1338,6 +1398,7 @@ static mutation_type _get_random_mutation(mutation_type mutclass,
             mt = mutflag::bad;
             break;
         case RANDOM_GOOD_MUTATION:
+        case RANDOM_CATALYST_MUTATION:
             mt = mutflag::good;
             break;
         default:
@@ -1347,8 +1408,12 @@ static mutation_type _get_random_mutation(mutation_type mutclass,
     for (int attempt = 0; attempt < 100; ++attempt)
     {
         mutation_type mut = _get_mut_with_flag(mt);
-        if (_accept_mutation(mut, perm == MUTCLASS_TEMPORARY))
+        if (_accept_mutation(mut, perm == MUTCLASS_TEMPORARY,
+                             mutclass == RANDOM_CATALYST_MUTATION,
+                             delete_noninv_conflicts))
+        {
             return mut;
+        }
     }
 
     return NUM_MUTATIONS;
@@ -1385,11 +1450,15 @@ int mut_check_conflict(mutation_type mut, bool innate_only)
 
 static void _maybe_remove_equipment(mutation_type mut)
 {
-    vector<item_def*> to_remove = you.equipment.get_forced_removal_list();
+    size_t num_direct;
+    vector<item_def*> to_remove =
+        you.equipment.get_forced_removal_list(false, false, &num_direct);
 
-    for (item_def* item : to_remove)
+    for (size_t i = 0; i < to_remove.size(); ++i)
     {
-        if (mut == MUT_MISSING_HAND)
+        item_def* item = to_remove[i];
+
+        if (mut == MUT_MISSING_HAND && i < num_direct)
         {
             mprf(item->base_type == OBJ_JEWELLERY
                     ? jtransc("You can no longer wear %s!")
@@ -1445,15 +1514,9 @@ static int _handle_conflicting_mutations(mutation_type mutation,
         if (confl_mut == MUT_NON_MUTATION || you.get_base_mutation_level(confl_mut) == 0)
             continue;
 
-        const bool innate_only = you.get_base_mutation_level(confl_mut, true, false, false)
-                                        == you.get_base_mutation_level(confl_mut);
-
-        // We can never delete innate mutations this way, so if there are no
-        // non-innate mutations (and we're not trying to apply to temporary
-        // invertable mutation, which is allowed), immediately fail.
-        if (innate_only && !conflict.is_inverse && !temp)
+        if (_conflict_unresolvable(conflict, mutation, temp, override))
         {
-            dprf("Delete mutation failed: %s conflicting with innate mutation %s.",
+            dprf("Delete mutation failed: %s conflicting with %s.",
                     mutation_name(mutation), mutation_name(confl_mut));
             return -1;
         }
@@ -1461,18 +1524,14 @@ static int _handle_conflicting_mutations(mutation_type mutation,
         // Check if at least one level of the conflicting mutation is temporary.
         const bool temp_b = you.has_temporary_mutation(confl_mut);
 
-        // If these are fundamentally incompatible mutations, fail unless
-        // this is a forced mutation. But if it is, delete all levels of
-        // the conflicting mutation instead, and continue on.
+        // _conflict_unresolvable guarantees that we only reach this when
+        // override is true and there is at least one non-innate level. So it
+        // is safe to delete all levels of the conflicting mutation instead,
+        // and continue on.
         if (!conflict.is_inverse)
         {
-            if (!override)
-                return -1;
-            else
-            {
-                while (_delete_single_mutation_level(confl_mut, reason, true));
-                return 0;
-            }
+            while (delete_single_mutation_level(confl_mut, reason, true));
+            return 0;
         }
 
         // For inverse mutations, delete one level of the conflicting
@@ -1485,7 +1544,7 @@ static int _handle_conflicting_mutations(mutation_type mutation,
             return 0;       // Allow conflicting transient mutations.
         else
         {
-            _delete_single_mutation_level(confl_mut, reason, true);
+            delete_single_mutation_level(confl_mut, reason, true);
             return 1;       // Nothing more to do.
         }
     }
@@ -1876,7 +1935,7 @@ bool mutate(mutation_type which_mutation, const string &reason, bool failMsg,
             // fallthrough to normal mut
         case MUTCLASS_NORMAL:
             mprf(MSGCH_MUTATION, jtransc("Your body decomposes!"));
-            drain_player(30, false, true, true);
+            drain_player(50, false, true, true);
             return true;
         case MUTCLASS_INNATE:
             // You can't miss out on innate mutations just because you're
@@ -1902,7 +1961,9 @@ bool mutate(mutation_type which_mutation, const string &reason, bool failMsg,
                                    force_mutation, false);
     }
 
-    mutat = concretize_mut(which_mutation, mutclass);
+    // God-given random mutations delete non-inverse conflicts, but other
+    // forced random mutations do not.
+    mutat = concretize_mut(which_mutation, mutclass, god_gift);
     if (!_is_valid_mutation(mutat))
         return false;
 
@@ -2055,8 +2116,7 @@ bool mutate(mutation_type which_mutation, const string &reason, bool failMsg,
             break;
 
         case MUT_ACUTE_VISION:
-            // We might have to turn autopickup back on again.
-            autotoggle_autopickup(false);
+            env.invis_knowledge.clear();
             break;
 
         case MUT_NIGHTSTALKER:
@@ -2071,7 +2131,7 @@ bool mutate(mutation_type which_mutation, const string &reason, bool failMsg,
 
         case MUT_SILENCE_AURA:
         case MUT_FOUL_SHADOW:
-            invalidate_agrid(true);
+            invalidate_agrid();
             break;
 
         case MUT_EVOLUTION:
@@ -2082,6 +2142,9 @@ bool mutate(mutation_type which_mutation, const string &reason, bool failMsg,
                 set_evolution_mut_xp(mutat == MUT_DEVOLUTION);
             }
             break;
+
+        case MUT_STAMPEDE:
+            update_four_winds(true);
 
         default:
             break;
@@ -2131,9 +2194,14 @@ bool mutate(mutation_type which_mutation, const string &reason, bool failMsg,
  * If the given mutation is a 'random' type (e.g. RANDOM_GOOD_MUTATION),
  * turn it into a specific appropriate mut (e.g. MUT_HORNS). Otherwise, return
  * the given mut as-is.
+ *
+ * If delete_noninv_conflicts is true, mutations which need to delete
+ * non-inverse conflicts can be rolled in the case of random mutations;
+ * otherwise they are banned.
  */
 mutation_type concretize_mut(mutation_type mut,
-                             mutation_permanence_class mutclass)
+                             mutation_permanence_class mutclass,
+                             bool delete_noninv_conflicts)
 {
     switch (mut)
     {
@@ -2142,7 +2210,8 @@ mutation_type concretize_mut(mutation_type mut,
     case RANDOM_BAD_MUTATION:
     case RANDOM_CORRUPT_MUTATION:
     case RANDOM_XOM_MUTATION:
-        return _get_random_mutation(mut, mutclass);
+    case RANDOM_CATALYST_MUTATION:
+        return _get_random_mutation(mut, mutclass, delete_noninv_conflicts);
     case RANDOM_SLIME_MUTATION:
         return _get_random_slime_mutation();
     default:
@@ -2162,7 +2231,7 @@ mutation_type concretize_mut(mutation_type mut,
  *
  * @return whether a mutation was deleted.
  */
-bool _delete_single_mutation_level(mutation_type mutat,
+bool delete_single_mutation_level(mutation_type mutat,
                                    const string &reason,
                                    bool transient)
 {
@@ -2227,7 +2296,7 @@ bool _delete_single_mutation_level(mutation_type mutat,
 
     case MUT_SILENCE_AURA:
     case MUT_FOUL_SHADOW:
-        invalidate_agrid(true);
+        invalidate_agrid();
         break;
 
     case MUT_EVOLUTION:
@@ -2276,12 +2345,69 @@ bool _delete_single_mutation_level(mutation_type mutat,
     return true;
 }
 
+/*
+ * Interact with a special dungeon feature that gives a good mutation and
+ * then breaks, with various clause checks first.
+ */
+void use_mutation_catalyst()
+{
+    if (you.religion == GOD_ZIN)
+    {
+        mprf(MSGCH_GOD, "Zin forbids you from drinking this foul brew!");
+        return;
+    }
+    else if (you.form == transformation::death)
+    {
+        mprf("You must return to life before you may mutate.");
+        return;
+    }
+    else if (you.is_lifeless_undead()
+            || you.get_mutation_level(MUT_MUTATION_RESISTANCE) == 3)
+    {
+        mprf("Sadly, you cannot mutate.");
+        return;
+    }
+    else
+    {
+        // XXX: Maybe some goofy flavour message for potion hoarders?
+        mprf("You break open the mutation catalyst, and crackling magic pours forth!");
+        noisy(10, you.pos());
+        big_cloud(CLOUD_FLAME, &you, you.pos(), random_range(2, 6), random_range(28, 32));
+        big_cloud(CLOUD_ELECTRICITY, &you, you.pos(), random_range(2, 6), random_range(16, 18));
+        big_cloud(CLOUD_MAGIC_TRAIL, &you, you.pos(), random_range(2, 6), random_range(8, 11));
+        mprf("You bathe in the mists of the mutagenic serum and feel extremely strange.");
+        mutate(RANDOM_CATALYST_MUTATION, "breaking open a mutation catalyst",
+               true, true, false, true);
+        // XXX: This hardcoded flavour rearrangements, as Imprison also uses,
+        //      should be vastly simplified and standardized.
+        map_wiz_props_marker *marker = new map_wiz_props_marker(you.pos());
+        tileidx_t idx = tile_dngn_coloured(TILE_FLOOR_GULCH, GREEN);
+        marker->set_property("feature_description", "an empty mutation catalyst");
+        env.markers.add(marker);
+        dungeon_terrain_changed(you.pos(), DNGN_DECORATIVE_FLOOR);
+        tile_env.flv(you.pos()).feat_idx =
+                store_tilename_get_index("dngn_empty_mutation_catalyst");
+        tile_env.flv(you.pos()).feat = TILE_DNGN_EMPTY_MUTATION_CATALYST;
+#ifdef USE_TILE
+        tile_env.bk_bg(you.pos()) = TILE_DNGN_EMPTY_MUTATION_CATALYST;
+        tile_env.bk_fg(you.pos()) = 0;
+#endif
+        tile_env.flv(you.pos()).floor = idx;
+        tile_env.flv(you.pos()).floor_idx = store_tilename_get_index(tile_dngn_name(idx));
+        tile_init_flavour(you.pos());
+        update_terrain_knowledge(you.pos());
+        update_grid_colour_knowledge(you.pos());
+        you.turn_is_over = true;
+    }
+}
+
 /// Returns the mutflag corresponding to a given class of random mutations, or 0.
 static mutflag _mutflag_for_random_type(mutation_type mut_type)
 {
     switch (mut_type)
     {
     case RANDOM_GOOD_MUTATION:
+    case RANDOM_CATALYST_MUTATION:
         return mutflag::good;
     case RANDOM_BAD_MUTATION:
     case RANDOM_CORRUPT_MUTATION:
@@ -2307,6 +2433,7 @@ static mutation_type _concretize_mut_deletion(mutation_type mut_type)
         case RANDOM_GOOD_MUTATION:
         case RANDOM_BAD_MUTATION:
         case RANDOM_CORRUPT_MUTATION:
+        case RANDOM_CATALYST_MUTATION:
         case RANDOM_XOM_MUTATION:
         case RANDOM_SLIME_MUTATION:
             break;
@@ -2370,7 +2497,7 @@ bool delete_mutation(mutation_type which_mutation, const string &reason,
     const mutation_type mutat = _concretize_mut_deletion(which_mutation);
     if (mutat == NUM_MUTATIONS)
         return false;
-    return _delete_single_mutation_level(mutat, reason, false); // won't delete temp mutations
+    return delete_single_mutation_level(mutat, reason, false); // won't delete temp mutations
 }
 
 /*
@@ -2387,7 +2514,7 @@ bool delete_all_mutations(const string &reason)
     bool found = false;
     for (int i = 0; i < NUM_MUTATIONS; ++i)
     {
-        while (_delete_single_mutation_level(static_cast<mutation_type>(i), reason, true))
+        while (delete_single_mutation_level(static_cast<mutation_type>(i), reason, true))
             found = true;
     }
     ASSERT(you.attribute[ATTR_TEMP_MUTATIONS] == 0);
@@ -2408,10 +2535,10 @@ bool delete_all_temp_mutations(const string &reason)
     for (int i = 0; i < NUM_MUTATIONS; ++i)
     {
         while (you.has_temporary_mutation(static_cast<mutation_type>(i)))
-            if (_delete_single_mutation_level(static_cast<mutation_type>(i), reason, true))
+            if (delete_single_mutation_level(static_cast<mutation_type>(i), reason, true))
                 found = true;
     }
-    // the rest of the bookkeeping is handled in _delete_single_mutation_level
+    // the rest of the bookkeeping is handled in delete_single_mutation_level
     you.attribute[ATTR_TEMP_MUT_KILLS] = 0;
     return found;
 }
@@ -2448,7 +2575,7 @@ bool delete_temp_mutation()
                                         you.attribute[ATTR_TEMP_MUTATIONS]);
 #endif
 
-        if (_delete_single_mutation_level(mutat, "temp mutation expiry", true))
+        if (delete_single_mutation_level(mutat, "temp mutation expiry", true))
             return true;
     }
 
@@ -2616,27 +2743,13 @@ static string _mutation_desc_text(mutation_type mut, int level,
  *              e.g. "you are frail (-10% HP)".
  *              (日本語を返す。マイルストーン用の英語は mut_upgrade_summary_en())
  */
-string mut_upgrade_summary(mutation_type mut)
+string innate_mut_upgrade_summary(mutation_type mut)
 {
     if (!_is_valid_mutation(mut))
         return "";
 
-    string mut_desc = mutation_desc(mut, you.mutation[mut] + 1);
-    strip_suffix(mut_desc, "。");
-    return mut_desc;
-}
-
-// 英語版(マイルストーンなど、スコアファイルに残る文字列用)
-string mut_upgrade_summary_en(mutation_type mut)
-{
-    if (!_is_valid_mutation(mut))
-        return "";
-
-    string mut_desc = _mutation_desc_text(mut, you.mutation[mut] + 1, true,
-                                          false);
-    if (you.has_temporary_mutation(mut))
-        mut_desc = "[" + mut_desc + "]";
-    mut_desc = lowercase_first(mut_desc);
+    string mut_desc =
+        lowercase_first(mutation_desc(mut, you.innate_mutation[mut] + 1));
     strip_suffix(mut_desc, ".");
     return mut_desc;
 }
@@ -2785,6 +2898,13 @@ string mutation_desc(mutation_type mut, int level, bool colour,
 static string _future_mutation_description(mutation_type mut_type, int levels)
 {
     levels += you.innate_mutation[mut_type];
+
+    // XXX: In wizmode, if you raise and then lower your level, gained innate
+    //      mutations are not cleaned up, which can result in trying to query
+    //      a level 4+ mutation here, which will crash. Fixing the former problem
+    //      would be nicest, but is much harder, so let's at least not crash.
+    levels = min(levels, 3);
+
     string mut_desc = mutation_desc(mut_type, levels);
 
     // If we have a custom message defined for this future mutation, use it.
@@ -3131,7 +3251,7 @@ bool perma_mutate(mutation_type which_mut, int how_much, const string &reason)
 
 bool temp_mutate(mutation_type which_mut, const string &reason)
 {
-    return mutate(which_mut, reason, false, false, false, false, MUTCLASS_TEMPORARY);
+    return mutate(which_mut, reason, true, false, false, false, MUTCLASS_TEMPORARY);
 }
 
 bool temp_mutation_wanes()
@@ -3176,10 +3296,11 @@ int temp_mutation_count()
  * @param all_innate Whether to count all innate mutations (default false). Includes and supercedes \c silver.
  * @param temp Whether to count temporary mutations (default false).
  * @param levels Whether to add up mutation levels, as opposed to just counting number of mutations (default true).
+ * @param only_good Whether to only count positive mutations (default false).
  *
  * @return Either the number of matching mutations, or the sum of their levels, depending on \c levels.
  */
-int player::how_mutated(bool normal, bool silver, bool all_innate, bool temp, bool levels) const
+int player::how_mutated(bool normal, bool silver, bool all_innate, bool temp, bool levels, bool only_good) const
 {
     int result = 0;
 
@@ -3187,14 +3308,17 @@ int player::how_mutated(bool normal, bool silver, bool all_innate, bool temp, bo
     {
         if (you.mutation[i])
         {
+            const mutation_type mut = static_cast<mutation_type>(i);
+            if (only_good && !is_good_mutation(mut))
+                continue;
+
             // Infernal Marks should count for silver vulnerability despite
             // being permanent mutations.
             const bool innate = all_innate
                                  || silver
-                                     && (is_makhleb_mark(static_cast<mutation_type>(i))
+                                     && (is_makhleb_mark(mut)
                                          || you.species == SP_DEMONSPAWN);
-            int mut_level = get_base_mutation_level(static_cast<mutation_type>(i),
-                                                    innate, temp, normal);
+            int mut_level = get_base_mutation_level(mut, innate, temp, normal);
 
             // Ru sacrifices count as innate mutations, but should not make
             // demonspawn extra-vulnerable to silver.
@@ -3269,7 +3393,7 @@ void check_demonic_guardian()
             return;
 
         guardian->flags |= MF_NO_REWARD;
-        guardian->flags |= MF_DEMONIC_GUARDIAN;
+        guardian->flags |= MF_GUARDIAN;
 
         // no more guardians for mutlevel+1 to mutlevel+20 turns
         you.duration[DUR_DEMONIC_GUARDIAN] = 10*(mutlevel + random2(20));
@@ -3310,7 +3434,7 @@ void check_monster_detect()
         // forth, since every time it leaves LOS of the mimic, the
         // mimic is forgotten (replaced by MONS_SENSED).
         // XXX: since mimics were changed, is this safe to remove now?
-        const monster_type remembered_monster = cell.monster();
+        const monster_type remembered_monster = cell.mon_type();
         if (remembered_monster == mon->type)
             continue;
 
@@ -3560,7 +3684,11 @@ bool add_bane(bane_type bane, string reason, int duration, int mult)
     duration = duration * mult / 100;
 
     if (you.banes[bane] == 0)
-        mprf(MSGCH_WARN, jtransc("You are stricken with the %s."), bane_name(bane).c_str());
+    {
+        mprf(MSGCH_WARN, "You are stricken with the %s%s.", bane_name(bane).c_str(),
+             // Xom's meddling, most likely
+             mult <= 20 ? " (...for a very short time)" : "");
+    }
     else
         mprf(MSGCH_WARN, jtransc("Your %s grows stronger."), bane_name(bane).c_str());
 
@@ -3593,7 +3721,7 @@ int xl_to_remove_bane(bane_type bane, int mult)
 {
     int progress = 0;
     int you_skill_cost_level = you.skill_cost_level;
-    int you_xp = you.total_experience;
+    int you_xp = you.skill_exp_spent;
 
     const int cost_factor =
         (you.has_mutation(MUT_ACCURSED) || you.undead_state() != US_ALIVE) ? 2
@@ -3614,17 +3742,15 @@ int xl_to_remove_bane(bane_type bane, int mult)
         // It's max_xp/cost rounded up.
         const int max_skp = max((max_xp + cost - 1) / cost, 1);
 
-        skill_diff delta;
-        delta.skill_points = min<int>(abs((bane_xp - progress)),
-                                 max_skp);
-        delta.experience = delta.skill_points * cost;
+        int skill_points = min<int>(abs((bane_xp - progress)), max_skp);
+        int experience = skill_points * cost;
 
-        progress += delta.skill_points;
-        you_xp += delta.experience;
+        progress += skill_points;
+        you_xp += experience;
         you_skill_cost_level = calc_skill_cost_level(you_xp, you_skill_cost_level);
     }
 
-    const int xp_diff = you_xp - you.total_experience;
+    const int xp_diff = you_xp - you.skill_exp_spent;
     const int level_diff = xp_to_level_diff(xp_diff / 10, 10);
 
     return level_diff;
@@ -3649,8 +3775,8 @@ void maybe_apply_bane_to_monster(monster& mons)
 {
     if (mons.is_peripheral()
         || mons.is_summoned()
-        || mons.attitude != ATT_HOSTILE
-        || mons.temp_attitude() != ATT_HOSTILE)
+        || mons.base_attitude != ATT_HOSTILE
+        || mons.attitude() != ATT_HOSTILE)
     {
         return;
     }
@@ -3669,8 +3795,8 @@ void maybe_apply_bane_to_monster(monster& mons)
     {
         mons.add_ench(mon_enchant(ENCH_WARDING, nullptr, INFINITE_DURATION));
 
-        // Cap the magnitude of number of things affects in extremely dense
-        // situations, preferring
+        // Cap the number of things affected in extremely dense situations,
+        // preferring those closest to the original monster.
         int max_affected = 8;
         for (distance_iterator di(mons.pos(), true, true, LOS_RADIUS); di; ++di)
         {
@@ -3680,7 +3806,7 @@ void maybe_apply_bane_to_monster(monster& mons)
             if (monster* mon2 = monster_at(*di))
             {
                 if (!testbits(mon2->flags, MF_SEEN) && !mon2->is_peripheral()
-                    && mon2->attitude == ATT_HOSTILE)
+                    && mon2->base_attitude == ATT_HOSTILE)
                 {
                     mon2->add_ench(mon_enchant(ENCH_WARDING, nullptr, INFINITE_DURATION));
                     if (--max_affected == 0)

@@ -70,7 +70,8 @@ frustrate their foes and gain an edge in the battlefield.
 %%%%
 Hunter
 
-Hunters carry a shortbow, light armour and a scroll of butterflies.
+Hunters carry a shortbow, light armour, two scrolls of poison and a scroll of
+butterflies.
 # TODO: fix this for coglins
 %%%%
 Hexslinger
@@ -85,8 +86,14 @@ offence and defence, but may restrict their movement.
 %%%%
 Monk
 
-Monks start with a simple weapon of their choice, an orb of light, and a potion
-of divine ambrosia, and gain additional piety with the first god they worship.
+Monks start with a simple weapon of their choice, an orb of light, a potion
+of divine ambrosia, a potion of enlightenment, and gain additional piety with
+the first god they worship.
+%%%%
+Mystic
+
+Mystics transform their bodies with talismans to be more attuned with magic.
+Their spells require mobility in combat, but can tap into all four elements.
 %%%%
 Necromancer
 
@@ -112,6 +119,12 @@ Shapeshifter
 
 Shapeshifters use talismans to shift their form, making them powerful melee
 fighters (especially when unarmed) at the cost of armour.
+%%%%
+Stalker
+
+Stalkers transform their bodies with talismans to better deceive and debilitate
+their enemies. Eventually they can even transform potions into sprays of harmful
+clouds.
 %%%%
 Alchemist
 

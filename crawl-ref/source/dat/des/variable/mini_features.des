@@ -992,7 +992,7 @@ ENDMAP
 NAME:   minmay_holes
 TAGS:   transparent extra decor lairdec
 DEPTH:  D:5-, !D:$, Depths, !Depths:$, Lair, !Lair:$
-KFEAT:  ^ = shaft trap
+KFEAT:  ^ = shaft
 SUBST:  . = . ^:1, ' = . ^:2, " = . ^:4
 WEIGHT: 15
 MAP
@@ -2715,7 +2715,7 @@ ENDMAP
 
 NAME: ebering_dispersal_statue_hall
 TAGS: decor extra
-KFEAT: ^ = dispersal trap
+KFEAT: ^ = trap_dispersal
 MAP
 xxxxx
 .^G^.
@@ -3578,6 +3578,65 @@ MAP
 ..mmmmm..
 .........
 .........
+ENDMAP
+
+NAME:  tekkud_striation
+TAGS:  transparent extra decor
+DEPTH: D:4-, Depths
+: if crawl.coinflip() then
+SUBST: y = x, ' = .
+: else
+CLEAR: y'
+: end
+MAP
+yyyyyxxyy'''
+''''....'yyy
+yyyxxxxx.'''
+''......xxyy
+yxxxxxx....'
+.......xxxxx
+xxxxxx......
+'.....xxxxxy
+yyxxx.....''
+'''..xxxxyyy
+yyyy....''''
+''''yxxyyyyy
+ENDMAP
+
+NAME:    tekkud_still_life_1
+TAGS:    transparent extra decor buniq_still_life
+DEPTH:   D:3-, Depths
+WEIGHT:  7
+SHUFFLE: cx
+TILE:    x : wall_pebble_green / wall_pebble_cyan
+MAP
+       .....
+       ..xx.
+       .x.x.
+    ......x.
+    ..x.....
+    ..xx.
+    .x.x.
+.........
+.xxx.
+...x.
+..x..
+.....
+ENDMAP
+
+NAME:   tekkud_still_life_2
+TAGS:   transparent extra decor buniq_still_life
+DEPTH:  D:3-, Depths
+WEIGHT: 7
+TILE:   x = wall_pebble_darkgray
+MAP
+  .....
+ ...x.......
+..x...x..xx.....
+.x......xx.xxxx.
+.x....x..xxxxxx.
+.xxxxx....xxxx..
+.......  ......
 ENDMAP
 
 #####################################################################

@@ -171,20 +171,27 @@ cursed with the promise of agony monstatus
 This creature is cursed, and will lose half its current health after the next time
 the source of the curse hits it with a melee attack.
 %%%%
-damage-immune at range monstatus
-
-This creature suffers no damage from any source which is not currently adjacent to
-them (including clouds, if their creator is non-adjacent).
-%%%%
 dazed monstatus
 
 This creature is temporarily unable to act, but any hostile action will cause it to
 immediately regain its senses.
 %%%%
+deflecting missiles monstatus
+
+This creature has +24 EV when dodging projectiles, whether physical or magical.
+%%%%
 diminished spells monstatus
 
 This creature's spells are less powerful - dealing less damage, being less able to
 overcome their target's willpower, and occasionally being weaker in other ways.
+%%%%
+divinely shielded monstatus
+
+This creature is protected by a divine shield which will unerringly block the
+next several blockable assaults before dissipating.
+
+All blocked projectiles will be reflected and melee attackers may be blinded by
+light.
 %%%%
 dormant monstatus
 
@@ -224,6 +231,12 @@ struggle against the web, which may eventually destroy it. Spellcasting is
 unimpaired.
 
 [[low-tier stab monstatus]]
+%%%%
+exposed monstatus
+
+This creature takes increased damage from all non-attack sources (except poison),
+non-attack projectiles are more accurate against them, and their Willpower is
+mildly reduced.
 %%%%
 extremely poisoned monstatus
 
@@ -292,9 +305,10 @@ substantially more strength.
 %%%%
 incited by Gozag monstatus
 
-This creature has been roused into great speed by the wrath of Gozag Ym Sagoz.
-Their haste or berserk state is permanent and will not wear off with time
-or through deliberate magical intervention.
+This creature has been blessed with great speed and power by the wrath of
+Gozag Ym Sagoz. Their haste, berserk, and empowered spells statuses are
+permanent and will not wear off with time or through deliberate magical
+intervention.
 %%%%
 indifferent monstatus
 
@@ -363,6 +377,12 @@ This creature has been condemned to inexorable decay and ruin. Whenever it takes
 damage from melee attacks, it will be drained heavily and either slowed, weakened,
 or blinded.
 %%%%
+maybe fake monstatus
+
+This monster may be an illusion, having greatly reduced health and doing very
+little damage. Only one of them is real, and killing the original will destroy
+all the copies.
+%%%%
 mesmerising monstatus
 
 This creature has mesmerised you, making you unable to voluntarily move away
@@ -404,6 +424,12 @@ not watching you monstatus
 This creature has been briefly distracted by something else.
 
 [[low-tier stab monstatus]]
+%%%%
+out of phase monstatus
+
+This creature is slightly out of phase and has greatly increased evasion against
+those who lack the ability to see invisible creatures. Their degree of injury
+is also hidden.
 %%%%
 paralysed monstatus
 
@@ -488,10 +514,6 @@ regenerating monstatus
 
 This creature regenerates health at a greatly increased rate, proportion to their
 maximum health.
-%%%%
-repelling missiles monstatus
-
-This creature has +15 EV when dodging projectiles, whether physical or magical.
 %%%%
 retreating monstatus
 
@@ -582,6 +604,12 @@ This creature's spells are significantly weakened.
 stilling the winds monstatus
 
 This creature is preventing any clouds from being created on the current floor.
+%%%%
+stampeding monstatus
+
+This creature is moving in a single direction at incredible speed. Any enemies
+they run into will be pushed backwards and attacked with 50% bonus damage and
+increased accuracy.
 %%%%
 strong monstatus
 
@@ -739,6 +767,11 @@ withering away monstatus
 
 This creature will die in a few turns.
 ## Not real statuses, but common clauses to add to some others
+%%%%
+your guardian monstatus
+
+Your innate bond with this monster allows you to shoot through it and also
+protects it from any harm you might do to it.
 %%%%
 low-tier stab monstatus
 

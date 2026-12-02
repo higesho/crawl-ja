@@ -68,6 +68,7 @@
 #include "mutation.h"
 #include "nearby-danger.h"
 #include "ouch.h"
+#include "output.h"
 #include "player.h"
 #include "player-stats.h"
 #include "random.h"
@@ -304,7 +305,7 @@ int current_horror_level()
 {
     int horror_level = 0;
 
-    for (monster_near_iterator mi(&you, LOS_NO_TRANS); mi; ++mi)
+    for (monster_near_iterator mi(&you, LOS_NO_TRANS, true); mi; ++mi)
     {
         if (mons_aligned(*mi, &you)
             || !mons_is_threatening(**mi)
@@ -477,7 +478,7 @@ static void _handle_hoarding()
 {
     if (you.has_mutation(MUT_RENOUNCE_POTIONS))
     {
-        if (you.hp < you.hp_max / 2)
+        if (2 * you.hp < you.hp_max)
             you.props.erase(RENOUNCE_POTIONS_TIMER_KEY);
         else if (there_are_monsters_nearby(true, true, false))
             you.props[RENOUNCE_POTIONS_TIMER_KEY].get_int() = you.elapsed_time + 60;
@@ -487,7 +488,7 @@ static void _handle_hoarding()
 
     if (you.has_mutation(MUT_RENOUNCE_SCROLLS))
     {
-        if (you.hp <= you.hp_max / 2)
+        if (2 * you.hp < you.hp_max)
             you.props.erase(RENOUNCE_SCROLLS_TIMER_KEY);
         else if (there_are_monsters_nearby(true, true, false))
             you.props[RENOUNCE_SCROLLS_TIMER_KEY].get_int() = you.elapsed_time + 60;
@@ -496,15 +497,97 @@ static void _handle_hoarding()
     }
 }
 
+// Hande Xom delayed gifting of a mannequin army (and tracking of continuous
+// time spent with no enemies in sight)
+static void _handle_xom_mannequins(int time_taken)
+{
+    if (you.attribute[ATTR_XOM_BLESSING] != XOM_BLESSING_MANNEQUINS)
+        return;
+
+    const bool hostiles = there_are_monsters_nearby(true, true, false);
+    if (hostiles)
+        you.duration[DUR_XOM_MANNEQUIN_TIMER] = 70;
+    else if (!hostiles && you.duration[DUR_XOM_MANNEQUIN_TIMER])
+    {
+        if (you.duration[DUR_XOM_MANNEQUIN_TIMER] <= time_taken)
+        {
+            you.duration[DUR_XOM_MANNEQUIN_TIMER] = 0;
+
+            CrawlVector& mon_list = you.props[XOM_MANNEQUIN_TROUPE].get_vector();
+            int created_count = 0;
+            for (int i = 0; i < mon_list.size(); ++i)
+            {
+                mgen_data mg = mgen_data(MONS_MANNEQUIN, BEH_COPY, you.pos(),
+                                          MHITYOU, MG_AUTOFOE | MG_FORCE_PLACE,
+                                          GOD_XOM)
+                         .set_summoned(&you, MON_SUMM_XOM_MANNEQUIN, 0, false)
+                         .set_range(1, LOS_RADIUS);
+                mg.base_type = static_cast<monster_type>(mon_list[i].get_int());
+
+                if (create_monster(mg))
+                    ++created_count;
+            }
+
+            if (created_count > 1 && one_chance_in(8))
+                god_speaks(GOD_XOM, getSpeakString("Xom mannequin gift").c_str());
+
+            if (created_count > 1)
+                mpr("Some mannequins begin to dance....");
+            else if (created_count > 0)
+                mpr("A mannequin begins to dance....");
+
+            you.props.erase(XOM_MANNEQUIN_TROUPE);
+        }
+        else
+            you.duration[DUR_XOM_MANNEQUIN_TIMER] -= time_taken;
+    }
+}
+
+static void _handle_xom_battleshape()
+{
+    if (you.attribute[ATTR_XOM_BLESSING] != XOM_BLESSING_BATTLESHAPE
+        || you.duration[DUR_XOM_BATTLESHAPE_COOLDOWN])
+    {
+        return;
+    }
+
+    const bool hostiles = there_are_monsters_nearby(true, true, false);
+
+    monster* battleshape = find_chaos_battleshape();
+
+    // If enemies are around, create a battleshape.
+    if (!battleshape && hostiles)
+    {
+        mgen_data mg(MONS_CHAOS_BATTLESHAPE, BEH_FRIENDLY, you.pos(), MHITYOU);
+        mg.set_summoned(&you, MON_SUMM_XOM_BATTLESHAPE, 0, false);
+        mg.set_range(1, you.current_vision);
+        mg.hd = 1 + you.experience_level / 3;
+        mg.hp = 10 + you.experience_level * 3 / 2;
+        if (battleshape = create_monster(mg))
+        {
+            you.props[CHAOS_BATTLESHAPE_KEY].get_int() = battleshape->mid;
+            mprf("A chaotic battlecube coalesces beside you.");
+        }
+    }
+    // If a battleshape exists and the battle is over, start to time it out.
+    else if (battleshape && !hostiles)
+    {
+        if (!battleshape->has_ench(ENCH_SUMMON_TIMER))
+            battleshape->add_ench(mon_enchant(ENCH_SUMMON_TIMER, &you, random_range(50, 80)));
+    }
+    // But in case it started timing out and new hostiles appear, remove the timer.
+    else if (battleshape && hostiles)
+    {
+        if (battleshape->has_ench(ENCH_SUMMON_TIMER))
+            battleshape->del_ench(ENCH_SUMMON_TIMER, true, false);
+    }
+}
+
 /**
  * Player reactions after monster and cloud activities in the turn are finished.
  */
 void player_reacts_to_monsters()
 {
-    // In case Maurice managed to steal a needed item for example.
-    if (!you_are_delayed())
-        update_can_currently_train();
-
     check_monster_detect();
 
     if (have_passive(passive_t::detect_items) || you.has_mutation(MUT_JELLY_GROWTH)
@@ -525,7 +608,7 @@ void player_reacts_to_monsters()
         if (you.constricted_type == CONSTRICT_ROOTS)
             mprf(jtransc("The roots around you sink back into the ground."));
         else if (you.constricted_type == CONSTRICT_BVC)
-            mprf(jtransc("The zombie hands holding you return to the earth."));
+            mprf("The zombie hands constricting you return to the earth.");
 
         you.stop_being_constricted(true);
     }
@@ -569,7 +652,6 @@ void player_reacts_to_monsters()
             mprf(MSGCH_DURATION, jtransc("Your orb has finished recharging its magic."));
     }
 
-
     if (_decrement_a_duration(DUR_PHALANX_BARRIER, you.time_taken))
         you.redraw_armour_class = true;
 
@@ -579,10 +661,19 @@ void player_reacts_to_monsters()
     if (you_worship(GOD_USKAYAW))
         _handle_uskayaw_time(you.time_taken);
 
+    if (you_worship(GOD_XOM))
+        xom_check_guardian_revival();
+
+    _handle_xom_mannequins(you.time_taken);
+    _handle_xom_battleshape();
+
     announce_beogh_conversion_offer();
 
     if (player_in_branch(BRANCH_ARENA) && !okawaru_duel_active())
         okawaru_end_duel();
+
+    if (player_in_branch(BRANCH_XOM_ARENA) && !xom_duel_active())
+        xom_end_duel();
 
     if (you.duration[DUR_BLINKITIS])
     {
@@ -594,6 +685,8 @@ void player_reacts_to_monsters()
 
     _handle_hoarding();
 
+    xom_check_floor_lock();
+
     you.props.erase(PYROMANIA_TRIGGERED_KEY);
     you.shouted_pos.reset();
 
@@ -603,13 +696,42 @@ void player_reacts_to_monsters()
     you.update_fearmongers();
 }
 
+void check_trapped()
+{
+    if (you.trapped)
+    {
+        do_trap_effects();
+        you.trapped = false;
+    }
+}
+
+// Register taking an action which takes no time.
+void player_takes_instant_action()
+{
+    you.turn_is_over = false;
+    you.elapsed_time_at_last_input = you.elapsed_time;
+    update_turn_count();
+    you.took_instant_action = true;
+}
+
+// Those reactions which should happen even when no time has passed, as long
+// as the player has done something.
+void player_reacts_to_instant_action()
+{
+    you.took_instant_action = false;
+    mons_reset_just_seen();
+    you.update_beholders();
+    you.update_fearmongers();
+    check_trapped();
+    trigger_exploration_conducts();
+}
+
 static bool _check_recite()
 {
     if (you.is_silenced()
-        || you.paralysed()
+        || you.cannot_act()
         || you.confused()
         || you.asleep()
-        || you.petrified()
         || you.berserk())
     {
         mprf(MSGCH_DURATION, jtransc("Your recitation is interrupted."));
@@ -697,16 +819,6 @@ static void _decrement_transform_duration(int delay)
     }
 }
 
-static void _decrement_rampage_heal_duration(int delay)
-{
-    const int heal = you.props[RAMPAGE_HEAL_KEY].get_int();
-    if (heal > 0 && _decrement_a_duration(DUR_RAMPAGE_HEAL, delay))
-    {
-        you.props[RAMPAGE_HEAL_KEY] = heal - 1;
-        reset_rampage_heal_duration();
-    }
-}
-
 static void _handle_trickster_decay(int delay)
 {
     if (you.duration[DUR_TRICKSTER_GRACE] || delay == 0)
@@ -717,8 +829,8 @@ static void _handle_trickster_decay(int delay)
 
     int& stacks = you.props[TRICKSTER_POW_KEY].get_int();
 
-    // Decay at a rate of ~1 AC per 30 aut.
-    const int reduction = div_rand_round(3, delay);
+    // Decay at a rate of 0.8 AC per turn.
+    const int reduction = delay * 8;
     stacks -= reduction;
     if (stacks <= 0)
     {
@@ -772,33 +884,29 @@ static void _decrement_durations()
     }
 
     // Possible reduction of silence radius.
-    if (you.duration[DUR_SILENCE])
-        invalidate_agrid();
-    // and liquefying radius.
-    if (you.duration[DUR_LIQUEFYING])
+    if (you.duration[DUR_SILENCE] || you.duration[DUR_LIQUEFYING])
         invalidate_agrid();
 
     _decrement_transform_duration(delay);
 
-    if (you.attribute[ATTR_SWIFTNESS] >= 0)
+    if (you.duration[DUR_SWIFTNESS])
     {
         if (_decrement_a_duration(DUR_SWIFTNESS, delay,
                                   "You feel sluggish.", coinflip(),
                                   "You start to feel a little slower."))
         {
             // Start anti-swiftness.
-            you.duration[DUR_SWIFTNESS] = you.attribute[ATTR_SWIFTNESS];
-            you.attribute[ATTR_SWIFTNESS] = -1;
-        }
-    }
-    else
-    {
-        if (_decrement_a_duration(DUR_SWIFTNESS, delay,
-                                  "You no longer feel sluggish.", coinflip(),
-                                  "You start to feel a little faster."))
-        {
+            you.duration[DUR_ANTISWIFT] = you.attribute[ATTR_SWIFTNESS];
             you.attribute[ATTR_SWIFTNESS] = 0;
         }
+    }
+    else if (you.duration[DUR_ANTISWIFT])
+    {
+        // We don't make this a normal duration so that it doesn't decrement
+        // later in this function on the turn where swiftness wears off.
+        _decrement_a_duration(DUR_ANTISWIFT, delay,
+                              "You no longer feel sluggish.", coinflip(),
+                              "You start to feel a little faster.");
     }
 
     // Decrement Powered By Death strength
@@ -809,7 +917,11 @@ static void _decrement_durations()
         reset_powered_by_death_duration();
     }
 
-    _decrement_rampage_heal_duration(delay);
+    if (_decrement_a_duration(DUR_SALVO, delay))
+    {
+        if (--you.props[SALVO_KEY].get_int() > 0)
+            you.duration[DUR_SALVO] = random_range(20, 40);
+    }
 
     dec_ambrosia_player(delay);
     dec_channel_player(delay);
@@ -993,12 +1105,6 @@ static void _decrement_durations()
             : "You carefully extract the barbed spikes from your body.");
     }
 
-    if (you.wearing_jewellery(AMU_WILDSHAPE))
-        did_god_conduct(DID_CHAOS, 1);
-
-    if (you.wearing_ego(OBJ_ARMOUR, SPARM_DEATH))
-        did_god_conduct(DID_EVIL, 1);
-
     if (!you.duration[DUR_ANCESTOR_DELAY]
         && have_passive(passive_t::frail)
         && hepliaklqana_ancestor() == MID_NOBODY)
@@ -1012,6 +1118,9 @@ static void _decrement_durations()
     {
         sun_scarab_spawn_ember(false);
     }
+
+    if (you.form == transformation::jademantle)
+        jademantle_handle_crystal_revival();
 
     const bool sanguine_armour_is_valid = sanguine_armour_valid();
     if (sanguine_armour_is_valid)
@@ -1065,6 +1174,9 @@ static void _decrement_durations()
     if (you.duration[DUR_FUSILLADE] && you.time_taken > 0)
         fire_fusillade();
 
+    if (you.duration[DUR_PLINKING] && you.time_taken > 0)
+        do_plinking_effect();
+
     if (you.duration[DUR_CELEBRANT_COOLDOWN] && you.hp == you.hp_max)
     {
         mprf(MSGCH_DURATION, jtransc("You are ready to perform a blood rite again."));
@@ -1089,7 +1201,7 @@ static void _decrement_durations()
 
     if (you.duration[DUR_MEDUSA_COOLDOWN] && you.hp == you.hp_max)
     {
-        mprf(MSGCH_DURATION, jtransc("You feel your defenses recover."));
+        mprf(MSGCH_DURATION, "You feel your defences recover.");
         you.duration[DUR_MEDUSA_COOLDOWN] = 0;
     }
 
@@ -1104,6 +1216,10 @@ static void _decrement_durations()
 
     if (you.has_mutation(MUT_TRICKSTER))
         _handle_trickster_decay(delay);
+
+    if (you.duration[DUR_STUMBLING])
+        if (--you.duration[DUR_STUMBLING] <= 0)
+            you.redraw_evasion = true;
 
     // these should be after decr_ambrosia, transforms, liquefying, etc.
     for (int i = 0; i < NUM_DURATIONS; ++i)
@@ -1208,14 +1324,19 @@ static void _regenerate_hp_and_mp(int delay)
     if (crawl_state.disables[DIS_PLAYER_REGEN])
         return;
 
-    const int old_hp = you.hp;
-    const int old_mp = you.magic_points;
-
     // HP Regeneration
     if (!you.duration[DUR_DEATHS_DOOR])
     {
         const int base_val = player_regen();
         you.hit_points_regeneration += div_rand_round(base_val * delay, BASELINE_DELAY);
+    }
+
+    if (you.duration[DUR_INDOMITABLE])
+    {
+        const int per_aut = player_indomitable_regen_rate();
+        const int total = min(per_aut * delay, you.duration[DUR_INDOMITABLE]);
+        you.duration[DUR_INDOMITABLE] -= total;
+        you.hit_points_regeneration += total;
     }
 
     while (you.hit_points_regeneration >= 100)
@@ -1294,11 +1415,25 @@ static void _do_eel_flavour_msg()
     mprf(MSGCH_TALK, "%s", msg.c_str());
 }
 
+static void _update_sunder_status()
+{
+    if (you.attribute[ATTR_SUNDERING_CHARGE] > 0
+        && you.unrand_equipped(UNRAND_TROG) && you.berserk())
+    {
+        you.attribute[ATTR_SUNDERING_CHARGE]--;
+    }
+    else
+        you.attribute[ATTR_SUNDERING_CHARGE] = 0;
+}
+
 void player_reacts()
 {
     // don't allow reactions while stair peeking in descent mode
     if (crawl_state.game_is_descent() && !env.properties.exists(DESCENT_STAIRS_KEY))
         return;
+
+    if (you.did_east_wind > 0)
+        --you.did_east_wind;
 
     // This happens as close as possible after the player acts, for better messaging
     if (you_worship(GOD_BEOGH))
@@ -1351,10 +1486,7 @@ void player_reacts()
 
     actor_apply_toxic_bog(&you);
 
-    if (you.duration[DUR_SPIKE_LAUNCHER_ACTIVE])
-        handle_spike_launcher(you.time_taken);
-
-    if (you.duration[DUR_RIME_YAK_AURA])
+    if (you.duration[DUR_FRIGID_WALLS_ACTIVE])
         frigid_walls_damage(you.time_taken);
 
     _regenerate_hp_and_mp(you.time_taken);
@@ -1367,7 +1499,7 @@ void player_reacts()
     if (you.attempted_attack)
         update_parrying_status();
     else
-        you.attribute[ATTR_SUNDERING_CHARGE] = 0;
+        _update_sunder_status();
 
     // Translocations and possibly other duration decrements can
     // escape a player from beholders and fearmongers. These should
@@ -1406,6 +1538,8 @@ void player_reacts()
 
     if (you.duration[DUR_PRIMORDIAL_NIGHTFALL])
         update_vision_range();
+
+    player_update_auras();
 
     incr_gem_clock();
     incr_zot_clock();

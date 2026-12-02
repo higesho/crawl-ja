@@ -28,6 +28,7 @@
 #include "gender-type.h"
 #include "ghost.h"
 #include "god-abil.h"
+#include "god-conduct.h"
 #include "god-passive.h" // passive_t::slow_abyss, slow_orb_run
 #include "libutil.h"
 #include "losglobal.h"
@@ -51,9 +52,7 @@
 #include "stringutil.h"
 #include "tag-version.h"
 #include "terrain.h"
-#ifdef USE_TILE
- #include "rltiles/tiledef-player.h"
-#endif
+#include "rltiles/tiledef-player.h"
 #include "tilepick.h"
 #include "traps.h"
 #include "travel.h"
@@ -175,12 +174,12 @@ bool monster_habitable_feat(monster_type mt, dungeon_feature_type feat)
 
 bool monster_habitable_grid(const monster* mon, const coord_def& pos)
 {
-    return monster_habitable_feat(mon, env.grid(pos));
+    return in_bounds(pos) && monster_habitable_feat(mon, env.grid(pos));
 }
 
 bool monster_habitable_grid(monster_type mt, const coord_def& pos)
 {
-    return monster_habitable_feat(mt, env.grid(pos));
+    return in_bounds(pos) && monster_habitable_feat(mt, env.grid(pos));
 }
 
 /**
@@ -276,7 +275,7 @@ void spawn_random_monsters()
     if (crawl_state.game_is_arena())
         return;
 
-    if (!player_on_orb_run()
+    if (!(player_on_orb_run() && !player_in_branch(BRANCH_ARENA))
         && !player_in_branch(BRANCH_ABYSS)
         && !player_in_branch(BRANCH_PANDEMONIUM))
     {
@@ -302,8 +301,7 @@ void spawn_random_monsters()
 
     // Orb spawns. Don't generate orb spawns in Abyss to show some mercy to
     // players that get banished there on the orb run.
-    if (player_on_orb_run() && !player_in_branch(BRANCH_ABYSS)
-        && !player_in_branch(BRANCH_ARENA))
+    if (player_on_orb_run())
     {
         mg.proximity = PROX_CLOSE_TO_PLAYER;
         mg.foe = MHITYOU;
@@ -323,6 +321,8 @@ void spawn_random_monsters()
             mg.foe = MHITYOU;
         }
     }
+
+    mg.flags |= MG_AUTOLURK;
 
     mons_place(mg);
     viewwindow();
@@ -403,9 +403,6 @@ bool needs_resolution(monster_type mon_type)
 
 monster_type resolve_monster_type(monster_type mon_type,
                                   monster_type &base_type,
-                                  proximity_type proximity,
-                                  coord_def *pos,
-                                  unsigned mmask,
                                   level_id *place,
                                   bool *want_band,
                                   bool allow_ood)
@@ -492,7 +489,6 @@ monster_type resolve_monster_type(monster_type mon_type,
                 {
                     mon_type =
                         resolve_monster_type(mon_type, base_type,
-                                             proximity, pos, mmask,
                                              place, want_band, allow_ood);
                 }
                 return mon_type;
@@ -505,7 +501,6 @@ monster_type resolve_monster_type(monster_type mon_type,
         {
             mon_type =
                 resolve_monster_type(mon_type, base_type,
-                                        proximity, pos, mmask,
                                         place, want_band, allow_ood);
         }
     }
@@ -525,8 +520,9 @@ monster_type fixup_zombie_type(const monster_type cls,
     // habitat they had in life.
     // XXX: consider replacing the latter check with monster_class_flies(cls)
     // and adjusting vaults that use spectral krakens.
-    if (!mons_class_is_zombified(cls) || cls == MONS_BOUND_SOUL
-        || cls == MONS_SPECTRAL_THING || cls == MONS_SIMULACRUM)
+    if (!mons_class_is_derived(cls) || cls == MONS_BOUND_SOUL
+        || cls == MONS_SPECTRAL_THING || cls == MONS_SIMULACRUM
+        || cls == MONS_MANNEQUIN)
     {
         return cls;
     }
@@ -653,8 +649,7 @@ monster* place_monster(mgen_data mg, bool force_pos, bool dont_place)
     const bool allow_ood = !(mg.flags & MG_NO_OOD);
     bool want_band = false;
     level_id place = mg.place;
-    mg.cls = resolve_monster_type(mg.cls, mg.base_type, mg.proximity,
-                                  &mg.pos, mg.map_mask,
+    mg.cls = resolve_monster_type(mg.cls, mg.base_type,
                                   &place, &want_band, allow_ood);
     // Place may have been updated inside resolve_monster_type
     // and then inside pick_random_monster for OOD.
@@ -870,6 +865,27 @@ static void _place_twister_clouds(monster *mon)
     polar_vortex_damage(mon, -10);
 }
 
+// Give melee-range mannequins Blink Close, give ranged attacking mannequins
+// Blink Range, and increase overall cast rates of mannequin spells to make
+// mages more consistent at doing their thing while they're alive.
+static void _adjust_mannequin_spells(monster* mon)
+{
+    if (mon->threat_range(true, true) > 2)
+    {
+        mon->spells.push_back({SPELL_BLINK_RANGE, 30, MON_SPELL_NATURAL | MON_SPELL_SHORT_RANGE});
+        mon->flags |= MF_CAUTIOUS;
+    }
+    else
+        mon->spells.push_back({SPELL_BLINK_CLOSE, 35, MON_SPELL_NATURAL | MON_SPELL_LONG_RANGE});
+
+    int total_freq = 0;
+    for (mon_spell_slot& spell : mon->spells)
+        total_freq += spell.freq;
+
+    mon->props[CUSTOM_SPELLS_KEY] = true;
+    normalize_spell_freq(mon->spells, min(150, total_freq * 3 / 2));
+}
+
 static void _place_monster_maybe_override_god(monster *mon, monster_type cls,
                                               level_id place)
 {
@@ -894,6 +910,68 @@ static void _place_monster_maybe_override_god(monster *mon, monster_type cls,
     {
         if (one_chance_in(7) && place == BRANCH_ABYSS)
             mon->god = GOD_XOM;
+    }
+}
+
+static void _abort_monster_creation(monster *mon)
+{
+    mon->destroy_inventory();
+    env.mid_cache.erase(mon->mid);
+    mon->reset();
+}
+
+static void _assign_living_spell_appearance(monster* mon)
+{
+    switch (mon->spells[0].spell)
+    {
+        case SPELL_LEHUDIBS_CRYSTAL_SPEAR:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_CRYSTAL;
+            mon->colour = YELLOW;
+            break;
+
+        case SPELL_PETRIFY:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_EARTH;
+            mon->colour = BROWN;
+            break;
+
+        case SPELL_BOLT_OF_LIGHT:
+        case SPELL_SMITING:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_HOLY;
+            mon->colour = LIGHTGREEN;
+            break;
+
+        case SPELL_ICEBLAST:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_ICE;
+            mon->colour = LIGHTBLUE;
+            break;
+
+        case SPELL_FORCE_LANCE:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_WARP;
+            mon->colour = MAGENTA;
+            break;
+
+        case SPELL_CORROSIVE_BOLT:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_ACID;
+            mon->colour = YELLOW;
+            break;
+
+        case SPELL_BOLT_OF_FLESH:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_FLESH;
+            mon->colour = LIGHTRED;
+            break;
+
+        case SPELL_BOLT_OF_ANTIMAGIC:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_ANTIMAGIC;
+            mon->colour = MAGENTA;
+            break;
+
+        case SPELL_QUICKSILVER_BOLT:
+            mon->props[MONSTER_TILE_KEY] = TILEP_MONS_LIVING_SPELL_QUICKSILVER;
+            mon->colour = ETC_MAGIC;
+            break;
+
+        default:
+        break;
     }
 }
 
@@ -1001,14 +1079,14 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
     }
 
     // Generate a brand shiny new monster, or zombie.
-    if (mons_class_is_zombified(mg.cls))
+    if (mons_class_is_derived(mg.cls))
     {
         monster_type ztype = mg.base_type;
 
         if (ztype == MONS_NO_MONSTER || ztype == RANDOM_MONSTER)
             ztype = pick_local_zombifiable_monster(place, mg.cls, fpos);
 
-        define_zombie(mon, ztype, mg.cls);
+        define_derived_monster(mon, ztype, mg.cls);
 
         if (!mg.mname.empty())
             name_zombie_from_class(*mon, ztype, mg.mname);
@@ -1058,15 +1136,8 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
         _place_monster_maybe_override_god(mon, mg.cls, mg.place);
     }
 
-    // Monsters that need halos/silence auras/umbras.
-    if ((mon->holiness() & MH_HOLY)
-         || mg.cls == MONS_SILENT_SPECTRE
-         || mg.cls == MONS_PROFANE_SERVITOR
-         || mg.cls == MONS_DEATH_KNIGHT
-         || mons_is_ghost_demon(mg.cls))
-    {
-        invalidate_agrid(true);
-    }
+    if (mon->affects_agrid())
+        invalidate_agrid();
 
     // If the caller requested a specific colour for this monster, apply
     // it now.
@@ -1081,7 +1152,7 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
         mon->mname = mg.mname;
 
     if (mg.props.exists(MGEN_NUM_HEADS))
-        mon->num_heads = mg.props[MGEN_NUM_HEADS];
+        mons_set_starting_heads(*mon, mg.props[MGEN_NUM_HEADS].get_int());
     if (mg.props.exists(MGEN_BLOB_SIZE))
         mon->blob_size = mg.props[MGEN_BLOB_SIZE];
     if (mg.props.exists(MGEN_TENTACLE_CONNECT))
@@ -1209,7 +1280,7 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
             mon->props[TUKIMA_WEAPON] = true;
         }
         else
-            give_item(mon, place.absdepth(), mg.is_summoned());
+            give_item(mon, place.absdepth());
 
 
         // Dancing weapons *always* have a weapon. Fail to create them
@@ -1226,9 +1297,7 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
             }
             else
             {
-                mon->destroy_inventory();
-                env.mid_cache.erase(mon->mid);
-                mon->reset();
+                _abort_monster_creation(mon);
                 env.mgrid(fpos) = NON_MONSTER;
                 return 0;
             }
@@ -1236,16 +1305,31 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
 
         mon->colour = wpn->get_colour();
     }
+    // Give them items by pretending to be the base monster
+    else if (mg.cls == MONS_MANNEQUIN)
+    {
+        unwind_var<monster_type> rewind(mon->type, mon->base_monster);
+        give_item(mon, place.absdepth());
+    }
     else if (mons_class_itemuse(mg.cls) >= MONUSE_STARTING_EQUIPMENT
              && !mg.props.exists(KIKU_WRETCH_KEY))
     {
-        give_item(mon, place.absdepth(), mg.is_summoned());
+        give_item(mon, place.absdepth());
         // Give these monsters a second weapon. - bwr
         if (mons_class_wields_two_weapons(mg.cls))
             give_weapon(mon, place.absdepth());
 
+        // If a monster was given two weapons, start with a ranged weapon
+        // wielded if they're an archer, and a melee weapon wielded otherwise.
+        // (But if they only have one weapon, don't stow it away, even if it's
+        // a launcher.)
         unwind_var<int> save_speedinc(mon->speed_increment);
-        mon->wield_melee_weapon(false);
+        const item_def *weap = mon->mslot_item(MSLOT_WEAPON);
+        const item_def *alt = mon->mslot_item(MSLOT_ALT_WEAPON);
+        if (!weap && alt)
+            mon->swap_weapons(false);
+        else if (!(mon->flags & MF_ARCHER))
+            mon->wield_melee_weapon(false);
     }
 
     if (mon->type == MONS_SLIME_CREATURE && mon->blob_size > 1)
@@ -1264,9 +1348,12 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
         slymdra_scale_hp(*mon);
     }
 
+    if (mon->type == MONS_LIVING_SPELL && !mon->spells.empty())
+        _assign_living_spell_appearance(mon);
+
     // Set attitude, behaviour and target.
-    mon->attitude  = ATT_HOSTILE;
-    mon->behaviour = mg.behaviour;
+    mon->base_attitude  = ATT_HOSTILE;
+    mon->behaviour      = mg.behaviour;
 
     // Statues cannot sleep (nor wander but it means they are a bit
     // more aware of the player than they'd be otherwise).
@@ -1282,20 +1369,20 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
     {
         if (mg.behaviour == BEH_FRIENDLY)
         {
-            mon->attitude = ATT_FRIENDLY;
-            mon->flags   |= MF_NO_REWARD;
+            mon->base_attitude = ATT_FRIENDLY;
+            mon->flags        |= MF_NO_REWARD;
         }
 
         if (mg.behaviour == BEH_GOOD_NEUTRAL)
         {
-            mon->attitude = ATT_GOOD_NEUTRAL;
-            mon->flags   |= MF_WAS_NEUTRAL;
+            mon->base_attitude = ATT_GOOD_NEUTRAL;
+            mon->flags        |= MF_WAS_NEUTRAL;
         }
 
         if (mg.behaviour == BEH_NEUTRAL)
         {
-            mon->attitude = ATT_NEUTRAL;
-            mon->flags   |= MF_WAS_NEUTRAL;
+            mon->base_attitude = ATT_NEUTRAL;
+            mon->flags        |= MF_WAS_NEUTRAL;
         }
 
         mon->behaviour = BEH_WANDER;
@@ -1307,15 +1394,15 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
     // as a Fedhas-worshipping player.)
     if (!dont_place && !mon->move_to(fpos, MV_INTERNAL))
     {
-        env.mid_cache.erase(mon->mid);
-        mon->reset();
+        _abort_monster_creation(mon);
         return 0;
     }
 
     // Keep random monsters created inside the Orb vault from passively
     // wandering out until the tesseracts are activated.
     bool needs_patrol = false;
-    if (mg.place == level_id(BRANCH_ZOT, 5) && !mg.is_summoned())
+    if (mg.place == level_id(BRANCH_ZOT, 5) && !mg.is_summoned()
+        && mg.behaviour != BEH_FRIENDLY)
     {
         const vault_placement *vp = dgn_vault_at(mon->pos());
         if (vp && vp->map_name_at(mon->pos()) == "hall_of_Zot")
@@ -1361,12 +1448,12 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
                 mon->props[SUMMON_ID_KEY].get_int() = leader->mid;
             else
             {
-                summoned_monster(mon, mg.summoner,
-                                static_cast<spell_type>(mg.summon_type));
+                spell_type spellty = static_cast<spell_type>(mg.summon_type);
+                expire_oldest_summon_if_capped(mon, mg.summoner, spellty);
             }
         }
 
-        if (mon->attitude == ATT_HOSTILE && you.has_bane(BANE_HUNTED))
+        if (mon->base_attitude == ATT_HOSTILE && you.has_bane(BANE_HUNTED))
             mon->add_ench(mon_enchant(ENCH_HAUNTING, &you, INFINITE_DURATION));
     }
 
@@ -1376,7 +1463,7 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
 
         // Copy the underlying attitude of the parent, along with any temporary
         // changes to it.
-        mon->attitude = parent->attitude;
+        mon->base_attitude = parent->base_attitude;
         if (parent->has_ench(ENCH_CHARM))
             mon->add_ench(parent->get_ench(ENCH_CHARM));
         if (parent->has_ench(ENCH_HEXED))
@@ -1425,7 +1512,7 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
         if (mg.summon_type == SPELL_SPECTRAL_CLOUD)
             blame_prefix = "called from beyond by ";
     }
-    else if (mons_class_is_zombified(mg.cls))
+    else if (mons_class_is_derived(mg.cls))
         blame_prefix = "animated by ";
     else if (mg.cls == MONS_ELDRITCH_TENTACLE
              || mg.cls == MONS_ELDRITCH_TENTACLE_SEGMENT)
@@ -1529,6 +1616,9 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
     if (mon->type == MONS_TWISTER && !dont_place)
         _place_twister_clouds(mon);
 
+    if (mon->type == MONS_MANNEQUIN)
+        _adjust_mannequin_spells(mon);
+
     if (!(mg.flags & MG_FORCE_BEH)
         && !crawl_state.game_is_arena()
         && !crawl_state.generating_level)
@@ -1554,7 +1644,7 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
 
     // If MG_AUTOFOE is set, find the nearest valid foe and point this monster
     // towards it immediately.
-    if (mg.flags & MG_AUTOFOE && (mon->attitude == ATT_FRIENDLY
+    if (mg.flags & MG_AUTOFOE && (mon->base_attitude == ATT_FRIENDLY
                                   || mg.behaviour == BEH_CHARMED))
     {
         set_nearest_monster_foe(mon, true);
@@ -1565,6 +1655,9 @@ static monster* _place_monster_aux(const mgen_data &mg, const monster *leader,
             mon->target = foe->pos();
         }
     }
+
+    if (mg.flags & MG_CHAOSLACE)
+        mon->add_ench(mon_enchant(ENCH_CHAOS_LACE, nullptr, INFINITE_DURATION));
 
     // Random Abyss monster spawns.
     if (mg.announce_type == SC_ABYSS)
@@ -1641,20 +1734,21 @@ bool zombie_picker::veto(monster_type mt)
 static bool _mc_too_slow_for_slow_zombies(monster_type mon)
 {
     // zombies slower than the player are boring!
-    return mons_class_zombie_base_speed(mons_species(mon), true) < BASELINE_DELAY;
+    return mons_class_derived_base_speed(MONS_ZOMBIE, mons_species(mon)) < BASELINE_DELAY;
 }
 
 // Use this one for spectrals and draugr, who don't get a speed penalty.
 static bool _mc_too_slow_for_normal_undead(monster_type mon)
 {
     // zombies slower than the player are boring!
-    return mons_class_zombie_base_speed(mons_species(mon), false) < BASELINE_DELAY;
+    return mons_class_base_speed(mons_species(mon)) < BASELINE_DELAY;
 }
 
 static bool _mc_bad_wretch(monster_type mon)
 {
-    // goofy on-death effect - probably other things could go here too
-    return mon == MONS_SPRIGGAN_DRUID;
+    // goofy on-death / near-death effects
+    return mon == MONS_SPRIGGAN_DRUID ||
+           mon == MONS_STAR_JELLY;
 }
 
 /**
@@ -1689,7 +1783,7 @@ monster_type pick_local_zombifiable_monster(level_id place,
         // Vaults draugr are later enough they can get a little push-up.
         place.depth += random_range(1, 3);
     }
-    else
+    else if (cs != MONS_DRAUGR || place.branch == BRANCH_CRYPT)
     {
         // Zombies tend to be weaker than their normal counterparts;
         // thus, make them OOD proportional to the current dungeon depth.
@@ -1703,7 +1797,8 @@ monster_type pick_local_zombifiable_monster(level_id place,
     place.depth = min(place.depth, branch_zombie_cap(place.branch));
     place.depth = max(1, place.depth);
 
-    const bool is_slow = (cs != MONS_SPECTRAL_THING && cs != MONS_DRAUGR);
+    const bool is_slow = (cs != MONS_SPECTRAL_THING && cs != MONS_DRAUGR
+                          && cs != MONS_MANNEQUIN);
     mon_pick_vetoer veto = for_wretch ? _mc_bad_wretch :
                            really_in_d ? (is_slow ? _mc_too_slow_for_slow_zombies
                                                   : _mc_too_slow_for_normal_undead)
@@ -1721,23 +1816,23 @@ monster_type pick_local_zombifiable_monster(level_id place,
     return mt;
 }
 
-void roll_zombie_hp(monster* mon)
+void roll_derived_mon_hp(monster* mon)
 {
     ASSERT(mon); // TODO: change to monster &mon
-    ASSERT(mons_class_is_zombified(mon->type));
+    ASSERT(mons_class_is_derived(mon->type));
 
-    const int avg_hp_10x = derived_undead_avg_hp(mon->type,
-                                                 mon->get_hit_dice());
+    const int avg_hp_10x = derived_mon_avg_hp(mon->type,
+                                              mon->get_hit_dice());
     const int hp = hit_points(avg_hp_10x);
     mon->max_hit_points = max(hp, 1);
     mon->hit_points     = mon->max_hit_points;
 }
 
-void define_zombie(monster* mon, monster_type ztype, monster_type cs)
+void define_derived_monster(monster* mon, monster_type ztype, monster_type cs)
 {
     ASSERT(ztype != MONS_NO_MONSTER);
     ASSERT(!invalid_monster_type(ztype));
-    ASSERT(mons_class_is_zombified(cs));
+    ASSERT(mons_class_is_derived(cs));
 
     // Set type to the original type to calculate appropriate stats.
     mon->type         = ztype;
@@ -1746,11 +1841,14 @@ void define_zombie(monster* mon, monster_type ztype, monster_type cs)
 
     // Zombies and such can't cast spells, except they should still be
     // able to make tentacles!
-    monster_spells oldspells = mon->spells;
-    mon->spells.clear();
-    for (const mon_spell_slot &slot : oldspells)
-        if (slot.spell == SPELL_CREATE_TENTACLES)
-            mon->spells.push_back(slot);
+    if (cs != MONS_MANNEQUIN)
+    {
+        monster_spells oldspells = mon->spells;
+        mon->spells.clear();
+        for (const mon_spell_slot &slot : oldspells)
+            if (slot.spell == SPELL_CREATE_TENTACLES)
+                mon->spells.push_back(slot);
+    }
 
     // handle zombies with jobs & ghostdemon zombies; they otherwise
     // wouldn't store enough information for us to recreate them right.
@@ -1764,10 +1862,7 @@ void define_zombie(monster* mon, monster_type ztype, monster_type cs)
     mon->base_monster = ztype;
 
     mon->colour       = COLOUR_INHERIT;
-    mon->speed        = ((cs == MONS_SPECTRAL_THING || cs == MONS_BOUND_SOUL
-                          || cs == MONS_DRAUGR)
-                            ? mons_class_base_speed(mon->base_monster)
-                            : mons_class_zombie_base_speed(mon->base_monster, true));
+    mon->speed        = mons_class_derived_base_speed(cs, mon->base_monster);
 
     // Turn off all melee ability flags except dual-wielding.
     mon->flags       &= (~MF_MELEE_MASK | MF_TWO_WEAPONS);
@@ -1778,7 +1873,7 @@ void define_zombie(monster* mon, monster_type ztype, monster_type cs)
     if (!mons_class_can_regenerate(mon->base_monster))
         mon->flags   |= MF_NO_REGEN;
 
-    roll_zombie_hp(mon);
+    roll_derived_mon_hp(mon);
 }
 
 /// Under what conditions should a band spawn with a monster?
@@ -1941,6 +2036,9 @@ static const map<monster_type, band_set> bands_by_leader = {
     { MONS_ALLIGATOR,       { { 5, 0, []() {
         return !player_in_branch(BRANCH_LAIR); }},
                                   {{ BAND_ALLIGATOR, {1, 2} }}}},
+    { MONS_ABYSSAL_ACOLYTE, { { 0, 0, []() {
+        return player_in_branch(BRANCH_ABYSS); }},
+                                  {{ BAND_ABYSSAL_ACOLYTES, {1, 3} }}}},
     { MONS_FORMLESS_JELLYFISH, { { 0, 0, []() {
         return player_in_branch(BRANCH_SLIME); }},
                                   {{ BAND_JELLYFISH, {1, 3} }}}},
@@ -2080,9 +2178,11 @@ static const map<monster_type, band_set> bands_by_leader = {
 
     // special-cased band-sizes
     { MONS_SPRIGGAN_DRUID,  { {3}, {{ BAND_SPRIGGAN_DRUID, {0, 1}, true }}}},
+    { MONS_SEWAGE_SOVEREIGN, { {}, {{ BAND_SEWAGE_SOVEREIGNS, {0, 1} }}}},
     { MONS_THRASHING_HORROR, { {}, {{ BAND_THRASHING_HORRORS, {0, 1} }}}},
     { MONS_BRAIN_WORM, { {}, {{ BAND_BRAIN_WORMS, {0, 1} }}}},
     { MONS_LAUGHING_SKULL, { {}, {{ BAND_LAUGHING_SKULLS, {0, 1} }}}},
+    { MONS_HERALD_OF_THE_ABYSS, { {}, {{ BAND_HERALD_FOLLOWERS, {0, 1} }}}},
     { MONS_WEEPING_SKULL, { {}, {{ BAND_WEEPING_SKULLS, {0, 1} }}}},
     { MONS_SPHINX_MARAUDER, { {}, {{ BAND_HARPIES, {0, 1} }}}},
     { MONS_PROTEAN_PROGENITOR, { {}, {{ BAND_PROTEAN_PROGENITORS, {0, 1} }}}},
@@ -2246,6 +2346,15 @@ static band_type _choose_band(monster_type mon_type, int *band_size_p,
             band_size = 1;
         break;
 
+    case MONS_SEWAGE_SOVEREIGN:
+        band_size = one_chance_in(3) ? 2 : 1;
+        break;
+
+    case MONS_HERALD_OF_THE_ABYSS:
+        if (player_in_branch(BRANCH_ABYSS) && x_chance_in_y(3, 4))
+            band_size = 2;
+        break;
+
     case MONS_BRAIN_WORM:
         if (player_in_branch(BRANCH_ABYSS))
             band_size = random2(you.depth) / 2;
@@ -2401,6 +2510,7 @@ static const map<band_type, vector<member_possibilities>> band_membership = {
     { BAND_EXECUTIONER,         {{{MONS_ABOMINATION_LARGE, 1}}}},
     { BAND_VASHNIA,             {{{MONS_NAGA_SHARPSHOOTER, 1}}}},
     { BAND_PHANTASMAL_WARRIORS, {{{MONS_PHANTASMAL_WARRIOR, 1}}}},
+    { BAND_SEWAGE_SOVEREIGNS,   {{{MONS_SEWAGE_SOVEREIGN, 1}}}},
     { BAND_PRESERVER,           {{{MONS_DEEP_TROLL, 10},
                                   {MONS_POLTERGUARDIAN, 2}},
                                 {{MONS_DEEP_TROLL, 1}}}},
@@ -2410,16 +2520,16 @@ static const map<band_type, vector<member_possibilities>> band_membership = {
     { BAND_BLASTMINER,          {{{MONS_KOBOLD_BLASTMINER, 1}}}},
     { BAND_THERMIC_DYNAMOS,     {{{MONS_THERMIC_DYNAMO, 1}}}},
     { BAND_PROTEAN_PROGENITORS, {{{MONS_PROTEAN_PROGENITOR, 1}}}},
-    { BAND_DEEP_ELF_KNIGHT,     {{{MONS_DEEP_ELF_AIR_MAGE, 46},
-                                  {MONS_DEEP_ELF_FIRE_MAGE, 46},
+    { BAND_DEEP_ELF_KNIGHT,     {{{MONS_DEEP_ELF_ZEPHYRMANCER, 46},
+                                  {MONS_DEEP_ELF_PYROMANCER, 46},
                                   {MONS_DEEP_ELF_KNIGHT, 24},
                                   {MONS_DEEP_ELF_ARCHER, 24},
                                   {MONS_DEEP_ELF_DEATH_MAGE, 3},
                                   {MONS_DEEP_ELF_DEMONOLOGIST, 2},
                                   {MONS_DEEP_ELF_ANNIHILATOR, 2},
                                   {MONS_DEEP_ELF_SORCERER, 2}}}},
-    { BAND_DEEP_ELF_HIGH_PRIEST, {{{MONS_DEEP_ELF_AIR_MAGE, 3},
-                                   {MONS_DEEP_ELF_FIRE_MAGE, 3},
+    { BAND_DEEP_ELF_HIGH_PRIEST, {{{MONS_DEEP_ELF_ZEPHYRMANCER, 3},
+                                   {MONS_DEEP_ELF_PYROMANCER, 3},
                                    {MONS_DEEP_ELF_KNIGHT, 2},
                                    {MONS_DEEP_ELF_ARCHER, 2},
                                    {MONS_DEEP_ELF_DEMONOLOGIST, 1},
@@ -2461,6 +2571,23 @@ static const map<band_type, vector<member_possibilities>> band_membership = {
                                   {MONS_VERY_UGLY_THING, 1}},
 
                                  {{MONS_VERY_UGLY_THING, 1}}}},
+
+    { BAND_ABYSSAL_ACOLYTES,    {{{MONS_ABYSSAL_ACOLYTE, 5},
+                                  {MONS_ABOMINATION_SMALL, 5},
+                                  {MONS_EFREET, 1},
+                                  {MONS_FREEZING_WRAITH, 1}},
+
+                                {{MONS_ABOMINATION_SMALL, 9},
+                                 {MONS_UGLY_THING, 1}}}},
+
+    { BAND_HERALD_FOLLOWERS,    {{{MONS_ABYSSAL_ACOLYTE, 10},
+                                  {MONS_COGNITOGAUNT, 4},
+                                  {MONS_RAKSHASA, 3},
+                                  {MONS_WORLDBINDER, 3}},
+
+                                 {{MONS_ABOMINATION_LARGE, 4},
+                                  {MONS_GOLDEN_EYE, 3},
+                                  {MONS_THRASHING_HORROR, 3}}}},
 
     { BAND_AMOEBA_ORGANS,       {{{MONS_GLASS_EYE, 2},
                                   {MONS_GLOWING_ORANGE_BRAIN, 1}}}},
@@ -2831,9 +2958,7 @@ static monster_type _band_member(band_type band, int which,
     case BAND_RANDOM_SINGLE:
     {
         monster_type tmptype = MONS_PROGRAM_BUG;
-        coord_def tmppos;
         return resolve_monster_type(RANDOM_BANDLESS_MONSTER, tmptype,
-                                    PROX_ANYWHERE, &tmppos, 0,
                                     &parent_place, nullptr, allow_ood);
     }
 
@@ -2936,15 +3061,14 @@ monster* mons_place(mgen_data mg)
         mg.flags |= MG_PERMIT_BANDS;
 
     if (mg.behaviour == BEH_COPY)
-    {
-        mg.behaviour = (mg.summoner && mg.summoner->is_player())
-                        ? BEH_FRIENDLY
-                        : SAME_ATTITUDE(mg.summoner->as_monster());
-    }
+        mg.behaviour = SAME_ATTITUDE(mg.summoner);
 
     monster* creation = place_monster(mg);
     if (!creation)
         return 0;
+
+    if ((mg.flags & MG_AUTOLURK) && mons_class_flag(creation->type, M_LURKER))
+        start_lurking_at(*creation, creation->pos());
 
     dprf(DIAG_MONPLACE, "Created %s.", creation->base_name(DESC_A, true).c_str());
 
@@ -3087,14 +3211,14 @@ coord_def find_newmons_square(monster_type mons_class, const coord_def &p,
     return pos;
 }
 
-conduct_type god_hates_monster(monster_type type)
+bool god_hates_monster(monster_type type)
 {
     monster dummy;
     dummy.type = type;
 
     // no spellcasting/etc zombies currently; pick something that always works
-    if (mons_class_is_zombified(type))
-        define_zombie(&dummy, MONS_GOBLIN, type);
+    if (mons_class_is_derived(type))
+        define_derived_monster(&dummy, MONS_GOBLIN, type);
     else
         define_monster(dummy);
 
@@ -3110,7 +3234,8 @@ bool mons_can_hate(monster_type type)
         // don't turn foxfire, blocks of ice, etc hostile
         && !mons_class_is_peripheral(type)
         // Thematically just the player poltergeist taking up more tiles
-        && type != MONS_HAUNTED_ARMOUR;
+        && type != MONS_HAUNTED_ARMOUR
+        && type != MONS_HYPNOTAIL;
 }
 
 void check_lovelessness(monster &mons)
@@ -3118,47 +3243,42 @@ void check_lovelessness(monster &mons)
     if (!mons_can_hate(mons.type) || !mons.wont_attack())
         return;
 
-    mons.attitude = ATT_HOSTILE;
+    mons.base_attitude = ATT_HOSTILE;
     mons.del_ench(ENCH_CHARM);
     behaviour_event(&mons, ME_ALERT, &you);
     mprf(jtransc("%s feels only hate for you!"), mons.name(DESC_THE).c_str());
 }
 
 /**
- * Does the player's current religion conflict with the given monster? If so,
- * why?
- *
- * XXX: this should ideally return a list of conducts that can be filtered by
- *      callers by god; we're duplicating god-conduct.cc right now.
+ * Does the player's current religion conflict with the given monster?
  *
  * @param mon   The monster in question.
- * @return      The reason the player's religion conflicts with the monster
- *              (e.g. DID_EVIL for evil monsters), or DID_NOTHING.
+ * @return      Whether the player's religion conflicts with the monster
  */
-conduct_type god_hates_monster(const monster &mon)
+bool god_hates_monster(const monster &mon)
 {
     // Player angers all real monsters
     if (mons_can_hate(mon.type))
-        return DID_SACRIFICE_LOVE;
+        return true;
 
     if (is_good_god(you.religion) && mon.evil())
-        return DID_EVIL;
+        return true;
 
     if (is_evil_god(you.religion) && mon.is_holy())
-        return DID_HOLY;
+        return true;
 
     if (you_worship(GOD_ZIN))
     {
         if (mon.how_unclean())
-            return DID_UNCLEAN;
+            return true;
         if (mon.how_chaotic())
-            return DID_CHAOS;
+            return true;
     }
 
     if (god_hates_spellcasting(you.religion) && mon.is_actual_spellcaster())
-        return DID_SPELL_CASTING;
+        return true;
 
-    return DID_NOTHING;
+    return false;
 }
 
 monster* create_monster(mgen_data mg, bool fail_msg)
@@ -3170,8 +3290,8 @@ monster* create_monster(mgen_data mg, bool fail_msg)
     if (_is_random_monster(mg.cls))
     {
         mg.flags |= MG_PERMIT_BANDS;
-        mg.cls = resolve_monster_type(mg.cls, mg.base_type, mg.proximity,
-                                      &mg.pos, mg.map_mask, &mg.place,
+        mg.cls = resolve_monster_type(mg.cls, mg.base_type,
+                                      &mg.place,
                                       nullptr, false);
     }
 
@@ -3224,12 +3344,15 @@ monster* create_monster(mgen_data mg, bool fail_msg)
  *                       excludes nothing. 0 will exclude only the center.)
  * @param in_sight_of  If not null, spots will only be considered valid so long
  *                     as they are in sight of the given actor.
+ * @param avoid_traps  If true, this will not return tiles on which friendly
+ *                     monsters would refuse to step.
  *
  * @return Whether a valid spot was found. (If true, empty will be set to this spot)
  */
 bool find_habitable_spot_near(const coord_def& where, monster_type mon_type,
                               int radius, coord_def& result, int exclude_radius,
-                              const actor* in_sight_of, bool no_sanctuary)
+                              const actor* in_sight_of, bool no_sanctuary,
+                              bool avoid_traps)
 {
     int good_count = 0;
 
@@ -3252,6 +3375,9 @@ bool find_habitable_spot_near(const coord_def& where, monster_type mon_type,
             continue;
 
         if (no_sanctuary && is_sanctuary(*ri))
+            continue;
+
+        if (avoid_traps && trap_is_bad_for_player(env.grid(*ri)))
             continue;
 
         if (one_chance_in(++good_count))
@@ -3279,7 +3405,7 @@ bool you_can_see_habitable_spot_near(coord_def pos, habitat_type habitat,
             continue;
 
         actor* blocking_actor = actor_at(*ri);
-        if (blocking_actor && blocking_actor->visible_to(&you)
+        if (blocking_actor && you.aware_of(*blocking_actor)
             && (ignore_summons_of == SPELL_NO_SPELL
                 || !blocking_actor->was_created_by(you, ignore_summons_of)))
         {

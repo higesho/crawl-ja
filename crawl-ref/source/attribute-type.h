@@ -4,16 +4,12 @@
 
 enum attribute_type
 {
-#if TAG_MAJOR_VERSION == 34
-    ATTR_DIVINE_LIGHTNING_PROTECTION,
-    ATTR_DIVINE_REGENERATION,
-#endif
+    ATTR_XOM_EXPLORE_COUNT,     // Pool of exploration interest for Xom's strategic actions
+    ATTR_XOM_BLESSING,          // Currently active Xom blessing effect
     ATTR_DIVINE_DEATH_CHANNEL,
     ATTR_CARD_COUNTDOWN,
     ATTR_BANISHMENT_IMMUNITY,   // banishment immunity until
-#if TAG_MAJOR_VERSION == 34
-    ATTR_DELAYED_FIREBALL,      // bwr: reserve fireballs
-#endif
+    ATTR_XOM_BLESSING_TIMER,    // XP timer for Xom to rotate the player's blessing
     ATTR_HELD,                  // caught in a net or web
                                 // (If netted, is the remaining durability of the net.)
     ATTR_ABYSS_ENTOURAGE,       // maximum number of hostile monsters in
@@ -28,8 +24,8 @@ enum attribute_type
     ATTR_PURCHASES,            // Gold amount spent at shops.
     ATTR_DONATIONS,            // Gold amount donated to Zin.
     ATTR_MISC_SPENDING,        // Spending for things like ziggurats.
+    ATTR_XOM_FLOOR_LOCK,       // Number of kills remaining before Xom unlocks the floor.
 #if TAG_MAJOR_VERSION == 34
-    ATTR_UNUSED1,              // was ATTR_RND_LVL_BOOKS
     ATTR_NOISES,
     ATTR_SHADOWS,              // Lantern of shadows effect.
     ATTR_UNUSED2,              // was ATTR_FRUIT_FOUND
@@ -37,9 +33,9 @@ enum attribute_type
     ATTR_INVIS_UNCANCELLABLE,  // Spell/potion of invis is in effect.
 #endif
     ATTR_PERM_FLIGHT,          // Cache for flight from equipment
+#if TAG_MAJOR_VERSION == 34
     ATTR_SEEN_INVIS_TURN,      // Last turn you saw something invisible.
     ATTR_SEEN_INVIS_SEED,      // Random seed for invis monster positions.
-#if TAG_MAJOR_VERSION == 34
     ATTR_UNUSED3,            // old Beastly Appendage
 #endif
     ATTR_TITHE_BASE,           // Remainder of untithed gold.

@@ -32,6 +32,7 @@
 #include "mon-behv.h"
 #include "mon-place.h"
 #include "mon-poly.h"
+#include "mon-tentacle.h"
 #include "prompt.h"
 #include "religion.h"
 #include "state.h"
@@ -48,7 +49,7 @@ static void _monster_apply_noise(monster *mons,
 
 /// By default, what database lookup key corresponds to each shout type?
 static const map<shout_type, string> default_msg_keys = {
-    { S_SILENT,         "" },
+    { S_SILENT,         "__SILENT" }, // this needs a key to allow forced sounds
     { S_SHOUT,          "__SHOUT" },
     { S_BARK,           "__BARK" },
     { S_HOWL,           "__HOWL" },
@@ -76,6 +77,46 @@ static const map<shout_type, string> default_msg_keys = {
     { S_CAW,            "__CAW" },
     { S_LAUGH,          "__LAUGH" },
 };
+
+string get_says_type(shout_type shout)
+{
+    const string key = lookup(default_msg_keys, shout, "__BUGGY");
+
+    if (key == "__BUGGY")
+        return "buggily says";
+
+    string message = getShoutString(key, " says");
+
+    if (message.empty())
+    {
+        message = "says";
+        msg::streams(MSGCH_DIAGNOSTICS)
+            << "No says entry for default shout type '"
+            << key << "'" << endl;
+    }
+
+    return message;
+}
+
+string get_speaking_type(shout_type shout)
+{
+    const string key = lookup(default_msg_keys, shout, "__BUGGY");
+
+    if (key == "__BUGGY")
+        return "buggily speaking";
+
+    string message = getShoutString(key, " speaking");
+
+    if (message.empty())
+    {
+        message = "speaking";
+        msg::streams(MSGCH_DIAGNOSTICS)
+            << "No speaking entry for default shout type '"
+            << key << "'" << endl;
+    }
+
+    return message;
+}
 
 /**
  * What's the appropriate DB lookup key for a given monster's shouts?
@@ -180,7 +221,7 @@ void monster_shout(monster &mons, int shout)
         message = getShoutString(default_msg_key, suffix);
     else if (message.empty())
     {
-        char mchar = mons_base_char(mons.type);
+        char32_t mchar = mons_base_char(mons.type);
 
         // See if there's a shout for all monsters using the
         // same glyph/symbol
@@ -190,7 +231,7 @@ void monster_shout(monster &mons, int shout)
         if (isaupper(mchar))
             glyph_key += "cap-";
 
-        glyph_key += mchar;
+        glyph_key += stringize_glyph(mchar);
         glyph_key += "'";
         message = getShoutString(glyph_key, suffix);
 
@@ -414,6 +455,13 @@ static bool _follows_orders(monster* mon)
     return mon->friendly()
            && !mon->berserk_or_frenzied()
            && !mon->is_peripheral()
+           // Tentacles don't follow orders. Removing this won't make orders
+           // work without further effort, because the tentacle code ignores
+           // the monster's foe and other such behavioural state.
+           && !mons_is_tentacle_or_tentacle_segment(mon->type)
+           // Inactive clockwork bees can't do anything.
+           && mon->type != MONS_CLOCKWORK_BEE_INACTIVE
+           && mon->type != MONS_MANNEQUIN
            && !mon->has_ench(ENCH_HAUNTING)
            && !mon->has_ench(ENCH_VEXED);
 }
@@ -473,6 +521,19 @@ static void _set_allies_withdraw(const coord_def &target)
     }
 }
 
+static bool _have_orderable_allies()
+{
+    for (monster_near_iterator mi(you.pos()); mi; ++mi)
+        if (_follows_orders(*mi))
+            return true;
+    return false;
+}
+
+static bool _can_order()
+{
+    return !you.berserk() && !you.confused() && _have_orderable_allies();
+}
+
 /// Prompt the player to issue orders. Returns the key pressed.
 static int _issue_orders_prompt()
 {
@@ -490,7 +551,8 @@ static int _issue_orders_prompt()
         choices.push_back({ 't', tagged_jtrans("[shout verb]",
                                                you.shout_verb(false)), false });
     }
-    if (!you.berserk() && !you.confused())
+
+    if (_can_order())
     {
         choices.push_back({ 'a', label("a - Attack new target."), false });
         choices.push_back({ 'r', label("r - Retreat!"), false });
@@ -527,7 +589,7 @@ static bool _allies_can_see(const monster &mon)
  */
 static bool _issue_order(int keyn, int &mons_targd)
 {
-    if (you.berserk() || you.confused())
+    if (!_can_order())
     {
         canned_msg(MSG_OK);
         return false;
@@ -577,7 +639,7 @@ static bool _issue_order(int keyn, int &mons_targd)
             }
 
             const monster* m = monster_at(targ.target);
-            if (!m || !you.can_see(*m))
+            if (!m || !you.aware_of(*m))
             {
                 canned_msg(MSG_NOTHING_THERE);
                 return false;
@@ -1095,6 +1157,8 @@ void noise_grid::apply_noise_effects(const coord_def &pos,
             ++affected_actor_count;
         }
     }
+
+    alert_lurker_at(pos, true);
 }
 
 // Given an actor at affected_pos and a given noise, calculates where

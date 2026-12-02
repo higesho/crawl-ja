@@ -42,12 +42,7 @@ public:
     int       attack_number;
     int       effective_attack_number;
 
-    // A tally of all direct weapon + brand damage inflicted by this attack
-    // (including damage against cleave targets, both hits of quick blades,
-    // and aux attacks).
-    int       total_damage_done;
-
-    list<actor*> cleave_targets;
+    vector<actor*> cleave_targets;
 
     // Important: any parameters that may be set from outside before attack()
     //            is called *must* be included in melee_attack::copy_params_to()
@@ -63,10 +58,6 @@ public:
     int          charge_pow;      // electric charge bonus damage
     bool         never_cleave;    // if this attack shouldn't trigger cleave
                                   // followups, even if it ordinariy would.
-    int          dmg_mult;        // percentage multiplier to max damage roll
-                                  // (0 = +0% damage, 50 = +50% damage, etc.)
-    int          flat_dmg_bonus;  // flat damage to add to this attack, pre-AC
-    int          to_hit_bonus;    // flat to-hit bonus on this attack
     bool         is_involuntary;  // whether this attack was forced (eg: by Vex)
                                   // and should neither prompt the player nor
                                   // upset their god.
@@ -87,13 +78,13 @@ public:
 
     bool would_prompt_player();
 
-    static void chaos_affect_actor(actor *victim);
-
     bool player_do_aux_attack(unarmed_attack_type atk);
     bool do_drag();
 
     // Whether the attack targeted at least one hostile non-firewood target.
     bool did_attack_hostiles() const;
+
+    void trigger_attunement_mp_gain();
 
 private:
     /* Attack phases */
@@ -114,7 +105,7 @@ private:
     bool using_weapon() const override;
     int weapon_damage() const override;
     int calc_mon_to_hit_base() override;
-    int apply_damage_modifiers(int damage) override;
+    int apply_mon_damage_modifiers(int damage) override;
     int calc_damage() override;
     bool apply_damage_brand(const char *what = nullptr) override;
 
@@ -205,14 +196,15 @@ private:
     string charge_desc();
     string weapon_desc();
     void player_warn_miss();
-    void player_weapon_upsets_god();
     bool bad_attempt();
     bool player_unrand_bad_attempt(bool check_only = false);
     void _defender_die();
     void handle_spectral_brand();
     void do_valour_beam();
     bool is_sundering_weapon() const;
-    void handle_concussion_brand();
+    void handle_concussion_brand(bool unrand = false);
+    void grow_burstshrooms(int hd);
+    void handle_centipede_poison(int power) const;
 
     // Spell effects.
     void maybe_trigger_detonation();
@@ -222,13 +214,15 @@ private:
 
     bool can_reach(int dist);
 
+    brand_type xom_extra_brand() const;
+
     item_def *primary_weapon() const;
     item_def *offhand_weapon() const;
 
     // XXX: set up a copy constructor instead?
-    void copy_params_to(melee_attack &other);
+    void copy_params_to(melee_attack &other) const;
 
-    bool do_followup_attacks(list<actor*>& targets, bool is_cleaving);
+    bool do_followup_attacks(vector<actor*>& targets, bool is_cleaving);
 
     bool is_attacking_hostiles;
 

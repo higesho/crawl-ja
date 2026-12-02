@@ -155,21 +155,25 @@ stone2_brown3
 
 %variation DNGN_STONE_WALL green
 %hue 240 140
+%lum 240 -4
 %repeat DNGN_STONE_WALL_BLUE DNGN_STONE_WALL_GREEN
 %resetcol
 
 %variation DNGN_STONE_WALL cyan
 %hue 240 180
+%lum 240 -4
 %repeat DNGN_STONE_WALL_BLUE DNGN_STONE_WALL_CYAN
 %resetcol
 
 %variation DNGN_STONE_WALL red
-%hue 240 0
+%hue 240 5
+%lum 240 -2
 %repeat DNGN_STONE_WALL_BLUE DNGN_STONE_WALL_RED
 %resetcol
 
 %variation DNGN_STONE_WALL magenta
 %hue 240 270
+%lum 240 -4
 %repeat DNGN_STONE_WALL_BLUE DNGN_STONE_WALL_MAGENTA
 %resetcol
 
@@ -196,27 +200,30 @@ stone2_brown3
 
 %variation DNGN_STONE_WALL lightgreen
 %hue 240 110
+%lum 240 2
 %repeat DNGN_STONE_WALL_BLUE DNGN_STONE_WALL_LIGHTGREEN
 %resetcol
 
 %variation DNGN_STONE_WALL lightcyan
 %hue 240 180
+%lum 240 4
 %repeat DNGN_STONE_WALL_BLUE DNGN_STONE_WALL_LIGHTCYAN
 %resetcol
 
 %variation DNGN_STONE_WALL lightred
 %hue 240 0
-%lum 240 5
+%lum 240 8
 %repeat DNGN_STONE_WALL_BLUE DNGN_STONE_WALL_LIGHTRED
 %resetcol
 
 %variation DNGN_STONE_WALL lightmagenta
 %hue 240 290
+%lum 0 4
 %repeat DNGN_STONE_WALL_BLUE DNGN_STONE_WALL_LIGHTMAGENTA
 %resetcol
 
 %variation DNGN_STONE_WALL white
-%lum 0 30
+%lum 0 24
 %repeat DNGN_STONE_WALL DNGN_STONE_WALL_WHITE
 %resetcol
 
@@ -734,9 +741,8 @@ slime7
 %weight 3
 slime_stone0 STONE_WALL_SLIME
 slime_stone1
-%weight 10
+%weight 20
 slime_stone2
-slime_stone3
 
 slimy_transparent_stone0 SLIMY_TRANSPARENT_STONE
 slimy_transparent_stone1
@@ -1722,6 +1728,33 @@ bmaus_stone_wall1
 bmaus_stone_wall2
 bmaus_stone_wall3
 
+# Gulch tiles.
+gulch_rock0 WALL_GULCH_BRICK
+gulch_rock1
+gulch_rock2
+gulch_rock3
+%weight 4
+gulch_rock4
+gulch_rock5
+gulch_rock6
+gulch_rock7
+
+%weight 10
+wall_stone_gulch0 WALL_STONE_GULCH
+wall_stone_gulch1
+wall_stone_gulch2
+wall_stone_gulch3
+%weight 4
+wall_stone_gulch4
+wall_stone_gulch5
+wall_stone_gulch6
+wall_stone_gulch7
+
+wall_metal_gulch0 METAL_WALL_GULCH
+wall_metal_gulch1
+wall_metal_gulch2
+wall_metal_gulch3
+
 desolation1 WALL_DESOLATION
 desolation2
 
@@ -1758,6 +1791,30 @@ wall_clear_permarock_necropolis1
 wall_clear_permarock_necropolis2
 wall_clear_permarock_necropolis3
 
+metal_wall_xom_a0 METAL_WALL_XOM_A
+metal_wall_xom_a1
+metal_wall_xom_a2
+metal_wall_xom_a3
+metal_wall_xom_a4
+
+%weight 10
+metal_wall_xom_b0 METAL_WALL_XOM_B
+metal_wall_xom_b1
+%weight 6
+metal_wall_xom_b2
+metal_wall_xom_b3
+metal_wall_xom_b4
+
+metal_wall_xom_c0 METAL_WALL_XOM_C
+metal_wall_xom_c1
+metal_wall_xom_c2
+metal_wall_xom_c3
+
+wall_clear_permarock_chaos0 CLEAR_PERMAROCK_CHAOS
+wall_clear_permarock_chaos1
+wall_clear_permarock_chaos2
+wall_clear_permarock_chaos3
+
 %weight 10
 crucible_of_flesh0 WALL_CRUCIBLE
 %weight 6
@@ -1776,6 +1833,7 @@ crucible_of_flesh8
 crucible_of_flesh9
 
 ## Vault tiles without specific homes
+## First, rock walls.
 
 # These 15 variants are referenced from tileview.cc
 pebble_red0 WALL_PEBBLE WALL_PEBBLE_RED
@@ -2021,6 +2079,17 @@ catacombs14
 catacombs15
 %weight 10
 
+wall_baleful0 WALL_BALEFUL
+wall_baleful1
+%weight 8
+wall_baleful2
+%weight 4
+wall_baleful3
+wall_baleful4
+%weight 3
+wall_baleful5
+
+%weight 10
 beehives0 WALL_WAX
 beehives1
 beehives2
@@ -2031,6 +2100,8 @@ beehives6
 beehives7
 beehives8
 beehives9
+
+## Stone walls start here.
 
 %weight 5
 marble_wall1 WALL_MARBLE
@@ -2130,6 +2201,8 @@ stone_wall_scorched0 WALL_STONE_SCORCHED
 stone_wall_scorched1
 stone_wall_scorched2
 stone_wall_scorched3
+
+# Other vault wall types start here.
 
 mirrored_wall DNGN_MIRROR_WALL
 

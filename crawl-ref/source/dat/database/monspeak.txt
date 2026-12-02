@@ -926,6 +926,10 @@ default 'cap-J'
 
 VISUAL:@The_monster@ jiggles.
 %%%%
+default 'j'
+
+VISUAL:@The_monster@ jiggles.
+%%%%
 'l'
 
 @The_monster@ hisses menacingly.
@@ -938,7 +942,6 @@ default confused 'r'
 
 VISUAL:@The_monster@ runs around in a circle.
 %%%%
-# Bees and hornets - moths and giant fireflies have separate speech.
 default confused 'y'
 
 SOUND:@The_monster@ buzzes around in tight circles.
@@ -946,12 +949,6 @@ SOUND:@The_monster@ buzzes around in tight circles.
 default silenced confused 'y'
 
 VISUAL:@The_monster@ flies around in tight circles.
-%%%%
-# Statues and golems never speak unless assigned a message to their
-# specific species.
-default '8'
-
-__NONE
 #########################################
 # Speech strings by monster genus
 #########################################
@@ -2007,16 +2004,16 @@ VISUAL:@The_monster_possessive@ form shimmers in the rain.
 
 ############ BLORKULA ###
 %%%%
-Blorkula the orcula
+Blorkula the Orcula
 
 @_Blorkula_common_@
 
 w:5
 @_Blorkula_rare_@
 %%%%
-Blorkula the orcula triumphant
+Blorkula the Orcula triumphant
 
-# Rainbow Raider winning against Batman
+# Rainbow Raider winning against Batman (The Brave and the Bold #194)
 @The_monster@ shouts, "I believe in me!"
 %%%%
 _blorkula_colour_
@@ -2076,10 +2073,75 @@ VISUAL:@The_monster@ contemplates whether Beogh's temples would look better pain
 
 @The_monster@ says, "Things are no longer grey! Not since my great insight!"
 %%%%
-Blorkula the orcula killed
+Blorkula the Orcula killed
 
 A faint prismatic mist rises from Blorkula's broken form and then dissipates.
-## END Blorkula the orcula ##
+## END Blorkula the Orcula ##
+%%%%
+############ BOREAS ### A prideful scion of the North Wind
+Boreas
+
+@The_monster@ says, "Swear fealty to me and I may show you leniency. Or I may not."
+
+@The_monster@ says, "If Zot does not daunt me, then what shall you accomplish?"
+
+@The_monster@ says, "So long as the wind still blows, I stand!"
+
+@The_monster@ says, "I will claim all that belongs to me."
+
+@The_monster@ says, "The North Wind endures."
+
+@The_monster@ says, "Kings and commoners alike take shelter from me!"
+
+w:30
+@The_monster@ says, "{{
+  if you.race() ~= "Gale Centaur" then
+    return "Know your place!"
+  elseif you.mutation("North Wind's embodiment") > 0 then
+    return "Kin? You are barely a mongrel compared to me."
+  elseif you.mutation("South Wind's embodiment") > 0 then
+    return "Is this the best the South Wind can send against me? You matter not."
+  elseif you.mutation("East Wind's embodiment") > 0 then
+    return "Is this the best the East Wind can send against me? You matter not."
+  elseif you.mutation("West Wind's embodiment") > 0 then
+    return "Is this the best the West Wind can send against me? You matter not."
+  end
+}}" @player_only@
+
+w:30
+@The_monster@ says, "{{
+  if you.race() ~= "Gale Centaur" then
+    return "Winter drives all other seasons before it."
+  elseif you.mutation("North Wind's embodiment") > 0 then
+    return "My Winter will swallow yours."
+  elseif you.mutation("South Wind's embodiment") > 0 then
+    return "Even Summer's warmth cannot stave off Winter forever."
+  elseif you.mutation("East Wind's embodiment") > 0 then
+    return "It is the nature of Fall to be conquered by Winter."
+  elseif you.mutation("West Wind's embodiment") > 0 then
+    return "My Winter will outlast your Spring."
+  end
+}}" @player_only@
+
+@The_monster@ says, {{
+  if you.zot_orb_monster() == "orbs of winter" then
+    return '"Winter dwells within the realm of Zot and Winter bows to me!"'
+  else
+    return '"The Orb belongs to me by right."'
+  end
+}}
+%%%%
+Boreas killed
+
+@The_monster@ rasps with @possessive@ dying breath, "{{
+  if you.mutation("North Wind's embodiment") > 0 then
+    return "Father... why would you choose... them?"
+  elseif you.race() == "Gale Centaur" then
+    return "I spit... on your blood...."
+  else
+    return "May you never again know warmth...."
+  end
+}}" @player_only@
 %%%%
 ############ BORIS ### An ancient lich with the nasty habit of coming back
 Boris
@@ -2238,7 +2300,7 @@ friendly Cassandra
 @The_monster@ pleads, "Will you not heed even the word of a friend and end this?"
 
 @The_monster@ says, "Even I cannot save you if you persist in this."
-%%%%%
+%%%%
 
 ############ CHUCK ### An avid rock collector.
 Chuck
@@ -2392,6 +2454,10 @@ w:2
 w:2
 # The Lathe of Heaven
 @The_monster@ says, "What sane person could live in this world and not be crazy?"
+
+w:2
+# Harry Chapin, "Corey's Coming"
+@The_monster@ says, "Reality is only just a word."
 %%%%
 _crazy_yiuf_speech_verbs_
 
@@ -2693,6 +2759,10 @@ feline
 
 bovine
 
+ovine
+
+vulpine
+
 disdain
 
 pontify
@@ -2717,6 +2787,8 @@ aubergine
 
 sanguine
 
+flibbertigibbet
+
 twenty-three
 
 twenty-seven
@@ -2740,6 +2812,8 @@ alas
 rumpyflump
 
 sizzlefizz
+
+kazark
 %%%%
 ############ DISSOLUTION ### a sentient jelly who used to be human a long time ago
 Dissolution
@@ -3340,6 +3414,8 @@ _yredelemnul_Donald_
 @The_monster@ says, "Angels painted black are so last century."
 
 @The_monster@ says, "If you wanted the light to be dimmer, you could have said so."
+
+@The_monster@ says, "Why do you need to cast such a big shadow? Is it a competition?"
 
 @The_monster@ says, "What kind of torch can only be lit once per level?"
 
@@ -4767,6 +4843,65 @@ Gastronok triumphant
 @The_monster@ gurgles, "About time. I'm starving!"
 
 @The_monster@ gurgles, "Let's see if you taste as good as that wizard did."
+%%%%
+############ GOJI ### A goblin rider whose strategy is less brilliant than he thinks
+Goji
+
+@The_monster@ says, "All other rider will be jealous when they see me now. Except they can't!"
+
+@The_monster@ shouts, "Stealth is key to winning *all* battles."
+
+@The_monster@ says, "Me always have element of surprise."
+
+w:20
+VISUAL:{{
+  if you.see_invisible() then
+    return "@The_monster@ nearly slides off @possessive@ mount."
+  else
+    return "@The_monster@ tilts precariously sideways for a moment."
+  end
+}}
+
+w:20
+VISUAL:{{
+  if you.see_invisible() then
+    return "@The_monster@ is repeatedly hit by @possessive@ mount's wing. @Subjective@ doesn't seem to notice."
+  else
+    return "@The_monster@'s face is buffeted by something unseen."
+  end
+}}
+
+w:20
+VISUAL:{{
+  if you.see_invisible() then
+    return "@The_monster@'s mount tries and fails to shake @objective@ off."
+  else
+    return "@The_monster@ wobbles up and down alarmingly."
+  end
+}}
+
+VISUAL:@The_monster@ struggles to disentangle @possessive@ weapon from @possessive@ harness.
+
+@The_monster@ says, "Even shrike cannot dodge what it cannot see!"
+
+@The_monster@ says, "I make captain now for sure."
+
+w:2
+@The_monster@ says, "Float like a butterfly, sting like... a butterfly with a spear!"
+%%%%
+Goji killed
+
+@The_monster@ rasps, "But I... could not... be seen...."
+%%%%
+Goji triumphant
+
+{{
+  if you.invisible() then
+    return '@The_monster@ laughs triumphantly. "Goji even *more* invisible!"'
+  else
+    return '@The_monster@ laughs. "Silly ' .. you.species():lower() .. "! You couldn't even see me."
+  end
+}}
 %%%%
 ############ GRINDER ### An inefficient ex-torturer
 Grinder
@@ -7042,7 +7177,7 @@ _Sojobo_advice_
 
 @The_monster@ says @to_foe@, "Appear weak when you are strong, and strong when you are weak."
 
-@The_monster@ says @to_foe@, "Know thy enemy, and know thyself."
+@The_monster@ says @to_foe@, "Know thine enemy, and know thyself."
 
 @The_monster@ says @to_foe@, "Let your plans be as dark and impenetrable as the night."
 
@@ -7198,21 +7333,9 @@ VISUAL:@The_monster@ looks irritated.
 %%%%
 _Terence_rare_
 
-@The_monster@ screams @at_foe@, "Your {{
-if you.race() == "Armataur" then
-    return "tough hide"
-else
-    return "supposed skill"
-end
-}} won't protect you!" @player_only@
+@The_monster@ screams @at_foe@, "Your supposed skill won't protect you!"
 
-@The_monster@ screams @at_foe@, "Where's your {{
-if you.race() == "Armataur" then
-    return "elephant"
-else
-    return "power"
-end
-}} now?!" @player_only@
+@The_monster@ screams @at_foe@, "Where's your power now?!"
 
 @The_monster@ screams @at_foe@, "Stand, coward! You want a fight, show some honour!"
 
@@ -7411,9 +7534,9 @@ _Wiglaf_rare_
 
 @The_monster@ mutters, "Wee kobolds think thay ken whit a cannon is."
 
-@The_monster@ growls, "I'll break a bone for every stich ye rip."
+@The_monster@ growls, "I'll break a bone for every stitch ye rip."
 
-@The_monster@ mumbles, "If ye must ken, mah gran stiched it fur me."
+@The_monster@ mumbles, "If ye must ken, mah gran stitched it fur me."
 
 @The_monster@ sings a few bars of a dwarven mine shanty. Very poorly.
 
@@ -8241,19 +8364,31 @@ neutral good god 'cap-A'
 
 __NONE
 
-w:1
+w:5
 @_holy_being_@
 %%%%
 friendly good god 'cap-A'
 
-w:19
-__NONE
-
-w:1
 @_holy_being_@
 %%%%
 # Otherwise, they'll stay silent.
 default 'cap-A'
+
+__NONE
+%%%%
+neutral good god 'Å'
+
+__NONE
+
+w:5
+@_holy_being_@
+%%%%
+friendly good god 'Å'
+
+@_holy_being_@
+%%%%
+# Otherwise, they'll stay silent.
+default 'Å'
 
 __NONE
 %%%%
@@ -8654,10 +8789,10 @@ w:1
 __NONE
 %%%%
 # special casing for Blorkula
-related beogh Blorkula the orcula
+related beogh Blorkula the Orcula
 
-# behave like normal Blork
-@Blorkula the orcula@
+# behave like normal Blorkula
+@Blorkula the Orcula@
 
 # with some Beogh-hostile messages strewn in
 w:4
@@ -8799,7 +8934,7 @@ VISUAL:@The_monster@ pulls a severed tentacle out of their boot and sighs heavil
 
 @The_monster@ grins, "Not even the Unformed can stop the chosen ones of Beogh!"
 
-@The_monster@ shouts triumpantly, "Who's laughing NOW?"
+@The_monster@ shouts triumphantly, "Who's laughing NOW?"
 
 @The_monster@ shudders. "I think my head was attached to my elbow for a minute there..."
 
@@ -9136,6 +9271,17 @@ VISUAL:@The_monster_possessive@ armour gleams in the torchlight.
 
 w:1
 VISUAL:@The_monster@, chosen of Okawaru, glows resplendent with favour.
+%%%%
+#######################
+# Xom disguise messages
+#######################
+disguise success
+
+@The_monster@ says, "Must have been the wind...."
+
+@The_monster@ mutters, "Probably just a rat."
+
+@The_monster@ asks, "Is somebody there?"
 %%%%
 #################################
 # Monsters who worship Nemelex Xobeh

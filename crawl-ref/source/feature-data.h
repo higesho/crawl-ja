@@ -274,6 +274,48 @@ static feature_def feat_defs[] =
 },
 
 {
+    DNGN_DRAGON_VEIN_AIR, "an airy dragon vein", "dragon_vein_air",
+    DCHAR_TRAP, NUM_DCHAR_TYPES,
+    COLOUR_IS(LIGHTCYAN),
+    FFT_NONE, MF_FLOOR,
+},
+
+{
+    DNGN_DRAGON_VEIN_EARTH, "an earthen dragon vein", "dragon_vein_earth",
+    DCHAR_TRAP, NUM_DCHAR_TYPES,
+    COLOUR_IS(BROWN),
+    FFT_NONE, MF_FLOOR,
+},
+
+{
+    DNGN_DRAGON_VEIN_FIRE, "a fiery dragon vein", "dragon_vein_fire",
+    DCHAR_TRAP, NUM_DCHAR_TYPES,
+    COLOUR_IS(LIGHTRED),
+    FFT_NONE, MF_FLOOR,
+},
+
+{
+    DNGN_DRAGON_VEIN_ICE, "an icy dragon vein", "dragon_vein_ice",
+    DCHAR_TRAP, NUM_DCHAR_TYPES,
+    COLOUR_IS(BROWN),
+    FFT_NONE, MF_FLOOR,
+},
+
+{
+    DNGN_ICE_THORNS, "a patch of ice thorns", "ice_thorns",
+    DCHAR_TRAP, NUM_DCHAR_TYPES,
+    COLOUR_IS(LIGHTBLUE),
+    FFT_NONE, MF_FLOOR,
+},
+
+{
+    DNGN_MOULD_PATCH, "a patch of mould", "mould_patch",
+    DCHAR_SHALLOW_WAVY, NUM_DCHAR_TYPES,
+    COLOUR_IS(LIGHTGREY),
+    FFT_NONE, MF_FLOOR,
+},
+
+{
     DNGN_FLOOR, "floor", "floor",
     DCHAR_FLOOR, DCHAR_FLOOR_MAGIC,
     COLOUR_IS(ETC_FLOOR),
@@ -344,8 +386,8 @@ TRAP(DNGN_TRAP_MECHANICAL, "mechanical trap", "trap_mechanical", LIGHTCYAN),
 TRAP(DNGN_TRAP_SPEAR, "spear trap", "trap_mechanical", LIGHTCYAN),
 TRAP(DNGN_TRAP_BOLT, "bolt trap", "trap_mechanical", LIGHTCYAN),
 #endif
-TRAP(DNGN_TRAP_NET, "net trap", "trap_mechanical", LIGHTCYAN),
-TRAP(DNGN_TRAP_PLATE, "pressure plate", "trap_mechanical", LIGHTCYAN),
+TRAP(DNGN_TRAP_NET, "net trap", "trap_net", LIGHTCYAN),
+TRAP(DNGN_TRAP_PLATE, "pressure plate", "trap_pressure_plate", LIGHTCYAN),
 TRAP(DNGN_TRAP_DISPERSAL, "dispersal trap", "trap_dispersal", MAGENTA),
 TRAP(DNGN_TRAP_TELEPORT, "teleport trap", "trap_teleport", LIGHTBLUE),
 TRAP(DNGN_TRAP_TELEPORT_PERMANENT, "permanent teleport trap", "trap_teleport_permanent", LIGHTBLUE),
@@ -361,7 +403,7 @@ TRAP(DNGN_TRAP_ALARM, "alarm trap", "trap_alarm", LIGHTRED),
 TRAP(DNGN_TRAP_ZOT, "Zot trap", "trap_zot", LIGHTMAGENTA),
 TRAP(DNGN_PASSAGE_OF_GOLUBRIA, "passage of Golubria", "passage of golubria", GREEN),
 TRAP(DNGN_TRAP_SHAFT, "shaft", "shaft", BROWN),
-TRAP(DNGN_TRAP_WEB, "web", "trap_web", LIGHTGREY),
+TRAP(DNGN_TRAP_WEB, "web", "web", LIGHTGREY),
 
 {
     DNGN_TRAP_DISPERSAL_INACTIVE, "dispersal trap (recharging)", "trap_dispersal_inactive",
@@ -517,10 +559,12 @@ PORTAL_ENTRANCE(DNGN_ENTER_BAILEY, "flagged portal", "enter_bailey", LIGHTRED),
 PORTAL_ENTRANCE(DNGN_ENTER_GAUNTLET, "gate leading to a gauntlet", "enter_gauntlet", ETC_SHIMMER_BLUE),
 PORTAL_ENTRANCE(DNGN_ENTER_ICE_CAVE, "frozen archway", "enter_ice_cave", WHITE),
 PORTAL_ENTRANCE(DNGN_ENTER_VOLCANO, "dark tunnel", "enter_volcano", RED),
+PORTAL_ENTRANCE(DNGN_ENTER_GULCH, "mutagenic drain", "enter_gulch", ETC_EARTH),
 PORTAL_ENTRANCE(DNGN_ENTER_WIZLAB, "magical portal", "enter_wizlab", ETC_SHIMMER_BLUE),
 PORTAL_ENTRANCE(DNGN_ENTER_DESOLATION, "crumbling gateway", "enter_desolation", WHITE),
 PORTAL_ENTRANCE(DNGN_ENTER_ARENA, "gate leading to Okawaru's Arena", "enter_arena", WHITE),
 PORTAL_ENTRANCE(DNGN_ENTER_CRUCIBLE, "gate leading to the Crucible of Flesh", "enter_crucible", WHITE),
+PORTAL_ENTRANCE(DNGN_ENTER_XOM_ARENA, "gate leading to Xom's Arena", "enter_xom_arena", ETC_RANDOM),
 #if TAG_MAJOR_VERSION == 34
 PORTAL_EXIT(DNGN_EXIT_PORTAL_VAULT, "gate leading back out of this place", "exit_portal_vault", ETC_SHIMMER_BLUE),
 #endif
@@ -534,9 +578,11 @@ PORTAL_EXIT(DNGN_EXIT_BAILEY, "gate leading back out of this place", "exit_baile
 PORTAL_EXIT(DNGN_EXIT_GAUNTLET, "gate leading back out of this place", "exit_gauntlet", ETC_SHIMMER_BLUE),
 PORTAL_EXIT(DNGN_EXIT_ICE_CAVE, "ice covered gate leading back out of this place", "exit_ice_cave", WHITE),
 PORTAL_EXIT(DNGN_EXIT_VOLCANO, "rocky tunnel leading out of this place", "exit_volcano", RED),
+PORTAL_EXIT(DNGN_EXIT_GULCH, "gate leading back out of this place", "exit_gulch", ETC_EARTH),
 PORTAL_EXIT(DNGN_EXIT_WIZLAB, "portal leading out of this place", "exit_wizlab", ETC_SHIMMER_BLUE),
 PORTAL_EXIT(DNGN_EXIT_DESOLATION, "gate leading back out of this place", "exit_desolation", WHITE),
 PORTAL_EXIT(DNGN_EXIT_ARENA, "gate leading back out of this place", "exit_arena", WHITE),
+PORTAL_EXIT(DNGN_EXIT_XOM_ARENA, "gate leading back out of this place", "exit_xom_arena", ETC_RANDOM),
 PORTAL_EXIT(DNGN_EXIT_CRUCIBLE, "gate leading back out of this place", "exit_crucible", WHITE),
 
 #define BRANCH_ENTRANCE(enum, name, vaultname)\
@@ -678,6 +724,13 @@ FOUNTAIN(DNGN_DRY_FOUNTAIN_BLOOD, "dry fountain", "non-fountain_blood", LIGHTGRE
 FOUNTAIN(DNGN_DECORATIVE_FLOOR, "decorative floor", "decorative_floor", DARKGREY),
 
 FOUNTAIN(DNGN_RUNELIGHT, "runelight", "runelight", ETC_DISJUNCTION),
+
+{
+    DNGN_PURIFIED_MUTATION_CATALYST, "purified mutation catalyst", "purified_mutation_catalyst",
+    DCHAR_ARCH, NUM_DCHAR_TYPES,
+    COLOUR_AND_MAP(ETC_MAGIC),
+    FFT_NOTABLE, MF_FEATURE,
+},
 
 {
     DNGN_CACHE_OF_BAKED_GOODS, "cache of baked goods", "cache_of_baked_goods",

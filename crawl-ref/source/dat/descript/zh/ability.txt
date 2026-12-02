@@ -410,7 +410,7 @@ Oozemancy ability
 伤害取决于与其相邻的黏性墙壁的数量。
 %%%%
 # 艾申扎利
-Curse Item ability
+Ritual of Binding ability
 
 诅咒一个选定的装备着的物品，将其束缚到穿戴者身上，直到诅咒和物品都被打破。
 被诅咒的物品再也无法被附魔或调整。
@@ -420,7 +420,7 @@ Shatter The Chains ability
 摧毁一个选定的诅咒装备，解除佩戴者的诅咒。
 %%%%
 # 哥萨戈
-Potion Petition ability
+Purchase Blessing ability
 
 向哥萨戈祈求给你出售一批药水的效用。哥萨戈会一次给出三张清单，其价格不一。
 %%%%
@@ -616,11 +616,6 @@ Transference ability
 Ancestor Life: Knight ability
 
 回想起你的先祖是个骑士，他是个有着出色近战和防御能力的战士。
-此选择是永久的，不能撤消。
-%%%%
-Ancestor Life: Battlemage ability
-
-回想你的先祖是个战斗法师，一个能够近战和使用魔法进行冷酷攻击的战士。
 此选择是永久的，不能撤消。
 %%%%
 Ancestor Life: Hexer ability

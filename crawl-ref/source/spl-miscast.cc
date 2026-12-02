@@ -89,7 +89,7 @@ static void _ouch(actor& target, actor * source, miscast_source_info mc_info, in
         else if (source && source->is_monster())
         {
             if (source->as_monster()->confused_by_you()
-                && !source->as_monster()->friendly())
+                && !source->friendly())
             {
                 kt = KILL_YOU_CONF;
             }
@@ -135,9 +135,8 @@ static void _ouch(actor& target, actor * source, miscast_source_info mc_info, in
         else
             method = KILLED_BY_SOMETHING;
 
-        bool see_source = source && you.can_see(*source);
         ouch(dam, method, source ? source->mid : MID_NOBODY,
-             cause.c_str(), see_source,
+             cause.c_str(),
              source ? source->name(DESC_A, true).c_str() : nullptr);
     }
 }
@@ -177,7 +176,7 @@ static const map<spschool, miscast_datum> miscast_effects = {
                 int dur = mc_info.source == miscast_source::spell ? 0 : 4;
                 data.set_summoned(source, SPELL_NO_SPELL, summ_dur(dur));
                 data.set_non_actor_summoner(cause);
-                if (dur > 0)
+                if (mc_info.source == miscast_source::spell)
                     data.summon_type = MON_SUMM_MISCAST;
 
                 data.foe = target.mindex();
@@ -187,7 +186,7 @@ static const map<spschool, miscast_datum> miscast_effects = {
                 {
                     monster* mon_target = target.as_monster();
 
-                    switch (mon_target->temp_attitude())
+                    switch (mon_target->attitude())
                     {
                         case ATT_FRIENDLY:
                             data.behaviour = BEH_HOSTILE;

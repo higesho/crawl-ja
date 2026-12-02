@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "attack.h"
 #include "act-iter.h"
 #include "areas.h"
 #include "cloud.h"
@@ -55,11 +56,8 @@ spret cast_iood(actor *caster, int pow, bolt *beam, float vx, float vy,
     int mtarg = !beam ? MHITNOT :
                 beam->target == you.pos() ? int{MHITYOU} : env.mgrid(beam->target);
 
-    monster *mon = place_monster(mgen_data(orb_type,
-                (is_player) ? BEH_FRIENDLY :
-                    ((monster*)caster)->friendly() ? BEH_FRIENDLY : BEH_HOSTILE,
-                coord_def(),
-                mtarg).set_summoned(caster, SPELL_IOOD, 0, false, false), true, true);
+    monster *mon = place_monster(mgen_data(orb_type, SAME_ATTITUDE(caster), coord_def(), mtarg)
+                                 .set_summoned(caster, SPELL_IOOD, 0, false, false), true, true);
     if (!mon)
     {
         mprf(MSGCH_ERROR, jtransc("Failed to spawn projectile."));
@@ -107,8 +105,9 @@ spret cast_iood(actor *caster, int pow, bolt *beam, float vx, float vy,
         mon->props[IOOD_VY].get_float() = vy;
     }
 
-    mon->props[IOOD_KC].get_byte() = (is_player) ? KC_YOU :
-        ((monster*)caster)->friendly() ? KC_FRIENDLY : KC_OTHER;
+    mon->props[IOOD_KC].get_byte() = (is_player) ? KC_YOU
+                                                 : caster->friendly() ? KC_FRIENDLY
+                                                                      : KC_OTHER;
     mon->props[IOOD_POW].get_short() = pow;
     mon->flags &= ~MF_JUST_SUMMONED;
     // 死因(スコアファイル)に残るので英語の名前を使う
@@ -288,16 +287,16 @@ static bool _iood_shielded(monster& mon, actor &victim)
     if (mon.type == MONS_GLOBE_OF_ANNIHILATION)
         return false;
 
-    if (victim.is_player() && you.duration[DUR_DIVINE_SHIELD])
+    if (victim.divinely_shielded())
         return true;
 
-    if (!victim.shielded() || victim.incapacitated() || victim.shield_exhausted())
+    const int pro_block = victim.shield_bonus();
+    if (pro_block <= 0 || victim.incapacitated() || victim.shield_exhausted())
         return false;
 
     const int to_hit = 15 + (mons_is_projectile(mon.type) ?
         mon.props[IOOD_POW].get_short()/12 : mon.get_hit_dice()/2);
     const int con_block = random2(to_hit);
-    const int pro_block = victim.shield_bonus();
     dprf("iood shield: pro %d, con %d", pro_block, con_block);
     return pro_block >= con_block;
 }
@@ -318,7 +317,7 @@ dice_def iood_damage(int pow, int dist, bool random)
 
 static void _iood_common_beam_setup(monster& orb, const coord_def& pos, bolt& beam)
 {
-    beam.attitude = orb.attitude;
+    beam.attitude = orb.attitude();
 
     actor *caster = actor_by_mid(orb.summoner);
     if (!caster)        // caster is dead/gone, blame the orb itself (as its
@@ -344,6 +343,7 @@ static void _iood_common_beam_setup(monster& orb, const coord_def& pos, bolt& be
     beam.source = pos;
     beam.target = pos;
     beam.hit = AUTOMATIC_HIT;
+    beam.animate = false;
     beam.source_name = orb.props[IOOD_CASTER].get_string();
 }
 
@@ -377,6 +377,7 @@ static void _annihilation_explode_setup(monster& globe, bolt& beam)
     // motivation enough to blast from further away.)
     makhleb_setup_destruction_beam(beam, dist > 1 ? pow : pow / 2, true);
 
+    beam.is_explosion = true;
     if (dist >= 4)
         beam.ex_size = 3;
     else if (dist >= 2)
@@ -393,16 +394,14 @@ static void _annihilation_explode_setup(monster& globe, bolt& beam)
         beam.target = globe.pos();
     }
 
-    if (beam.ex_size > 0)
-    {
-        beam.is_explosion = true;
+    if (beam.ex_size > 1)
         beam.hit_verb = "blasts";
-    }
     else
         beam.hit_verb = "feebly blasts";
 
     beam.glyph = dchar_glyph(DCHAR_FIRED_BURST);
     beam.name = "annihilating " + beam.get_short_name();
+    beam.animate = true;
 }
 
 static bool _iood_hit(monster& mon, const coord_def &pos, bool big_boom = false)
@@ -413,8 +412,7 @@ static bool _iood_hit(monster& mon, const coord_def &pos, bool big_boom = false)
     if (mon.type == MONS_GLOBE_OF_ANNIHILATION)
     {
         _annihilation_explode_setup(mon, beam);
-        if (beam.ex_size > 0)
-            big_boom = true;
+        big_boom = true;
     }
     else
         _iood_hit_setup(mon, beam);
@@ -628,63 +626,16 @@ move_again:
         {
             if (!victim->reflection())
             {
-                if (victim->is_player())
-                    mprf(jtransc("You block %s."), mon.name(DESC_THE, true).c_str());
-                else
-                {
-                    simple_monster_message(*mons,
-                        make_stringf(jtransc(" blocks %s."),
-                                     mon.name(DESC_THE, true).c_str()).c_str());
-                }
+                if (you.see_cell(pos))
+                    mpr(block_event_string(victim, mon.name(DESC_THE, true)));
                 victim->shield_block_succeeded(&mon);
                 _iood_stop(mon);
                 return true;
             }
 
-            item_def *shield = victim->shield();
-            if (victim->is_player())
-            {
-                if (shield && shield_reflects(*shield))
-                {
-                    mprf(jtransc("Your %s blocks %s... and reflects it back!"),
-                         shield->name(DESC_PLAIN).c_str(),
-                         mon.name(DESC_THE, true).c_str());
-                }
-                else // has reflection property not from shield
-                {
-                    mprf(jtransc("You block %s... and reflect it back!"),
-                         mon.name(DESC_THE, true).c_str());
-                }
-            }
-            else if (you.see_cell(pos))
-            {
-                if (victim->observable())
-                {
-                    if (shield && shield_reflects(*shield))
-                    {
-                        mprf(jtransc("%s blocks %s with %s... and reflects it back!"),
-                             victim->name(DESC_THE, true).c_str(),
-                             mon.name(DESC_THE, true).c_str(),
-                             shield->name(DESC_PLAIN).c_str());
-                    }
-                    else
-                    {
-                        mprf(jtransc("%s reflects off an invisible shield around %s!"),
-                             mon.name(DESC_THE, true).c_str(),
-                             victim->name(DESC_THE, true).c_str());
-                    }
-                }
-                else
-                {
-                    mprf(jtransc("%s bounces off of thin air!"),
-                         mon.name(DESC_THE, true).c_str());
-                }
-            }
+            if (you.see_cell(pos))
+                mpr(block_event_string(victim, mon.name(DESC_THE, true), true));
             victim->shield_block_succeeded(&mon);
-
-            // Use up a charge of Divine Shield, if active.
-            if (victim->is_player())
-                tso_expend_divine_shield_charge();
 
             // mid_t is unsigned so won't fit in a plain int
             mon.props[IOOD_REFLECTOR] = (int64_t) victim->mid;

@@ -31,6 +31,12 @@
 #include "target.h"
 #include "terrain.h"
 
+int putrefaction_drain_amount(int pow, bool random)
+{
+    return 75 - (random ? div_rand_round(pow * 4, 10)
+                        : div_round_near(pow * 4, 10));
+}
+
 spret cast_putrefaction(monster* target, int pow, bool fail)
 {
     fail_check();
@@ -47,11 +53,10 @@ spret cast_putrefaction(monster* target, int pow, bool fail)
     // Start the cloud at radius 1, regardless of the speed of the killing blow
     marker->speed_increment -= you.time_taken - 7;
     env.markers.add(marker);
-    env.markers.clear_need_activate();
 
     mprf(jtransc("Rot billows forth from %s wounds!"), target->name(DESC_ITS).c_str());
 
-    drain_player(75 - div_rand_round(pow * 4, 10), true, true);
+    drain_player(putrefaction_drain_amount(pow, true), true, true);
 
     return spret::success;
 }
@@ -84,17 +89,9 @@ void explode_blastmotes_at(coord_def p)
     // associated with the cloud being deleted.
     delete_cloud(p);
 
-    bolt beam;
-    zappy(ZAP_BLASTMOTE, you.props[BLASTMOTE_POWER_KEY], false, beam);
-
+    bolt beam(you, ZAP_BLASTMOTE, you.props[BLASTMOTE_POWER_KEY]);
     beam.target        = p;
     beam.source        = p;
-    beam.source_id     = MID_PLAYER;
-    beam.attitude      = ATT_FRIENDLY;
-    beam.thrower       = KILL_YOU_MISSILE;
-    beam.is_explosion  = true;
-    beam.ex_size       = 1;
-
     const string boom  = jtrans("The cloud of blastmotes explodes!");
     const string sanct = jtrans("By Zin's power, the fiery explosion is contained.");
     schedule_explosion_fineff(beam, boom, sanct, EXPLOSION_FINEFF_CONCUSSION,
@@ -106,10 +103,9 @@ spret cast_freezing_cloud(int pow, const coord_def& target, bool fail)
     targeter_cloud hitfunc(&you, CLOUD_COLD, LOS_RADIUS);
     hitfunc.set_aim(target);
 
-    if (stop_attack_prompt(hitfunc,
-                            tagged_jtransc("[stop attack prompt]",
+    if (stop_attack_prompt(hitfunc, tagged_jtransc("[stop attack prompt]",
                                            "conjure a freezing cloud"),
-                            [](const actor *act) { return act->is_player() || act->res_cold() < 3;},
+                            [](const actor *act) { return (act->is_player() || act->res_cold() < 3) && !act->cloud_immune();},
                             nullptr, nullptr, false, true))
     {
         return spret::abort;
@@ -204,7 +200,7 @@ spret scroll_of_poison(bool scroll_unknown)
     {
         if (const actor* act = actor_at(*ri))
         {
-            unknown_unseen = unknown_unseen || !you.can_see(*act);
+            unknown_unseen = unknown_unseen || !you.aware_of(*act);
             continue;
         }
 

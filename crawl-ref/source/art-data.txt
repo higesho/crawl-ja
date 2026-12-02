@@ -206,6 +206,7 @@ DBRAND:  Sonic Wave: It radiates damaging sonic waves as it strikes, especially
 NAME:    Wrath of Trog
 OBJ:     OBJ_WEAPONS/WPN_BATTLEAXE
 FALLBACK: OBJ_WEAPONS/WPN_EXECUTIONERS_AXE
+INSCRIP: RageSunder
 PLUS:    +8
 COLOUR:  ETC_BLOOD
 TILE:    spwpn_wrath_of_trog
@@ -214,7 +215,11 @@ VALUE:   800
 ANGRY:   50
 BOOL:    rampage
 BRAND:   SPWPN_ANTIMAGIC
-DESCRIP: It causes slowness and exhaustion when equipped.
+DESCRIP: RageSunder: After you perform multiple consecutive attacks, its next
++attack will deal greatly increased damage and also cleave into targets an extra
++space away. This effect charges faster and partially retains its charge between
++attacks while you are berserk.
++It causes slowness and exhaustion when equipped.
 +It extends the wielder's berserk rage when killing foes.
 
 NAME:     mace of Variability
@@ -230,13 +235,13 @@ BRAND:    SPWPN_CHAOS
 DBRAND:   Chaos Arc: It occasionally unleashes arcs of chaos on nearby creatures
  upon striking a foe.
 
-NAME:    glaive of Prune
-OBJ:     OBJ_WEAPONS/WPN_GLAIVE
+NAME:    partisan of Prune
+OBJ:     OBJ_WEAPONS/WPN_PARTISAN
 INSCRIP: Prune
 PLUS:    +12
 COLOUR:  LIGHTMAGENTA
-TILE:    spwpn_glaive_of_prune
-TILE_EQ: GLAIVE_OF_PRUNE
+TILE:    spwpn_partisan_of_prune
+TILE_EQ: PARTISAN_OF_PRUNE
 BOOL:    chaotic
 # I have taken the plums that were in your icebox (and turned them into prunes)
 BRAND:   SPWPN_FREEZING
@@ -311,7 +316,7 @@ TILE_EQ: SCYTHE_OF_CURSES
 BRAND:   SPWPN_DRAINING
 VALUE:   800
 BOOL:    drain
-DBRAND:  Curses:    It inflicts powerful necromantic curses on any living foe it
+DBRAND:  Curses:    It inflicts powerful necromantic curses on any foe it
  strikes.
 
 NAME:    sceptre of Torment
@@ -499,13 +504,16 @@ BOOL:    rCorr
 
 NAME:     longbow "Zephyr"
 OBJ:      OBJ_WEAPONS/WPN_LONGBOW
-PLUS:     +8
+PLUS:     +0
 COLOUR:   ETC_GOLD
 TILE:     urand_zephyr
 TILE_EQ:  ZEPHYR
-BRAND:    SPWPN_SPEED
-DEX:      3
-BOOL:     seeinv
+FB_BRAND: SPWPN_SPEED
+INSCRIP:  Salvo,
+DBRAND:   Salvo: Any attack performed with it also shoots at up to 4 other
+ unobstructed targets in range.
+DEX:      5
+BOOL:     fly
 
 NAME:    giant club "Skullcrusher"
 OBJ:     OBJ_WEAPONS/WPN_GIANT_CLUB
@@ -991,7 +999,7 @@ COLOUR:  ETC_SHIMMER_BLUE
 TILE:    urand_dragonmask
 TILE_EQ: ART_DRAGONHELM
 BOOL:    seeinv
-DESCRIP: Dragonpray: It occasionally summons a dragon when using Invocations
+DESCRIP: Dragonpray: It occasionally summons a dragon when using divine abilities
  with hostile monsters in sight. Chance is 10% + twice the piety cost of the
  ability used.
 
@@ -1113,10 +1121,10 @@ LIFE:    2
 BOOL:    elec, poison, notelep, deleted
 # end TAG_MAJOR_VERSION
 
-NAME:    amulet of the Four Winds
+NAME:    amulet of Tranquillity
 OBJ:     OBJ_JEWELLERY/AMU_NOTHING
 COLOUR:  ETC_POISON
-TILE:    urand_four_winds
+TILE:    urand_tranquillity
 LIFE:    1
 WILL:    3
 BOOL:    clarity
@@ -1543,8 +1551,8 @@ BRAND:    SPARM_REFLECTION
 VALUE:    400
 BOOL:     skip_ego
 INSCRIP:  omnireflect
-DBRAND:   Omnireflect: It can block and reflect piercing ranged attacks and
- magical attacks against the wielder's willpower.
+DBRAND:   Omnireflect: It can block and reflect piercing ranged attacks,
+ explosive projectiles, and magical attacks against the wielder's willpower.
 
 # Fedhas sprint, to allow all but coglins access to evocable invisibility.
 ENUM:     AMULET_INVISIBILITY
@@ -1920,7 +1928,7 @@ TILE:    urand_crown_of_vainglory
 TILE_EQ: VAINGLORY
 VALUE:   550
 DESCRIP: Majesty:   You are bathed in light that prevents you from turning
- invisible. Whenever you enter a new floor, you announce yourself to nearby
+ invisible. Whenever you enter another floor, you announce yourself to nearby
  enemies and refuse to leave the floor again for some time.
 +Ring++:   You can equip two additional rings.
 
@@ -1932,6 +1940,210 @@ COLOUR:   WHITE
 TILE:     urand_scarf_invisibility
 TILE_EQ:  SCARF_INVISIBILITY
 BOOL:     inv, nogen
+
+ENUM:    SWAMP_WITCH_SCALES
+NAME:    swamp witch's dragon scales
+INSCRIP: TrickPois
+OBJ:     OBJ_ARMOUR/ARM_SWAMP_DRAGON_ARMOUR
+PLUS:    +5
+INT:     +3
+COLOUR:  ETC_POISON
+TILE:    urand_swamp_witch_scales
+TILE_EQ: SWAMP_WITCH
+DESCRIP: TrickPois: Whenever you inflict a negative status on an enemy, you also
+ fully poison it. Those with rPois+ will only be lightly poisoned, and
+ those with rPois∞ won't be poisoned at all.
+
+ENUM:    FIMBULWINTER
+NAME:    athame "Fimbulwinter"
+INSCRIP: IceDoom
+OBJ:     OBJ_WEAPONS/WPN_ATHAME
+PLUS:    +9
+BOOL:    bane
+COLOUR:  ETC_ICE
+TILE:    urand_fimbulwinter
+TILE_EQ: FIMBULWINTER
+BRAND:   SPWPN_FREEZING
+COLD:    2
+FIRE:    -1
+DESCRIP: IceDoom:   Whenever you deal cold damage to an enemy without rCold∞,
+ you inflict some doom upon it. Sufficient doom upon those who do not defy fate
+ as you do will eventually result in long amounts of slowing, weakness,
+ vitrification, blinding, or heavy draining.
+
+ENUM:    FIRE_DRAGON_OCCULTIST_SCALES
+NAME:    fire dragon occultist's scales
+INSCRIP: FireExpos FireWiz
+OBJ:     OBJ_ARMOUR/ARM_FIRE_DRAGON_ARMOUR
+PLUS:    +6
+INT:     +3
+COLOUR:  ETC_FIRE
+TILE:    urand_fire_dragon_occultist_scales
+TILE_EQ: OCCULTIST_SCALES
+DESCRIP: FireExpos: Whenever you deal fire damage to an enemy without rFire∞,
+ you may briefly leave it exposed, making it take increased damage for
+ non-attack sources, less capable of dodging non-attack projectiles, and mildly
+ reducing its Willpower.
++FireWiz:  It increases the success rate of your Fire Magic spells.
+
+ENUM:    ICE_DRAGON_ARCANIST_SCALES
+NAME:    ice dragon arcanist's scales
+INSCRIP: IceExpos IceWiz
+OBJ:     OBJ_ARMOUR/ARM_ICE_DRAGON_ARMOUR
+PLUS:    +7
+STR:     +3
+COLOUR:  ETC_ICE
+TILE:    urand_ice_dragon_arcanist_scales
+TILE_EQ: ARCANIST_SCALES
+DESCRIP: IceExpos:  Whenever you deal cold damage to an enemy without rCold∞,
+ you may briefly leave it exposed, making it take increased damage for
+ non-attack sources, less capable of dodging non-attack projectiles, and mildly
+ reducing its Willpower.
++IceWiz:   It increases the success rate of your Ice Magic spells.
+
+ENUM:    CARINA
+NAME:    giant spiked club "Carina at Dusk"
+INSCRIP: ShootingStar
+OBJ:     OBJ_WEAPONS/WPN_GIANT_SPIKED_CLUB
+PLUS:    +9
+COLOUR:  LIGHTMAGENTA
+TILE:    urand_carina
+TILE_EQ: CARINA
+BRAND:   SPWPN_CONCUSSION
+LIFE:    1
+DESCRIP: ShootingStar: When knocking back an enemy, and on one in four other
+ hits, it spawns a shooting star with power proportional to the damage dealt.
+
+ENUM:    COOLIBAH_BARDICHE
+NAME:    coolibah bardiche
+INSCRIP: ConstrDrown ConstrBog
+OBJ:     OBJ_WEAPONS/WPN_BARDICHE
+PLUS:    +6
+COLOUR:  ETC_WATER
+TILE:    urand_coolibah
+TILE_EQ: COOLIBAH
+BRAND:   SPWPN_ENTANGLING
+BOOL:    poison
+DESCRIP: ConstrDrown: When attacking a constricted enemy, it has a one in three
+ chance to flood their lungs with water.
++ConstrBog: When attacking a constricted enemy, it has a one in three chance to
+ tempoarily transform the ground beneath them into a noxious bog.
+
+ENUM:    FIVE_VIRTUES
+NAME:    staff of Five Virtues
+INSCRIP: VirtueSH VirtueRefl
+OBJ:     OBJ_WEAPONS/WPN_LAJATANG
+PLUS:    +5
+COLOUR:  WHITE
+TILE:    urand_five_virtues
+TILE_EQ: FIVE_VIRTUES
+BRAND:   SPWPN_REBUKE
+WILL:    1
+BOOL:    fragile
+DESCRIP: VirtueSH: It provides +5 SH for each of five conditions: You have at
+ least 20 intelligence; at least 25 base EV; at least 15 base Invocations skill;
+ at least +++++ stealth; your Staves skill is your highest skill, or is at the
+ maximum skill level.
++VirtueRefl: If you meet at least three of the five conditions, it provides
+ reflection and an extra maximum block per turn.
+
+ENUM:    STAGEHANDS_SWORD
+NAME:    Stagehand's Sword
+INSCRIP: DevInvis
+OBJ:     OBJ_WEAPONS/WPN_SHORT_SWORD
+PLUS:    +7
+COLOUR:  BROWN
+TILE:    urand_stagehands_sword
+TILE_EQ: STAGEHAND
+BRAND:   SPWPN_DEVIOUS
+INT:     +6
+DESCRIP: DevInvis: When you attack an enemy while devious, you have a chance to
+ turn invisible. The chance increases the more devious you are.
+
+ENUM:    HANAS_SCIMITAR
+NAME:    Hana's Scimitar
+INSCRIP: ValArchmagi ^Dim
+OBJ:     OBJ_WEAPONS/WPN_SCIMITAR
+PLUS:    +10
+COLOUR:  LIGHTRED
+TILE:    urand_hana_scimitar
+TILE_EQ: HANA
+BRAND:   SPWPN_VALOUR
+MP:      +6
+DESCRIP: ValArchmagi: Enhances your magic if you have at least 80% of your
+ maximum magical power remaining (before spending MP to cast the spell).
++^Dim: Unequipping it temporarily diminishes your spells.
+
+ENUM:    ARCANE_SPLINT
+NAME:    arcane splint mail
+INSCRIP: Corona
+OBJ:     OBJ_ARMOUR/ARM_CHAIN_MAIL
+PLUS:    +8
+COLOUR:  ETC_IRON
+TILE:    urand_arcane_splint
+TILE_EQ: ARCANE_SPLINT
+BRAND:   SPARM_ARCHERY
+STR:     +2
+DEX:     +2
+BOOL:    elec
+DESCRIP: Corona: Enemies hit by the wearer's projectiles are outlined in light.
+
+# This is internally a pds so small/large species can acquire and use it
+ENUM:    BONE_DRAGON_ARMOUR
+NAME:    bone dragon armour
+OBJ:     OBJ_ARMOUR/ARM_PEARL_DRAGON_ARMOUR
+BASE_ENCUMBRANCE: +7
+PLUS:    +6
+COLOUR:  ETC_BONE
+TILE:    urand_bone_dragon_armour
+TILE_EQ: BONE_DRAGON_ARMOUR
+BRAND:   SPARM_DEATH
+SLAY:    +3
+SH:      +6
+BOOL:    poison, bane
+
+ENUM:    FORGEWARDEN
+NAME:    Forgewarden's cuirass
+INSCRIP: Apostate
+OBJ:     OBJ_ARMOUR/ARM_PLATE_ARMOUR
+PLUS:    +12
+COLOUR:  ETC_FIRE
+TILE:    urand_forgewarden
+TILE_EQ: FORGEWARDEN
+BRAND:   SPARM_RESONANCE
+FIRE:    2
+BOOL:    enh_forge, evil
+DESCRIP: Apostate: Equipping it will reduce your piety. While worn, you gain
+ piety at three quarters of the normal rate.
+
+ENUM:    CRAB_CLAWS
+NAME:    ghost crab claws
+INSCRIP: Mist
+OBJ:     OBJ_ARMOUR/ARM_GLOVES
+PLUS:    +2
+INT:     +2
+STR:     +4
+SLAY:    +4
+COLOUR:  ETC_MAGIC
+TILE:    urand_crab_claws
+TILE_EQ: GLOVE_CRAB_CLAWS
+BOOL:    evil, enh_necro, special
+DESCRIP: Mist:   It may create clouds of spectral mist when the wearer attacks
+ or casts spells, and grants immunity from such clouds. Necromancy spells have
+ a greater chance to produce spectral mist.
+MAX_LEVEL: 11
+
+NAME:    Boreal Bulwark
+OBJ:     OBJ_ARMOUR/ARM_TOWER_SHIELD
+INSCRIP: SecondWind
+COLOUR:  LIGHTBLUE
+TILE:    urand_boreal_bulwark
+TILE_EQ: BOREAL_BULWARK
+COLD:    1
+SLAY:    -4
+BOOL:    rampage
+DESCRIP: SecondWind: When you are badly injured, it rapidly regenerates a
+ percentage of your health.
 
 # This entry must always be last.
 ENUM:   DUMMY2

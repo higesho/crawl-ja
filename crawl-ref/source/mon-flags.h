@@ -120,8 +120,8 @@ enum monclass_flag_type : uint64_t
     /// An ancestor granted by Hepliaklqana
     M_ANCESTOR          = BIT(35),
 
-    // Was M_ALWAYS_NAMED and before that M_ALWAYS_CORPSE
-                       // BIT(36),
+    /// Has special ambush behaviour
+    M_LURKER            = BIT(36),
 
     /// prefer ranged attacks over melee
     M_PREFER_RANGED     = BIT(37),
@@ -210,7 +210,9 @@ enum monster_flag_type : uint64_t
     /// is following player through stairs
     MF_TAKING_STAIRS      = BIT(2),
 
-    //                      BIT(3),
+    /// Player has conclusively learned this monster's present location, despite
+    /// it being invisible to them.
+    MF_KNOWN_INVISIBLE    = BIT(3),
 
     /// Player has already seen monster
     MF_SEEN               = BIT(4),
@@ -278,8 +280,9 @@ enum monster_flag_type : uint64_t
     MF_NAME_DEFINITE      = BIT(28),
     /// living monster revived by a lost soul
     MF_SPECTRALISED       = BIT(29),
-    /// is a demonic_guardian
-    MF_DEMONIC_GUARDIAN   = BIT(30),
+    /// is a 'guardian' (from the demonspawn facet or Xom blessing)
+    /// and can be freely shot through by the player
+    MF_GUARDIAN           = BIT(30),
     /// mname should be used for corpses as well
     MF_NAME_SPECIES       = BIT(31),
     /// mname replaces "zombie" etc.; use only for already zombified monsters
@@ -320,6 +323,10 @@ enum monster_flag_type : uint64_t
 
     /// Was created by a Boundless Tesseract
     MF_TESSERACT_SPAWN    = BIT(45),
+
+    /// Dead/departed the level and cleaned up, but its slot has not been
+    /// reset yet.
+    MF_PENDING_RESET    = BIT(46),
 
 };
 DEF_BITFIELD(monster_flags_t, monster_flag_type);

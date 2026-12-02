@@ -58,9 +58,7 @@ spret cast_sphinx_sisters(const actor& caster, int pow, bool fail);
 spret cast_summon_dragon(actor *caster, int pow, bool fail = false);
 spret cast_summon_hydra(actor *caster, int pow, bool fail = false);
 spret cast_summon_mana_viper(int pow, bool fail);
-bool summon_berserker(int pow, actor *caster,
-                      monster_type override_mons = MONS_PROGRAM_BUG);
-spret cast_summon_berserker(int pow, bool fail);
+bool summon_berserker(actor *caster, monster_type type);
 bool summon_holy_warrior(int pow, bool punish);
 spret cast_summon_holy_warrior(int pow, bool fail);
 
@@ -76,13 +74,13 @@ spret cast_forge_lightning_spire(int pow, bool fail);
 spret cast_call_imp(int pow, bool fail);
 spret summon_shadow_creatures();
 spret cast_summon_horrible_things(int pow, bool fail);
-bool can_cast_malign_gateway();
-void create_malign_gateway(coord_def point, beh_type beh, string cause,
-                           int pow, bool is_player = false);
+bool can_cast_malign_gateway(const actor& caster);
+void create_malign_gateway(coord_def point, mid_t owner, beh_type beh,
+                           string cause, int pow);
 spret cast_malign_gateway(actor* caster, int pow, bool fail = false,
                           bool test = false);
 coord_def find_gateway_location(actor* caster);
-bool is_gateway_target(const actor& caster, coord_def location);
+bool is_gateway_target(const actor& caster, coord_def location, bool only_known = true);
 spret cast_summon_forest(actor* caster, int pow, bool fail, bool test=false);
 spret cast_forge_blazeheart_golem(int pow, bool fail);
 
@@ -111,6 +109,10 @@ bool trigger_battlesphere(actor* agent);
 dice_def battlesphere_damage_from_power(int pow);
 dice_def battlesphere_damage_from_hd(int hd);
 
+monster* find_chaos_battleshape();
+bool trigger_chaos_battleshape_melee();
+bool trigger_chaos_battleshape_spell(int spell_level);
+
 spret cast_fulminating_prism(actor* caster, int pow,
                                   const coord_def& where, bool fail,
                                   bool is_shadow = false);
@@ -124,11 +126,12 @@ monster* create_spectral_weapon(const actor &agent, coord_def pos,
 
 spret cast_infestation(int pow, bolt &beam, bool fail);
 
-void summoned_monster(const monster* mons, const actor* caster,
-                      spell_type spell);
+void expire_oldest_summon_if_capped(const monster* mons, const actor* caster,
+                                    spell_type spell);
 bool summons_are_capped(spell_type spell);
 int summons_limit(spell_type spell, bool player);
 int count_summons(const actor *summoner, spell_type spell);
+int clamp_to_unsummoned_limit(int desired, const actor *summoner, spell_type spell);
 
 vector<coord_def> find_briar_spaces(bool just_check = false);
 void fedhas_wall_of_briars();
@@ -147,6 +150,7 @@ spret summon_spiders(monster &agent, int pow);
 bool summon_swarm_clone(const monster& agent, coord_def target_pos);
 
 spret summon_butterflies();
+spret summon_frog();
 
 int barrelling_boulder_hp(int pow);
 spret cast_broms_barrelling_boulder(actor& agent, coord_def pos, int pow, bool fail);
@@ -158,6 +162,7 @@ dice_def hoarfrost_cannonade_damage(int pow, bool finale);
 spret cast_hoarfrost_cannonade(const actor& agent, int pow, bool fail);
 
 dice_def hellfire_mortar_damage(int pow);
+int hellfire_mortar_cooldown_length(int lava_length);
 spret cast_hellfire_mortar(const actor& agent, bolt& beam, int pow, bool fail);
 
 bool make_soul_wisp(const actor& agent, actor& victim);
@@ -205,6 +210,7 @@ bool splinterfrost_block_fragment(monster& block, const coord_def& aim);
 
 spret cast_summon_seismosaurus_egg(const actor& agent, int pow, bool fail);
 
+int phalanx_beetle_barrier_ac(int pow);
 spret cast_phalanx_beetle(const actor& agent, int pow, bool fail);
 
 dice_def rending_blade_damage(int power, bool include_mp);

@@ -24,6 +24,7 @@
 #include "output.h"
 #include "player.h"
 #include "prompt.h"
+#include "random.h"
 #include "religion.h"
 #include "spl-other.h"
 #include "spl-util.h"
@@ -56,6 +57,12 @@ void remove_ice_armour()
     mprf(MSGCH_DURATION, jtransc("Your icy armour melts away."));
     you.redraw_armour_class = true;
     you.duration[DUR_ICY_ARMOUR] = 0;
+}
+
+int ice_armour_ac(int pow)
+{
+    return max(0, 500 + pow * 8
+                      - you.unadjusted_body_armour_penalty() * 50);
 }
 
 spret ice_armour(int pow, bool fail)
@@ -91,13 +98,32 @@ void fiery_armour()
     you.redraw_armour_class = true;
 }
 
+static const int REVIV_BASE = 6;
+static const int REVIV_ROLLS = 9;
+static const int REVIV_CHANCE = 8;
+
+static int _revivification_loss(int pow)
+{
+    return (REVIV_BASE + binomial(REVIV_ROLLS, REVIV_CHANCE, pow)) * you.hp_max / 100;
+}
+
+string revivification_loss_description(int pow, bool terse)
+{
+    const int max_loss = REVIV_BASE + REVIV_ROLLS;
+    const int min_loss = pow <= REVIV_CHANCE ? max_loss : REVIV_BASE;
+    const double avg_loss = REVIV_BASE
+                            + binomial_mean(REVIV_ROLLS, REVIV_CHANCE, pow);
+    if (terse)
+        return make_stringf("~%.1f%%", avg_loss);
+    return make_stringf("%d-%d%%, avg ~%.1f%%", min_loss, max_loss, avg_loss);
+}
+
 spret cast_revivification(int pow, bool fail)
 {
     fail_check();
     mpr(jtrans("Your body is healed in an amazingly painful way."));
 
-    const int loss = 6 + binomial(9, 8, pow);
-    dec_max_hp(loss * you.hp_max / 100);
+    dec_max_hp(_revivification_loss(pow));
     set_hp(you.hp_max);
 
     if (you.duration[DUR_DEATHS_DOOR])
@@ -228,7 +254,7 @@ spret cast_silence(int pow, bool fail)
 
     you.increase_duration(DUR_SILENCE, 20 + div_rand_round(pow,5)
                             + random2avg(div_rand_round(pow,2), 2), 100);
-    invalidate_agrid(true);
+    invalidate_agrid();
 
     learned_something_new(HINT_YOU_SILENCE);
     return spret::success;
@@ -242,21 +268,40 @@ int liquefaction_max_range(int pow)
 spret cast_liquefaction(int pow, bool fail)
 {
     fail_check();
-    flash_view_delay(UA_PLAYER, BROWN, 80);
-    flash_view_delay(UA_PLAYER, YELLOW, 80);
-    flash_view_delay(UA_PLAYER, BROWN, 140);
+    int power = 15 + random2avg(pow, 2);
+    int l_radius = isqrt(max(0, min(3 * (power - 5) / 4, 25)));
+
+    // Collect appearance spaces, then flash multiple colours over them.
+    vector<coord_def> flash;
+    for (radius_iterator ri(you.pos(), l_radius, C_SQUARE, LOS_NO_TRANS, true); ri; ++ri)
+    {
+        if (*ri == you.pos() || feat_has_solid_floor(env.grid(*ri)) &&
+                                !feat_is_shallow_water((env.grid(*ri))))
+        {
+            flash.push_back(*ri);
+        }
+    }
+
+    for (int i = 0; i < 3; i++)
+    {
+        tileidx_t tile = i == 1 ? TILE_BOLT_LIQUEFY_GREEN : TILE_BOLT_LIQUEFY_BROWN;
+        colour_t col = i == 1 ? YELLOW : BROWN;
+        for (coord_def animate : flash)
+            flash_tile(animate, col, 0, tile);
+        animation_delay(i < 2 ? 75 : 140, true);
+    }
 
     mpr(jtrans("The ground around you becomes liquefied!"));
 
-    you.increase_duration(DUR_LIQUEFYING, 15 + random2avg(pow, 2), 100);
-    invalidate_agrid(true);
+    you.increase_duration(DUR_LIQUEFYING, power, 100);
+    invalidate_agrid();
     return spret::success;
 }
 
 // Is there at least one valid hostile thing in sight?
 bool jinxbite_targets_available()
 {
-    for (monster_near_iterator mi(&you, LOS_NO_TRANS); mi; ++mi)
+    for (monster_near_iterator mi(&you, LOS_NO_TRANS, true); mi; ++mi)
     {
         if (mons_is_threatening(**mi) && !mi->wont_attack()
             && mi->willpower() != WILL_INVULN)

@@ -30,11 +30,13 @@
 #include "directn.h"
 #include "english.h"
 #include "env.h"
+#include "equipment-slot.h"
 #include "fight.h"
 #include "fineff.h"
 #include "fprop.h"
 #include "ghost.h"
 #include "god-abil.h"
+#include "god-companions.h"
 #include "god-conduct.h"
 #include "god-item.h"
 #include "god-passive.h"
@@ -45,6 +47,7 @@
 #include "japanese.h"
 #include "libutil.h"
 #include "makeitem.h"
+#include "map-knowledge.h"
 #include "message.h"
 #include "misc.h"
 #include "mon-abil.h"
@@ -58,6 +61,7 @@
 #include "mon-poly.h"
 #include "mon-tentacle.h"
 #include "mon-transit.h"
+#include "movement.h"
 #include "notes.h"
 #include "ouch.h"
 #include "player-notices.h"
@@ -85,7 +89,7 @@ monster::monster()
     : hit_points(0), max_hit_points(0), exp(0),
       speed(0), speed_increment(0), target(), firing_pos(),
       patrol_point(), travel_target(MTRAV_NONE), inv(NON_ITEM), spells(),
-      attitude(ATT_HOSTILE), behaviour(BEH_WANDER), foe(MHITYOU),
+      base_attitude(ATT_HOSTILE), behaviour(BEH_WANDER), foe(MHITYOU),
       enchantments(), flags(), xp_tracking(XP_NON_VAULT),
       base_monster(MONS_NO_MONSTER), number(0), colour(COLOUR_INHERIT),
       foe_memory(0), god(GOD_NO_GOD), ghost(),
@@ -104,6 +108,7 @@ monster::monster()
     clear_constricted();
     revealed_this_turn = false;
     revealed_at_pos = coord_def(0, 0);
+    remembered_pos = coord_def(0, 0);
     origin_level = level_id();
 
     clear_deferred_move();
@@ -127,7 +132,23 @@ monster &monster::operator = (const monster& mon)
     return *this;
 }
 
+// Reset the monster to a blank slate, and free up its MID slot.
 void monster::reset()
+{
+    // Drop the mid_cache entry, but only if it still points at this monster.
+    // This is not necessarily true, because a transiting copy may take the
+    // spot in the cache.
+    if (mid)
+    {
+        auto it = env.mid_cache.find(mid);
+        if (it != env.mid_cache.end() && it->second == mindex())
+            env.mid_cache.erase(it);
+    }
+
+    clear();
+}
+
+void monster::clear()
 {
     mname.clear();
     enchantments.clear();
@@ -145,7 +166,7 @@ void monster::reset()
     exp             = 0;
     hit_dice        = 0;
     speed_increment = 0;
-    attitude        = ATT_HOSTILE;
+    base_attitude   = ATT_HOSTILE;
     behaviour       = BEH_SLEEP;
     foe             = MHITNOT;
     summoner        = 0;
@@ -157,6 +178,7 @@ void monster::reset()
     god             = GOD_NO_GOD;
     revealed_this_turn = false;
     revealed_at_pos = coord_def(0, 0);
+    remembered_pos  = coord_def(0, 0);
     origin_level    = level_id();
 
     mons_remove_from_grid(*this);
@@ -183,7 +205,7 @@ void monster::reset()
 
 void monster::init_with(const monster& mon)
 {
-    reset();
+    clear();
 
     mid               = mon.mid;
     mname             = mon.mname;
@@ -202,7 +224,7 @@ void monster::init_with(const monster& mon)
     travel_path       = mon.travel_path;
     inv               = mon.inv;
     spells            = mon.spells;
-    attitude          = mon.attitude;
+    base_attitude     = mon.base_attitude;
     behaviour         = mon.behaviour;
     foe               = mon.foe;
     enchantments      = mon.enchantments;
@@ -243,31 +265,23 @@ void monster::ensure_has_client_id()
         client_id = ++last_client_id;
 }
 
-mon_attitude_type monster::temp_attitude() const
+mon_attitude_type monster::attitude() const
 {
     // This takes priority over everything.
-    if (attitude == ATT_MARIONETTE)
+    if (base_attitude == ATT_MARIONETTE)
         return ATT_MARIONETTE;
 
     if (has_ench(ENCH_FRENZIED))
         return ATT_NEUTRAL;
 
     if (has_ench(ENCH_HEXED))
-    {
-        actor *agent = monster_by_mid(get_ench(ENCH_HEXED).source);
-        if (agent)
-        {
-            ASSERT(agent->is_monster());
-            return agent->as_monster()->attitude;
-        }
-        return ATT_HOSTILE; // ???
-    }
+        return ATT_HOSTILE;
     if (has_ench(ENCH_CHARM) || has_ench(ENCH_FRIENDLY_BRIBED))
         return ATT_FRIENDLY;
     else if (has_ench(ENCH_NEUTRAL_BRIBED))
         return ATT_GOOD_NEUTRAL; // ???
     else
-        return attitude;
+        return base_attitude;
 }
 
 bool monster::swimming() const
@@ -362,10 +376,11 @@ bool monster::can_drown() const
     return !is_unbreathing();
 }
 
-size_type monster::body_size(size_part_type /* psize */, bool /* base */) const
+size_type monster::body_size(size_part_type psize, bool /* base */) const
 {
-    monster_info mi(this, MILEV_NAME);
-    return mi.body_size();
+    const monster_type base_type = is_derived() ? base_monster
+                                                : type;
+    return mons_class_body_size(base_type, psize, blob_size);
 }
 
 /**
@@ -437,7 +452,8 @@ vorpal_damage_type monster::damage_type(int which_attack) const
  * @return            The time taken by an attack with the monster's weapon
  *                    and the given projectile, in aut.
  */
-random_var monster::attack_delay(const item_def *projectile) const
+random_var monster::attack_delay(const item_def *projectile,
+                                 bool /*include_temp*/) const
 {
     const item_def* weap = weapon();
     if (!weap || (projectile && is_throwable(this, *projectile)))
@@ -500,7 +516,7 @@ item_def *monster::weapon(int which_attack) const
 
     // Draugr can only use their weapon for their doom attack and not any other
     // hit attack the monster they're derived from may have.
-    if (type == MONS_DRAUGR && which_attack != 0)
+    if (type == MONS_DRAUGR && which_attack > 0)
         return nullptr;
 
     // Even/odd attacks use main/offhand weapon.
@@ -598,7 +614,8 @@ bool monster::could_wield(const item_def &item) const
         return false;
 
     // Wimpy monsters (e.g. kobolds, goblins) can't use halberds, etc.
-    if (is_weapon(item) && is_weapon_too_large(item, body_size()))
+    // And while riders may be large overall, the thing holding the weapon is not.
+    if (is_weapon(item) && is_weapon_too_large(item, body_size(PSIZE_TORSO)))
         return false;
 
     return true;
@@ -717,7 +734,7 @@ bool monster::likes_wand(const item_def &item) const
     return wand_charge_value(item.sub_type) + get_hit_dice() * 6 <= 72;
 }
 
-void monster::equip_weapon_message(item_def &item)
+void monster::equip_weapon_message(item_def &item) const
 {
     const string str = make_stringf(jtransc(" wields %s."),
                        item.name(DESC_A, false, false, true, false).c_str());
@@ -797,14 +814,14 @@ int monster::armour_bonus(const item_def &item) const
     return armour_ac + armour_plus;
 }
 
-void monster::equip_armour_message(item_def &item)
+void monster::equip_armour_message(item_def &item) const
 {
     const string str = make_stringf(jtransc(" wears %s."),
                                     item.name(DESC_A).c_str());
     simple_monster_message(*this, str.c_str());
 }
 
-void monster::equip_jewellery_message(item_def &item)
+void monster::equip_jewellery_message(item_def &item) const
 {
     ASSERT(item.base_type == OBJ_JEWELLERY);
 
@@ -813,7 +830,7 @@ void monster::equip_jewellery_message(item_def &item)
     simple_monster_message(*this, str.c_str());
 }
 
-void monster::equip_message(item_def &item)
+void monster::equip_message(item_def &item) const
 {
     switch (item.base_type)
     {
@@ -835,17 +852,14 @@ void monster::equip_message(item_def &item)
     }
 }
 
-void monster::unequip_weapon(item_def &item, bool msg)
+void monster::unequip_weapon_message(item_def &item) const
 {
-    if (msg)
-    {
-        const string str = make_stringf(jtransc(" unwields %s."),
-                           item.name(DESC_A, false, false, true, false).c_str());
-        msg = simple_monster_message(*this, str.c_str());
-    }
+    const string str = " unwields " +
+                        item.name(DESC_A, false, false, true, false) + ".";
+    const bool need_msg = simple_monster_message(*this, str.c_str());
 
     const int brand = get_weapon_brand(item);
-    if (msg && brand != SPWPN_NORMAL)
+    if (need_msg && brand != SPWPN_NORMAL)
     {
         switch (brand)
         {
@@ -874,106 +888,65 @@ void monster::unequip_weapon(item_def &item, bool msg)
             break;
         }
     }
-
-    monster *spectral_weapon = find_spectral_weapon(item);
-    if (spectral_weapon)
-        end_spectral_weapon(spectral_weapon, false);
 }
 
-void monster::unequip_armour(item_def &item, bool msg)
+void monster::unequip_armour_message(item_def &item) const
 {
-    if (msg)
-    {
-        const string str = make_stringf(jtransc(" takes off %s."),
-                                        item.name(DESC_A).c_str());
-        simple_monster_message(*this, str.c_str());
-    }
+    const string str = " takes off " +
+                        item.name(DESC_A) + ".";
+    simple_monster_message(*this, str.c_str());
 }
 
-void monster::unequip_jewellery(item_def &item, bool msg)
+void monster::unequip_message(item_def& item) const
 {
-    ASSERT(item.base_type == OBJ_JEWELLERY);
-
-    if (msg)
+    switch (item.base_type)
     {
-        const string str = make_stringf(jtransc(" takes off %s."),
-                                        item.name(DESC_A).c_str());
-        simple_monster_message(*this, str.c_str());
+    case OBJ_WEAPONS:
+        unequip_weapon_message(item);
+        break;
+
+    case OBJ_ARMOUR:
+    case OBJ_JEWELLERY:
+        unequip_armour_message(item);
+        break;
+
+    default:
+        break;
     }
 }
 
 /**
  * Applies appropriate effects when unequipping an item.
  *
- * Note: this method does NOT modify this->inv to point to NON_ITEM!
- * This also means that it doesn't update the area grids either as this must
- * be done after removing the item from the monsters inventory.
+ * Note: It is assumed that this->inv has already been set to NON_ITEM before
+ *       this method is called.
  *
  * @param item  the item to be removed.
  * @param msg   whether to give a message
- * @param force whether to remove the item even if cursed.
- * @return whether the item was unequipped successfully.
  */
-bool monster::do_unequip_effects(item_def &item, bool msg, bool force)
+void monster::do_unequip_effects(item_def &item)
 {
-    if (!force && item.cursed())
-        return false;
+    monster *spectral_weapon = find_spectral_weapon(item);
+    if (spectral_weapon)
+        end_spectral_weapon(spectral_weapon, false);
 
-    switch (item.base_type)
-    {
-    case OBJ_WEAPONS:
-        // In specific circumstances, it is possible for a launcher-wielding
-        // paragon to put their launcher away to punch something instead (which
-        // causes problems with its abilities). So try to prevent them from
-        // doing this.
-        if (!force && mons_class_is_animated_object(type)
-            && type != MONS_PLATINUM_PARAGON)
-        {
-            return false;
-        }
-        unequip_weapon(item, msg);
-        break;
-
-    case OBJ_ARMOUR:
-        if (!force && mons_class_is_animated_object(type))
-            return false;
-        unequip_armour(item, msg);
-        break;
-
-    case OBJ_JEWELLERY:
-        unequip_jewellery(item, msg);
-        break;
-
-    default:
-        break;
-    }
-
-    return true;
+    if (item_affects_agrid(item))
+        invalidate_agrid();
 }
 
-bool monster::unequip(mon_inv_type slot, bool msg, bool force)
+// Note: This unlinks the monster's item, so something must be done with it
+//       after this (whether that's destroying the item or moving it to the floor).
+bool monster::unequip(mon_inv_type slot, bool msg)
 {
     item_def* item = mslot_item(slot);
     if (!item)
         return false;
-    bool unequipped = do_unequip_effects(*item, msg, force);
-    if (!unequipped)
-        return false;
 
-    // Get monster halo/umbra before we unequip this item.
-    int old_halo = halo_radius();
-    int old_umbra = umbra_radius();
+    if (msg)
+        unequip_message(*item);
 
-    inv[slot] = NON_ITEM;
-
-    // Get monster halo/umbra after we unequip this item.
-    int new_halo = halo_radius();
-    int new_umbra = umbra_radius();
-
-    // If monster halo/umbra has changed after unequipping this item, update
-    // the halo/umbra.
-    if (old_halo != new_halo || old_umbra != new_umbra)
-        invalidate_agrid(true);
+    unlink_item(inv[slot]);
+    do_unequip_effects(*item);
 
     return true;
 }
@@ -1036,7 +1009,6 @@ bool monster::pickup(item_def &item, mon_inv_type slot, bool msg)
 
     // If a monster chooses a two-handed weapon as main weapon, it will
     // first have to drop any shield it might wear.
-    // (Monsters will always favour damage over protection.)
     if ((slot == MSLOT_WEAPON || slot == MSLOT_ALT_WEAPON)
         && inv[MSLOT_SHIELD] != NON_ITEM
         && hands_reqd(item) == HANDS_TWO)
@@ -1086,10 +1058,6 @@ bool monster::pickup(item_def &item, mon_inv_type slot, bool msg)
     if (item.flags & ISFLAG_MIMIC)
         return false;
 
-    // Get monster halo/umbra before we equip this item.
-    int old_halo = halo_radius();
-    int old_umbra = umbra_radius();
-
     dungeon_events.fire_position_event(
         dgn_event(DET_ITEM_PICKUP, pos(), 0, item.index(),
                   mindex()),
@@ -1105,18 +1073,16 @@ bool monster::pickup(item_def &item, mon_inv_type slot, bool msg)
     if (msg)
     {
         pickup_message(item);
-        equip_message(item);
+
+        // The monster may not wield this immediately if it's going into their
+        // alt slot, so don't print a message claiming they have.
+        if (!(slot == MSLOT_ALT_WEAPON && !mons_wields_two_weapons(*this)))
+            equip_message(item);
     }
     lose_pickup_energy();
 
-    // Get monster halo/umbra after we equip this item.
-    int new_halo = halo_radius();
-    int new_umbra = umbra_radius();
-
-    // If monster halo/umbra has changed after equipping this item, update the
-    // halo/umbra.
-    if (old_halo != new_halo || old_umbra != new_umbra)
-        invalidate_agrid(true);
+    if (item_affects_agrid(item))
+        invalidate_agrid();
 
     return true;
 }
@@ -1129,23 +1095,15 @@ bool monster::drop_item(mon_inv_type eslot, bool msg)
 
     item_def& pitem = env.item[item_index];
 
-    // Unequip equipped items before dropping them; unequip() prevents
-    // cursed items from being removed.
-    bool was_unequipped = false;
-    if (eslot == MSLOT_WEAPON
-        || eslot == MSLOT_ARMOUR
-        || eslot == MSLOT_JEWELLERY
-        || eslot == MSLOT_ALT_WEAPON && mons_wields_two_weapons(*this))
-    {
-        if (!do_unequip_effects(pitem, msg))
-            return false;
-        was_unequipped = true;
-    }
+    // Unequip equipped items before dropping them.
+    const bool was_equipped = eslot == MSLOT_WEAPON
+                                || eslot == MSLOT_ARMOUR
+                                || eslot == MSLOT_AUX_ARMOUR
+                                || eslot == MSLOT_JEWELLERY
+                                || eslot == MSLOT_ALT_WEAPON
+                                   && mons_wields_two_weapons(*this);
 
-    int old_halo = halo_radius();
-    int old_umbra = umbra_radius();
-
-    if (pitem.flags & ISFLAG_SUMMONED)
+    if (pitem.summoned())
     {
         // Monsters sometimes drop summoned items in the process of being
         // initialized and given equipment, but they should never try to do
@@ -1163,22 +1121,10 @@ bool monster::drop_item(mon_inv_type eslot, bool msg)
                 pitem.name(DESC_A).c_str());
         }
 
-        if (!move_item_to_grid(&item_index, pos(), swimming()))
-        {
-            // Re-equip item if we somehow failed to drop it.
-            if (was_unequipped && msg)
-                equip_message(pitem);
+        unequip(eslot, msg && was_equipped);
 
-            return false;
-        }
-
-        inv[eslot] = NON_ITEM;
+        move_item_to_grid(&item_index, pos(), swimming());
     }
-
-    int new_halo = halo_radius();
-    int new_umbra = umbra_radius();
-    if (old_halo != new_halo || old_umbra != new_umbra)
-        invalidate_agrid(true);
 
     return true;
 }
@@ -1188,6 +1134,17 @@ bool monster::pickup_launcher(item_def &launch, bool msg, bool force)
     if (!force && !_needs_ranged_attack(this))
         return false;
 
+    const bool dual_wielding = mons_wields_two_weapons(*this);
+    if (dual_wielding)
+    {
+        // If we have either weapon slot free, pick up the weapon.
+        if (inv[MSLOT_WEAPON] == NON_ITEM)
+            return pickup(launch, MSLOT_WEAPON, msg);
+
+        if (inv[MSLOT_ALT_WEAPON] == NON_ITEM)
+            return pickup(launch, MSLOT_ALT_WEAPON, msg);
+    }
+
     const int mdam_rating = mons_weapon_damage_rating(launch);
     for (int i = MSLOT_WEAPON; i <= MSLOT_ALT_WEAPON; ++i)
     {
@@ -1195,6 +1152,11 @@ bool monster::pickup_launcher(item_def &launch, bool msg, bool force)
         const item_def *old_weapon = mslot_item(slot);
         if (!old_weapon)
             return pickup(launch, slot, msg);
+
+        // If dual-wielding, don't mix types. If not, don't pick up two ranged
+        // weapons.
+        if (!is_range_weapon(*old_weapon))
+            continue;
 
         // If the old weapon is better than the new one, or just as
         // good and with as good a brand, don't bother swapping.
@@ -1216,9 +1178,15 @@ bool monster::pickup_launcher(item_def &launch, bool msg, bool force)
 
 static bool _is_signature_weapon(const monster* mons, const item_def &weapon)
 {
-    // Don't pick up items that would interfere with our special ability
-    if (mons->type == MONS_RED_DEVIL)
+    // Riders only have tiles for wielding spears, so prefer not to pick up other weapons.
+    if (mons->type == MONS_RED_DEVIL
+        || mons->type == MONS_GOBLIN_RIDER
+        || mons->type == MONS_SPRIGGAN_RIDER
+        || mons->type == MONS_GOJI
+        || mons->type == MONS_FRAVASHI)
+    {
         return item_attack_skill(weapon) == SK_POLEARMS;
+    }
 
     // Some other uniques have a signature weapon, usually because they
     // always spawn with it, or because it is referenced in their speech
@@ -1302,9 +1270,6 @@ static bool _is_signature_weapon(const monster* mons, const item_def &weapon)
         // What kind of assassin would forget her dagger somewhere else?
         if (mons->type == MONS_SONJA)
             return item_attack_skill(weapon) == SK_SHORT_BLADES;
-
-        if (mons->type == MONS_IMPERIAL_MYRMIDON)
-            return item_attack_skill(weapon) == SK_LONG_BLADES;
     }
 
     if (mons->is_holy())
@@ -1325,23 +1290,96 @@ static bool _is_signature_weapon(const monster* mons, const item_def &weapon)
     return false;
 }
 
-static int _ego_damage_bonus(item_def &item)
+int monster::weapon_score(const item_def& item) const
 {
+    const int dmg = mons_weapon_damage_rating(item);
+    const int base_dmg = mons_attack_spec(*this, 0).damage;
+
+    int val = dmg;
+
+    // Very approximately increase value by the brand
     switch (get_weapon_brand(item))
     {
-    case SPWPN_NORMAL:      return 0;
-    case SPWPN_PROTECTION:  return 1;
-    default:                return 2;
+        case SPWPN_FLAMING:
+        case SPWPN_FREEZING:
+        case SPWPN_CONCUSSION:
+        // Much stronger than this against undead, but the player is usually not undead.
+        case SPWPN_HOLY_WRATH:
+        case SPWPN_DRAINING:
+            val += (dmg + base_dmg) / 5;
+            break;
+
+        case SPWPN_SPECTRAL:
+        case SPWPN_SUNDERING:
+            val += (dmg + base_dmg) * 7 / 10;
+            break;
+
+        // Heavy is actually worse than unbranded weapons in the hands of
+        // enemies with high base damage.
+        case SPWPN_HEAVY:
+            val += (((dmg * 18 / 10) + base_dmg) * 2 / 3) - base_dmg - dmg;
+        break;
+
+        case SPWPN_SPEED:
+            val += ((dmg + base_dmg) / 2);
+            break;
+
+        case SPWPN_PROTECTION:
+            val += 5;
+            break;
+
+        case SPWPN_VENOM:
+        case SPWPN_REBUKE:
+        case SPWPN_VALOUR:
+        case SPWPN_ENTANGLING:
+        case SPWPN_VAMPIRISM:
+        case SPWPN_PAIN:
+            val += 8;
+            break;
+
+        case SPWPN_ELECTROCUTION:
+        case SPWPN_CHAOS:
+        case SPWPN_DEVIOUS:
+            val += 12;
+            break;
+
+        case SPWPN_DISTORTION:
+            val += 20;
+            break;
+
+        default:
+            break;
     }
+
+    // Cleaving and reaching weapons are worth a little more
+    if (weapon_cleaves(item))
+        val += 3;
+    if (weapon_reach(item) > 1)
+        val += 3;
+    if (weapon_multihits(&item))
+        val = val * 2 + base_dmg;
+
+    // Unrands often have something about them that makes them especially good.
+    // And even if they don't, they're *noteworthy* to players and worth
+    // monsters preferring over other options.
+    if (is_unrandom_artefact(item))
+        val *= 2;
+    // Randarts usually have something that makes them better than a plain
+    // weapon, and even in cases where they don't, may be more interesting.
+    // (It's probably not worth the effort to do a fine-grained analysis.)
+    else if (is_random_artefact(item))
+        val = val * 4 / 3;
+
+    // Monsters prefer to hold onto an existing shield unless the weapon is
+    // much better than their current one.
+    if (inv[MSLOT_SHIELD] != NON_ITEM && hands_reqd(item) == HANDS_TWO)
+        val = val * 2 / 3;
+
+    return val;
 }
 
 bool monster::pickup_melee_weapon(item_def &item, bool msg)
 {
-    // Draconian monks are masters of unarmed combat.
-    // Dispater only wants his orb.
-    if (type == MONS_DRACONIAN_MONK || type == MONS_DISPATER)
-        return false;
-
     const bool dual_wielding = mons_wields_two_weapons(*this);
     if (dual_wielding)
     {
@@ -1353,8 +1391,7 @@ bool monster::pickup_melee_weapon(item_def &item, bool msg)
             return pickup(item, MSLOT_ALT_WEAPON, msg);
     }
 
-    const int new_wpn_dam = mons_weapon_damage_rating(item)
-                            + _ego_damage_bonus(item);
+    const int new_wpn_val = weapon_score(item);
     mon_inv_type eslot = NUM_MONSTER_SLOTS;
     item_def *weap;
 
@@ -1393,33 +1430,16 @@ bool monster::pickup_melee_weapon(item_def &item, bool msg)
             }
 
             // If we get here, the weapon is a melee weapon.
-            // If the new weapon is better than the current one and not cursed,
-            // replace it. Otherwise, give up.
-            const int old_wpn_dam = mons_weapon_damage_rating(*weap)
-                                    + _ego_damage_bonus(*weap);
+            // If the new weapon is better than the current one, replace it.
+            // Otherwise, give up.
+            const int old_wpn_val = weapon_score(*weap);
 
-            bool new_wpn_better = new_wpn_dam > old_wpn_dam;
-            if (new_wpn_dam == old_wpn_dam)
-            {
-                // Use shopping value as a crude estimate of resistances etc.
-                // XXX: This is not really logical as many properties don't
-                //      apply to monsters (e.g. flight, blink, berserk).
-                // For simplicity, don't apply this check to secondary weapons
-                // for dual wielding monsters.
-                int oldval = item_value(*weap, true);
-                int newval = item_value(item, true);
-
-                if (newval > oldval)
-                    new_wpn_better = true;
-            }
-
-            if (new_wpn_better && !weap->cursed())
+            if (old_wpn_val < new_wpn_val)
             {
                 if (!dual_wielding
                     || slot == MSLOT_WEAPON
-                    || old_wpn_dam
-                       < mons_weapon_damage_rating(*mslot_item(MSLOT_WEAPON))
-                         + _ego_damage_bonus(*mslot_item(MSLOT_WEAPON)))
+                    || old_wpn_val
+                       < weapon_score(*mslot_item(MSLOT_WEAPON)))
                 {
                     eslot = slot;
                     if (!dual_wielding)
@@ -1451,16 +1471,20 @@ bool monster::wants_weapon(const item_def &weap) const
     if (has_ench(ENCH_ARMED))
         return false;
 
-    if (!could_wield(weap))
-        return false;
-
     // Blademasters and master archers like their starting weapon and
     // don't want another, thank you.
+    // Draconian monks are masters of unarmed combat.
+    // Dispater only wants his orb.
     if (type == MONS_DEEP_ELF_BLADEMASTER
-        || type == MONS_DEEP_ELF_MASTER_ARCHER)
+        || type == MONS_DEEP_ELF_MASTER_ARCHER
+        || type == MONS_DRACONIAN_MONK
+        || type == MONS_DISPATER)
     {
         return false;
     }
+
+    if (!could_wield(weap))
+        return false;
 
     // Monsters capable of dual-wielding will always prefer two weapons
     // to a single two-handed one, however strong.
@@ -1491,24 +1515,9 @@ bool monster::wants_weapon(const item_def &weap) const
         return false;
     }
 
-    // Holy monsters that aren't gifts/worshippers of chaotic gods
-    // and monsters that are gifts/worshippers of good gods won't
-    // use potentially evil weapons.
-    if (((is_holy() && !is_chaotic_god(god))
-            || is_good_god(god))
-        && is_potentially_evil_item(weap))
-    {
-        return false;
-    }
-
     // Holy monsters and monsters that are gifts/worshippers of good
     // gods won't use evil weapons.
     if ((is_holy() || is_good_god(god)) && is_evil_item(weap))
-        return false;
-
-    // Monsters that are gifts/worshippers of Zin won't use unclean
-    // weapons.
-    if (god == GOD_ZIN && is_unclean_item(weap))
         return false;
 
     // Holy monsters that aren't gifts/worshippers of chaotic gods
@@ -1536,22 +1545,45 @@ bool monster::wants_armour(const item_def &item) const
         return false;
     }
 
-    // Spellcasters won't pick up restricting armour, although they can
-    // start with one. Applies to arcane spells only, of course.
-    if (!pos().origin() && is_actual_spellcaster()
-        && (property(item, PARM_EVASION) / 10 < -5
-            || is_artefact(item)
-               && artefact_property(item, ARTP_PREVENT_SPELLCASTING)))
+    // Mage types won't pick up heavy armour unless they're already wearing
+    // similarly heavy armour or are being given starting gear.
+    // (Obviously monsters don't actually get penalties for wearing it; this is
+    // primarily a flavour thing.)
+    if (!pos().origin() && is_actual_spellcaster())
     {
-        return false;
+        if (get_armour_slot(item) == SLOT_BODY_ARMOUR && !(flags & MF_FIGHTER))
+        {
+            const item_def* body_armour = mslot_item(MSLOT_ARMOUR);
+            const int max_penalty = min(body_armour ? property(*body_armour, PARM_EVASION) : 0, -50);
+            if (property(item, PARM_EVASION) < max_penalty)
+                return false;
+        }
+
+        if (is_artefact(item) && artefact_property(item, ARTP_PREVENT_SPELLCASTING))
+            return false;
     }
 
     // Dispater only wants his orb.
     if (type == MONS_DISPATER && !is_unrandom_artefact(item, UNRAND_DISPATER))
         return false;
 
+    // Maggie's dragon scales are equivalent to a 'signature weapon'.
+    if ((type == MONS_MAGGIE || type == MONS_MARGERY)
+        && item.sub_type != ARM_ACID_DRAGON_ARMOUR
+        && item.sub_type != ARM_STEAM_DRAGON_ARMOUR
+        && item.sub_type != ARM_SWAMP_DRAGON_ARMOUR
+        && item.sub_type != ARM_FIRE_DRAGON_ARMOUR
+        && item.sub_type != ARM_ICE_DRAGON_ARMOUR
+        && item.sub_type != ARM_STORM_DRAGON_ARMOUR
+        && item.sub_type != ARM_SHADOW_DRAGON_ARMOUR
+        && item.sub_type != ARM_GOLDEN_DRAGON_ARMOUR
+        && item.sub_type != ARM_PEARL_DRAGON_ARMOUR)
+    {
+        return false;
+    }
+
     // Returns whether this armour is the monster's size.
-    return check_armour_size(item, body_size());
+    return check_armour_size(item, body_size(PSIZE_TORSO));
 }
 
 bool monster::wants_jewellery(const item_def &item) const
@@ -1568,11 +1600,6 @@ bool monster::wants_jewellery(const item_def &item) const
         return false;
     }
 
-    // XXX: Because Wiglaf's hat is stored in the jewelry slot (there wasn't
-    //      room elsewhere!), don't pick up anything that would push it out.
-    if (type == MONS_WIGLAF)
-        return false;
-
     // TODO: figure out what monsters actually want rings or amulets
     return true;
 }
@@ -1581,26 +1608,21 @@ bool monster::wants_jewellery(const item_def &item) const
 static int _get_monster_armour_value(const monster *mon,
                                      const item_def &item)
 {
-    // Each resistance/property counts as much as 1 point of AC.
-    // Steam has been excluded because of its general uselessness.
-    int value = item.armour_rating()
-              + get_armour_res_fire(item, true)
-              + get_armour_res_cold(item, true)
-              + get_armour_res_elec(item, true)
-              + get_armour_res_corr(item);
+    int value = item.armour_rating();
+
+    // Each resistance counts as worth multiple points of AC (up to a limit of
+    // how much a monster could benefit from it, so that an rF+ robe isn't
+    // worth extra to an efreet).
+    value += min(3 - get_mons_resist(*mon, MR_RES_FIRE), get_armour_res_fire(item, true)) * 4;
+    value += min(3 - get_mons_resist(*mon, MR_RES_COLD), get_armour_res_cold(item, true)) * 4;
+    value += min(3 - get_mons_resist(*mon, MR_RES_ELEC), get_armour_res_elec(item, true)) * 3;
+    value += min(3 - get_mons_resist(*mon, MR_RES_POISON), get_armour_res_poison(item, true)) * 3;
+    value += min(3 - get_mons_resist(*mon, MR_RES_CORR), get_armour_res_corr(item, true)) * 2;
+    value += min(3 - get_mons_resist(*mon, MR_RES_NEG), get_armour_life_protection(item, true));
 
     // Give a simple bonus, no matter the size of the WL bonus.
     if (get_armour_willpower(item, true) > 0)
-        value++;
-
-    // Poison becomes much less valuable if the monster is
-    // intrinsically resistant.
-    if (get_mons_resist(*mon, MR_RES_POISON) <= 0)
-        value += get_armour_res_poison(item, true);
-
-    // Same for life protection.
-    if (mon->holiness() & MH_NATURAL)
-        value += get_armour_life_protection(item, true);
+        value += 4;
 
     // See invisible also is only useful if not already intrinsic.
     if (!mons_class_flag(mon->type, M_SEE_INVIS))
@@ -1608,13 +1630,71 @@ static int _get_monster_armour_value(const monster *mon,
 
     // Give a sizable bonus for shields of reflection.
     if (get_armour_ego_type(item) == SPARM_REFLECTION)
-        value += 3;
-
-    // Another sizable bonus for rampaging.
-    if (get_armour_rampaging(item, true))
-        value += 5;
+        value += 4;
 
     return value;
+}
+
+/**
+ * Is this monster unable to equip armour into a given type of slot?
+ *
+ * This is not completely exhaustive for all monsters, and generally limits
+ * itself to those types of monsters that can actually pick up gear.
+ */
+static bool _armour_slot_is_restricted(monster_type genus, equipment_slot slot)
+{
+    // Bardings are easier to do by exclusion.
+    if (slot == SLOT_BARDING)
+    {
+        switch (genus)
+        {
+            case MONS_NAGA:
+            case MONS_SALAMANDER:
+            case MONS_CENTAUR:
+            case MONS_YAKTAUR:
+                return false;
+
+            default:
+                return true;
+        }
+    }
+
+    // In general, this bans all headgear for monsters that can't wear hard
+    // helmets, since trying to be more specific than this generally isn't
+    // worth the trouble.
+    switch (genus)
+    {
+        case MONS_DRACONIAN:
+            return slot == SLOT_BODY_ARMOUR || slot == SLOT_HELMET;
+
+        case MONS_MINOTAUR:
+            return slot == SLOT_HELMET;
+
+        case MONS_NAGA:
+        case MONS_SALAMANDER:
+        case MONS_CENTAUR:
+        case MONS_YAKTAUR:
+        case MONS_FENSTRIDER_WITCH:
+        case MONS_MERFOLK:  // Please don't try to implement boot melding for monsters....
+        case MONS_SPIDER:   // Arachne and Jorougumo
+        case MONS_MELIAI:
+        case MONS_EFREET:
+        case MONS_FRAVASHI:
+            return slot == SLOT_BOOTS;
+
+        case MONS_TENGU:
+        case MONS_RED_DEVIL:
+        case MONS_BALRUG:
+            return slot == SLOT_BOOTS || slot == SLOT_HELMET;
+
+        case MONS_OCTOPODE:
+            return slot != SLOT_HELMET;
+
+        default:
+            break;
+    }
+
+    return false;
 }
 
 /**
@@ -1632,73 +1712,23 @@ bool monster::pickup_armour(item_def &item, bool msg, bool force)
         return false;
 
     const monster_type genus = mons_genus(mons_species(true));
-    const monster_type base_type = mons_is_zombified(*this) ? base_monster
-                                                            : type;
-    equipment_slot slot = SLOT_UNUSED;
+    const monster_type base_type = is_derived() ? base_monster
+                                                : type;
+    equipment_slot slot = get_armour_slot(item);
 
-    // HACK to allow nagas to wear bardings. (jpeg)
-    switch (item.sub_type)
-    {
-    case ARM_BARDING:
-        if (genus == MONS_NAGA || genus == MONS_SALAMANDER
-            || genus == MONS_CENTAUR || genus == MONS_YAKTAUR)
-        {
-            slot = SLOT_BODY_ARMOUR;
-        }
-        break;
-    // And another hack or two...
-    case ARM_HAT:
-        if (base_type == MONS_GASTRONOK || genus == MONS_OCTOPODE)
-            slot = SLOT_BODY_ARMOUR;
-        // The worst one
-        else if (base_type == MONS_WIGLAF)
-            slot = SLOT_RING;
-        break;
-    case ARM_CLOAK:
-        if (base_type == MONS_MAURICE
-            || base_type == MONS_NIKOLA
-            || base_type == MONS_CRAZY_YIUF
-            || genus == MONS_SPHINX
-            || genus == MONS_DRACONIAN)
-        {
-            slot = SLOT_BODY_ARMOUR;
-        }
-        break;
-    case ARM_GLOVES:
-        if (base_type == MONS_NIKOLA)
-            slot = SLOT_OFFHAND;
-        break;
-    case ARM_HELMET:
-        if (base_type == MONS_ROBIN)
-            slot = SLOT_OFFHAND;
-        break;
-    default:
-        slot = get_armour_slot(item);
-
-        if (slot == SLOT_BODY_ARMOUR && genus == MONS_DRACONIAN)
-            return false;
-
-        if (slot != SLOT_HELMET && base_type == MONS_GASTRONOK)
-            return false;
-
-        if (slot != SLOT_HELMET && slot != SLOT_OFFHAND
-            && genus == MONS_OCTOPODE)
-        {
-            return false;
-        }
-    }
+    // Don't let centaurs try to put on boots, etc.
+    if (!force && _armour_slot_is_restricted(genus, slot))
+        return false;
 
     // Haunted armour can equip any aux in their main armour slot.
     if (type == MONS_HAUNTED_ARMOUR)
         slot = SLOT_BODY_ARMOUR;
 
-    // Bardings are only wearable by the appropriate monster.
-    if (slot == SLOT_UNUSED)
-        return false;
-
-    // XXX: Monsters can only equip body armour and shields (as of 0.4).
-    if (!force && slot != SLOT_BODY_ARMOUR && slot != SLOT_OFFHAND)
-        return false;
+    // Hack to let Nikola and sphinxes use two pieces of aux armour at once.
+    if (base_type == MONS_NIKOLA && slot == SLOT_GLOVES)
+        slot = SLOT_OFFHAND;
+    else if (genus == MONS_SPHINX && slot == SLOT_CLOAK)
+        slot = SLOT_BODY_ARMOUR;
 
     const mon_inv_type mslot = equip_slot_to_mslot(slot);
     if (mslot == NUM_MONSTER_SLOTS)
@@ -1714,22 +1744,8 @@ bool monster::pickup_armour(item_def &item, bool msg, bool force)
     if (const item_def *existing_armour = mslot_item(mslot))
     {
         if (!force)
-        {
-            int value_old = _get_monster_armour_value(this,
-                                                      *existing_armour);
-            if (value_old > value_new)
+            if (_get_monster_armour_value(this, *existing_armour) >= value_new)
                 return false;
-
-            if (value_old == value_new)
-            {
-                // If items are of the same value, use shopping
-                // value as a further crude estimate.
-                value_old = item_value(*existing_armour, true);
-                value_new = item_value(item, true);
-            }
-            if (value_old >= value_new)
-                return false;
-        }
 
         if (!drop_item(mslot, msg))
             return false;
@@ -1753,30 +1769,20 @@ static int _get_monster_jewellery_value(const monster *mon,
         value += item.plus;
     }
 
-    value += get_jewellery_res_fire(item, true);
-    value += get_jewellery_res_cold(item, true);
-    value += get_jewellery_res_elec(item, true);
+    value += min(3 - get_mons_resist(*mon, MR_RES_FIRE), get_jewellery_res_fire(item, true)) * 4;
+    value += min(3 - get_mons_resist(*mon, MR_RES_COLD), get_jewellery_res_cold(item, true)) * 4;
+    value += min(3 - get_mons_resist(*mon, MR_RES_ELEC), get_jewellery_res_elec(item, true)) * 3;
+    value += min(3 - get_mons_resist(*mon, MR_RES_POISON), get_jewellery_res_poison(item, true)) * 3;
+    value += min(3 - get_mons_resist(*mon, MR_RES_CORR), get_jewellery_res_corr(item, true)) * 2;
+    value += min(3 - get_mons_resist(*mon, MR_RES_NEG), get_jewellery_life_protection(item, true));
 
     // Give a simple bonus, no matter the size of the WL bonus.
     if (get_jewellery_willpower(item, true) > 0)
-        value++;
-
-    // Poison becomes much less valuable if the monster is
-    // intrinsically resistant.
-    if (get_mons_resist(*mon, MR_RES_POISON) <= 0)
-        value += get_jewellery_res_poison(item, true);
-
-    // Same for life protection.
-    if (mon->holiness() & MH_NATURAL)
-        value += get_jewellery_life_protection(item, true);
+        value += 4;
 
     // See invisible also is only useful if not already intrinsic.
     if (!mons_class_flag(mon->type, M_SEE_INVIS))
         value += get_jewellery_see_invisible(item, true);
-
-    // If we're not naturally corrosion-resistant.
-    if (item.sub_type == RING_RESIST_CORROSION && get_mons_resist(*mon, MR_RES_CORR) <= 0)
-        value++;
 
     return value;
 }
@@ -1804,22 +1810,8 @@ bool monster::pickup_jewellery(item_def &item, bool msg, bool force)
     if (const item_def *existing_jewellery = mslot_item(mslot))
     {
         if (!force)
-        {
-            int value_old = _get_monster_jewellery_value(this,
-                                                         *existing_jewellery);
-            if (value_old > value_new)
+            if (_get_monster_jewellery_value(this, *existing_jewellery) >= value_new)
                 return false;
-
-            if (value_old == value_new)
-            {
-                // If items are of the same value, use shopping
-                // value as a further crude estimate.
-                value_old = item_value(*existing_jewellery, true);
-                value_new = item_value(item, true);
-                if (value_old >= value_new)
-                    return false;
-            }
-        }
 
         if (!drop_item(mslot, msg))
             return false;
@@ -1960,29 +1952,29 @@ bool monster::pickup_item(item_def &item, bool msg, bool force)
 
 void monster::swap_weapons(maybe_bool maybe_msg)
 {
+    // Don't let dancing weapons try to swap themselves into non-existence.
+    if (mons_class_is_animated_object(type))
+        return;
+
     const bool msg = maybe_msg.to_bool(observable());
 
     item_def *weap = mslot_item(MSLOT_WEAPON);
     item_def *alt  = mslot_item(MSLOT_ALT_WEAPON);
 
-    int old_halo = halo_radius();
-    int old_umbra = umbra_radius();
-
-    if (weap && !do_unequip_effects(*weap, msg))
-    {
-        // Item was cursed.
-        return;
-    }
-
     swap(inv[MSLOT_WEAPON], inv[MSLOT_ALT_WEAPON]);
+
+    if (weap)
+    {
+        if (msg)
+            unequip_message(*weap);
+        do_unequip_effects(*weap);
+    }
 
     if (alt && msg)
         equip_message(*alt);
 
-    int new_halo = halo_radius();
-    int new_umbra = umbra_radius();
-    if (old_halo != new_halo || old_umbra != new_umbra)
-        invalidate_agrid(true);
+    if (alt && item_affects_agrid(*alt))
+        invalidate_agrid();
 
     // Monsters can swap weapons really fast. :-)
     if ((weap || alt) && speed_increment >= 2)
@@ -1995,7 +1987,7 @@ void monster::swap_weapons(maybe_bool maybe_msg)
 void monster::wield_melee_weapon(maybe_bool msg)
 {
     const item_def *weap = mslot_item(MSLOT_WEAPON);
-    if (!weap || (!weap->cursed() && is_range_weapon(*weap)))
+    if (!weap || is_range_weapon(*weap))
     {
         const item_def *alt = mslot_item(MSLOT_ALT_WEAPON);
 
@@ -2132,7 +2124,7 @@ static string _mon_special_name(const monster& mon, description_level_type desc,
         return _invalid_monster_str(mon.type);
 
     // Handle non-visible case first.
-    if (!force_seen && !mon.observable())
+    if (!force_seen && !mon.observable() && !you.aware_of(mon))
     {
         switch (desc)
         {
@@ -2168,6 +2160,8 @@ string monster::name(description_level_type desc, bool force_vis,
     // i.e. to produce "the Maras" instead of just "Maras"
     if (force_article)
         mi.mb.set(MB_NAME_UNQUALIFIED, false);
+    if (force_vis)
+        mi.mb.set(MB_KNOWN_INVIS, false);
     return mi.proper_name(desc)
 #ifdef DEBUG_MONINDEX
     // This is incredibly spammy, too bad for regular debug builds, but
@@ -2201,6 +2195,8 @@ string monster::base_name(description_level_type desc, bool force_vis) const
         return s;
 
     monster_info mi(this, MILEV_NAME);
+    if (force_vis)
+        mi.mb.set(MB_KNOWN_INVIS, false);
     return mi.common_name(desc);
 }
 
@@ -2221,6 +2217,7 @@ string monster::full_name(description_level_type desc) const
         return s;
 
     monster_info mi(this, MILEV_NAME);
+    mi.mb.set(MB_KNOWN_INVIS, false);
     return mi.full_name(desc);
 }
 
@@ -2236,7 +2233,7 @@ string monster::full_name_en(description_level_type desc) const
 
 string monster::pronoun(pronoun_type pro, bool force_visible) const
 {
-    const bool seen = force_visible || you.can_see(*this);
+    const bool seen = force_visible || you.aware_of(*this);
     if (seen && props.exists(MON_GENDER_KEY))
     {
         return decline_pronoun((gender_type)props[MON_GENDER_KEY].get_int(),
@@ -2247,7 +2244,7 @@ string monster::pronoun(pronoun_type pro, bool force_visible) const
 
 bool monster::pronoun_plurality(bool force_visible) const
 {
-    const bool seen = force_visible || you.can_see(*this);
+    const bool seen = force_visible || you.aware_of(*this);
     if (seen && props.exists(MON_GENDER_KEY))
         return props[MON_GENDER_KEY].get_int() == GENDER_NEUTRAL;
 
@@ -2285,9 +2282,9 @@ string monster::hand_name_en(bool plural, bool *can_plural) const
     *can_plural = true;
 
     string str;
-    char ch = mons_base_char(mons_is_pghost(type)
-                             ? species::to_mons_species(ghost->species)
-                             : type);
+    char32_t ch = mons_base_char(mons_is_pghost(type)
+                                 ? species::to_mons_species(ghost->species)
+                                 : type);
 
     const bool rand = (type == MONS_CHAOS_SPAWN);
 
@@ -2301,8 +2298,13 @@ string monster::hand_name_en(bool plural, bool *can_plural) const
     case MON_SHAPE_HUMANOID_WINGED:
     case MON_SHAPE_HUMANOID_TAILED:
     case MON_SHAPE_HUMANOID_WINGED_TAILED:
-        if (ch == 'T' || ch == 'n' || mons_is_demon(type))
+        if (mons_is_demon(type)
+            || mons_genus(type) == MONS_TROLL
+            || mons_genus(type) == MONS_REVENANT
+            || mons_genus(type) == MONS_GHOUL)
+        {
             str = "claw";
+        }
         break;
 
     case MON_SHAPE_QUADRUPED:
@@ -2419,9 +2421,9 @@ string monster::foot_name_en(bool plural, bool *can_plural) const
 
     string str;
 
-    char ch = mons_base_char(mons_is_pghost(type)
-                             ? species::to_mons_species(ghost->species)
-                             : type);
+    char32_t ch = mons_base_char(mons_is_pghost(type)
+                                 ? species::to_mons_species(ghost->species)
+                                 : type);
 
     const bool rand = (type == MONS_CHAOS_SPAWN);
 
@@ -2438,7 +2440,7 @@ string monster::foot_name_en(bool plural, bool *can_plural) const
     case MON_SHAPE_HUMANOID_WINGED:
     case MON_SHAPE_HUMANOID_TAILED:
     case MON_SHAPE_HUMANOID_WINGED_TAILED:
-        if (type == MONS_MINOTAUR)
+        if (mons_genus(type) == MONS_MINOTAUR)
             str = "hoof";
         else if (swimming() && mons_genus(type) == MONS_MERFOLK)
         {
@@ -2461,18 +2463,21 @@ string monster::foot_name_en(bool plural, bool *can_plural) const
         }
         else if (mons_genus(type) == MONS_HOG)
             str = "trotter";
-        else if (ch == 'h')
-            str = "paw";
-        else if (ch == 'l' || ch == 'D')
-            str = "talon";
-        else if (type == MONS_YAK || type == MONS_DEATH_YAK)
-            str = "hoof";
-        else if (ch == 'H')
+        else if (mons_genus(type) == MONS_HOUND
+                 || mons_genus(type) == MONS_FELID
+                 || mons_genus(type) == MONS_SPHINX
+                 || type == MONS_MANTICORE)
         {
-            if (type == MONS_MANTICORE || mons_genus(type) == MONS_SPHINX)
-                str = "paw";
-            else
-                str = "talon";
+            str = "paw";
+        }
+        else if (mons_genus(type) == MONS_DRAGON)
+            str = "talon";
+        else if (mons_genus(type) == MONS_YAK
+                 || mons_genus(type) == MONS_ELEPHANT
+                 || type == MONS_DREAM_SHEEP
+                 || type == MONS_APIS)
+        {
+            str = "hoof";
         }
         break;
 
@@ -2870,9 +2875,16 @@ bool monster::immune_to_silence() const
     return true;
 }
 
+static bool _is_unclean_spell(spell_type spell)
+{
+    spell_flags flags = get_spell_flags(spell);
+
+    return bool(flags & spflag::unclean);
+}
+
 bool monster::has_unclean_spell() const
 {
-    return search_spells(is_unclean_spell);
+    return search_spells(_is_unclean_spell);
 }
 
 bool monster::has_chaotic_spell() const
@@ -2995,7 +3007,7 @@ bool monster::unswappable() const
         || mons_is_projectile(*this);
 }
 
-bool monster::backlit(bool self_halo, bool /*temp*/) const
+bool monster::backlit(bool self_halo, bool /*include_temp*/) const
 {
     if (has_ench(ENCH_CORONA) || has_ench(ENCH_STICKY_FLAME)
         || has_ench(ENCH_SILVER_CORONA) || has_ench(ENCH_CONTAM))
@@ -3057,46 +3069,22 @@ int monster::off_level_regen_rate() const
     return max(natural_regen_rate() * 4, 10);
 }
 
-bool monster::friendly() const
-{
-    return temp_attitude() == ATT_FRIENDLY;
-}
-
-bool monster::neutral() const
-{
-    const mon_attitude_type att = temp_attitude();
-    return att == ATT_NEUTRAL || att == ATT_GOOD_NEUTRAL;
-}
-
-bool monster::good_neutral() const
-{
-    return temp_attitude() == ATT_GOOD_NEUTRAL;
-}
-
 bool monster::wont_attack() const
 {
-    return friendly() || good_neutral() || attitude == ATT_MARIONETTE;
+    return friendly() || good_neutral() || base_attitude == ATT_MARIONETTE;
 }
 
 bool monster::pacified() const
 {
-    return (attitude == ATT_NEUTRAL || attitude == ATT_GOOD_NEUTRAL)
+    return (base_attitude == ATT_NEUTRAL || base_attitude == ATT_GOOD_NEUTRAL)
            && testbits(flags, MF_PACIFIED);
 }
 
 bool monster::can_feel_fear(bool /*include_unknown*/) const
 {
-    return (holiness() & (MH_NATURAL | MH_DEMONIC | MH_HOLY))
+    return (holiness() & (MH_NATURAL | MH_PLANT | MH_DEMONIC | MH_HOLY))
            && !berserk_or_frenzied()
            && !clarity();
-}
-
-/**
- * Returns whether the monster currently has any kind of shield.
- */
-bool monster::shielded() const
-{
-    return shield() || wearing_jewellery(AMU_REFLECTION);
 }
 
 /// I honestly don't know what this means, really. It's vaguely similar
@@ -3124,6 +3112,8 @@ int monster::shield_class() const
     if (wearing_ego(OBJ_WEAPONS, SPWPN_REBUKE))
         sh += 20;
 
+    sh += scan_artefacts(ARTP_SHIELDING) * 2;
+
     return sh;
 }
 
@@ -3142,12 +3132,26 @@ void monster::shield_block_succeeded(actor *attacker)
 {
     actor::shield_block_succeeded(attacker);
 
-    ++shield_blocks;
+    if (divinely_shielded())
+    {
+        mon_enchant shield = get_ench(ENCH_DIVINE_SHIELD);
+        if (--shield.degree <= 0)
+            del_ench(ENCH_DIVINE_SHIELD);
+        else
+            update_ench(shield);
+    }
+    else
+        ++shield_blocks;
 }
 
 int monster::shield_bypass_ability(int) const
 {
     return mon_shield_bypass(get_hit_dice());
+}
+
+bool monster::divinely_shielded() const
+{
+    return has_ench(ENCH_DIVINE_SHIELD);
 }
 
 int monster::missile_repulsion() const
@@ -3159,15 +3163,15 @@ int monster::missile_repulsion() const
 }
 
 /**
- * What AC bonus or penalty does a given zombie type apply to the base
+ * What AC bonus or penalty does a given derived monster type apply to the base
  * monster type's?
  *
- * @param type      The type of zombie. (Skeleton, simulac, etc)
+ * @param type      The type of derived. (Skeleton, simulacrum, etc)
  * @return          The ac modifier to apply to the base monster's AC.
  */
-static int _zombie_ac_modifier(monster_type type)
+static int _derived_mon_ac_modifier(monster_type type)
 {
-    ASSERT(mons_class_is_zombified(type));
+    ASSERT(mons_class_is_derived(type));
 
     switch (type)
     {
@@ -3180,7 +3184,7 @@ static int _zombie_ac_modifier(monster_type type)
         case MONS_BOUND_SOUL:
             return 2;
         default:
-            die("invalid zombie type %d (%s)", type,
+            die("invalid derived monster type %d (%s)", type,
                 mons_class_name(type));
     }
 }
@@ -3202,8 +3206,8 @@ int monster::base_armour_class() const
     if (mons_is_ghost_demon(type))
         return ghost->ac;
 
-    // derived undead ac mods
-    if (mons_class_is_zombified(type))
+    // derived ac mods
+    if (mons_class_is_derived(type) && type != MONS_MANNEQUIN)
     {
         // handle weird zombies for which type isn't enough to reconstruct ac
         // (e.g. zombies with jobs & demonghost zombies)
@@ -3211,7 +3215,7 @@ int monster::base_armour_class() const
                                 props[ZOMBIE_BASE_AC_KEY].get_int() :
                                 get_monster_data(base_monster)->AC;
 
-        return _zombie_ac_modifier(type) + base_ac;
+        return _derived_mon_ac_modifier(type) + base_ac;
     }
 
     // Hepliaklqana ancestors scale with xl.
@@ -3267,6 +3271,10 @@ int monster::armour_class() const
     if (armour)
         ac += armour_bonus(*armour);
 
+    const item_def *aux = mslot_item(MSLOT_AUX_ARMOUR);
+    if (aux)
+        ac += armour_bonus(*aux);
+
     // armour from jewellery
     const item_def *ring = mslot_item(MSLOT_JEWELLERY);
     if (ring && ring->sub_type == RING_PROTECTION)
@@ -3275,6 +3283,8 @@ int monster::armour_class() const
         ASSERT(abs(jewellery_plus) < 30); // sanity check
         ac += jewellery_plus;
     }
+
+    ac += wearing_ego(OBJ_ARMOUR, SPARM_PROTECTION) * 3;
 
     // armour from artefacts
     ac += scan_artefacts(ARTP_AC);
@@ -3301,20 +3311,20 @@ int monster::armour_class() const
 }
 
 /**
- * What EV bonus or penalty does a given zombie type apply to the base
+ * What EV bonus or penalty does a given derived monster type apply to the base
  * monster type's?
  *
- * @param type      The type of zombie. (Skeleton, simulac, etc)
+ * @param type      The type of derived monster. (Skeleton, simulacrum, etc)
  * @return          The ev modifier to apply to the base monster's EV.
  */
-static int _zombie_ev_modifier(monster_type type)
+static int _derived_mon_ev_modifier(monster_type type)
 {
-    ASSERT(mons_class_is_zombified(type));
+    ASSERT(mons_class_is_derived(type));
 
     switch (type)
     {
         case MONS_BOUND_SOUL:
-            return  2;
+            return 2;
         case MONS_ZOMBIE:
         case MONS_SIMULACRUM:
         case MONS_SPECTRAL_THING:
@@ -3322,7 +3332,7 @@ static int _zombie_ev_modifier(monster_type type)
         case MONS_DRAUGR:
             return -7;
         default:
-            die("invalid zombie type %d (%s)", type,
+            die("invalid derived monster type %d (%s)", type,
                 mons_class_name(type));
     }
 }
@@ -3339,7 +3349,7 @@ int monster::base_evasion() const
         return ghost->ev;
 
     // zombie, skeleton, etc ac mods
-    if (mons_class_is_zombified(type))
+    if (mons_class_is_derived(type) && type != MONS_MANNEQUIN)
     {
         // handle weird zombies for which type isn't enough to reconstruct ev
         // (e.g. zombies with jobs & demonghost zombies)
@@ -3347,7 +3357,7 @@ int monster::base_evasion() const
                                 props[ZOMBIE_BASE_EV_KEY].get_int() :
                                 get_monster_data(base_monster)->ev;
 
-        return _zombie_ev_modifier(type) + base_ev;
+        return _derived_mon_ev_modifier(type) + base_ev;
     }
 
     const int base_ev = get_monster_data(type)->ev;
@@ -3362,15 +3372,15 @@ int monster::base_evasion() const
 /**
  * What's the current evasion of this monster?
  *
- * @param ignore_temporary Whether to ignore temporary bonuses/penalties.
+ * @param include_temp Whether to include temporary bonuses/penalties.
  * @return The evasion of this monster, after applying items & statuses.
  **/
-int monster::evasion(bool ignore_temporary, const actor* /*act*/) const
+int monster::evasion(bool include_temp, const actor* /*act*/) const
 {
     int ev = base_evasion();
 
     // account for armour
-    for (int slot = MSLOT_ARMOUR; slot <= MSLOT_SHIELD; slot++)
+    for (int slot = MSLOT_AUX_ARMOUR; slot <= MSLOT_SHIELD; slot++)
     {
         const item_def* armour = mslot_item(static_cast<mon_inv_type>(slot));
         if (armour)
@@ -3391,7 +3401,7 @@ int monster::evasion(bool ignore_temporary, const actor* /*act*/) const
     ev += scan_artefacts(ARTP_EVASION);
 
     // Only temporary modifiers after this
-    if (ignore_temporary)
+    if (!include_temp)
         return max(ev, 0);
 
     if (paralysed() || petrified() || petrifying() || asleep()
@@ -3456,7 +3466,7 @@ void monster::suicide(int hp_target)
     hit_points = hp_target;
 }
 
-mon_holy_type monster::holiness(bool /*temp*/, bool /*incl_form*/) const
+mon_holy_type monster::holiness(bool /*include_temp*/, bool /*incl_form*/) const
 {
     // zombie kraken tentacles
     if (testbits(flags, MF_FAKE_UNDEAD))
@@ -3465,7 +3475,7 @@ mon_holy_type monster::holiness(bool /*temp*/, bool /*incl_form*/) const
     return mons_class_holiness(type);
 }
 
-bool monster::undead_or_demonic(bool /*temp*/) const
+bool monster::undead_or_demonic(bool /*include_temp*/) const
 {
     const mon_holy_type holi = holiness();
 
@@ -3502,7 +3512,7 @@ bool monster::is_holy() const
     return bool(holiness() & MH_HOLY) || is_priest() && is_good_god(god);
 }
 
-bool monster::is_nonliving(bool /*temp*/, bool /*incl_form*/) const
+bool monster::is_nonliving(bool /*include_temp*/, bool /*incl_form*/) const
 {
     return bool(holiness() & MH_NONLIVING);
 }
@@ -3573,7 +3583,14 @@ int monster::known_chaos(bool check_spells_god) const
         || type == MONS_CRAWLING_FLESH_CAGE
         || type == MONS_ABOMINATION_SMALL
         || type == MONS_ABOMINATION_LARGE
+        || type == MONS_ABYSSAL_ACOLYTE
+        || type == MONS_HERALD_OF_THE_ABYSS
         || type == MONS_MUTANT_BEAST
+        || type == MONS_TELENCEPHALON       // Experimental mutant.
+        || type == MONS_MONGREL_WURM       // Hybrid breed mutants.
+        || type == MONS_ROAMING_SLUDGEFISH  // Psychic mutant.
+        || type == MONS_SEWAGE_SOVEREIGN    // Hulking mutant.
+        || type == MONS_SCRAPSHELL_CHIMERA  // Manufactured hybrid mutant.
         || type == MONS_WRETCHED_STAR
         || type == MONS_MORPHOGENIC_OOZE
         || type == MONS_KOBOLD_FLESHCRAFTER // Mutated tentacles!
@@ -3642,7 +3659,7 @@ bool monster::is_unbreathing() const
 
 bool monster::is_insubstantial() const
 {
-    return mons_class_flag(type, M_INSUBSTANTIAL);
+    return mons_class_flag(type, M_INSUBSTANTIAL) || has_ench(ENCH_INSUBSTANTIAL);
 }
 
 bool monster::is_amorphous() const
@@ -3678,11 +3695,15 @@ int monster::res_fire() const
         u += scan_artefacts(ARTP_FIRE);
 
         const int armour    = inv[MSLOT_ARMOUR];
+        const int aux       = inv[MSLOT_AUX_ARMOUR];
         const int shld      = inv[MSLOT_SHIELD];
         const int jewellery = inv[MSLOT_JEWELLERY];
 
         if (armour != NON_ITEM && env.item[armour].base_type == OBJ_ARMOUR)
             u += get_armour_res_fire(env.item[armour], false);
+
+        if (aux != NON_ITEM && env.item[aux].base_type == OBJ_ARMOUR)
+            u += get_armour_res_fire(env.item[aux], false);
 
         if (shld != NON_ITEM && env.item[shld].base_type == OBJ_ARMOUR)
             u += get_armour_res_fire(env.item[shld], false);
@@ -3735,11 +3756,15 @@ int monster::res_cold() const
         u += scan_artefacts(ARTP_COLD);
 
         const int armour    = inv[MSLOT_ARMOUR];
+        const int aux       = inv[MSLOT_AUX_ARMOUR];
         const int shld      = inv[MSLOT_SHIELD];
         const int jewellery = inv[MSLOT_JEWELLERY];
 
         if (armour != NON_ITEM && env.item[armour].base_type == OBJ_ARMOUR)
             u += get_armour_res_cold(env.item[armour], false);
+
+        if (aux != NON_ITEM && env.item[aux].base_type == OBJ_ARMOUR)
+            u += get_armour_res_cold(env.item[aux], false);
 
         if (shld != NON_ITEM && env.item[shld].base_type == OBJ_ARMOUR)
             u += get_armour_res_cold(env.item[shld], false);
@@ -3809,7 +3834,7 @@ bool monster::res_water_drowning() const
                && type != MONS_ORC_APOSTLE);
 }
 
-int monster::res_poison(bool temp) const
+int monster::res_poison(bool include_temp) const
 {
     int u = get_mons_resist(*this, MR_RES_POISON);
 
@@ -3819,7 +3844,7 @@ int monster::res_poison(bool temp) const
             return 3;
     }
 
-    if (temp && has_ench(ENCH_POISON_VULN))
+    if (include_temp && has_ench(ENCH_POISON_VULN))
         u--;
 
     if (u > 0)
@@ -3830,11 +3855,15 @@ int monster::res_poison(bool temp) const
         u += scan_artefacts(ARTP_POISON);
 
         const int armour    = inv[MSLOT_ARMOUR];
+        const int aux       = inv[MSLOT_AUX_ARMOUR];
         const int shld      = inv[MSLOT_SHIELD];
         const int jewellery = inv[MSLOT_JEWELLERY];
 
         if (armour != NON_ITEM && env.item[armour].base_type == OBJ_ARMOUR)
             u += get_armour_res_poison(env.item[armour], false);
+
+        if (aux != NON_ITEM && env.item[aux].base_type == OBJ_ARMOUR)
+            u += get_armour_res_poison(env.item[aux], false);
 
         if (shld != NON_ITEM && env.item[shld].base_type == OBJ_ARMOUR)
             u += get_armour_res_poison(env.item[shld], false);
@@ -3862,7 +3891,7 @@ bool monster::res_sticky_flame() const
     return is_insubstantial();
 }
 
-bool monster::res_miasma(bool /*temp*/) const
+bool monster::res_miasma(bool /*include_temp*/) const
 {
     if ((holiness() & (MH_HOLY | MH_DEMONIC | MH_UNDEAD | MH_NONLIVING))
         || get_mons_resist(*this, MR_RES_MIASMA))
@@ -3885,12 +3914,8 @@ int monster::res_holy_energy() const
     if (undead_or_demonic())
         return -1;
 
-    if (is_holy()
-        || is_good_god(god)
-        || is_good_god(you.religion) && is_follower(*this))
-    {
+    if (is_holy() || is_good_god(god))
         return 3;
-    }
 
     return 0;
 }
@@ -3900,13 +3925,8 @@ int monster::res_foul_flame() const
     if (undead_or_demonic())
         return 1;
 
-    if (is_holy()
-        || is_good_god(god)
-        || (!crawl_state.game_is_arena()
-            && (is_good_god(you.religion) && is_follower(*this))))
-    {
+    if (is_holy() || is_good_god(god))
         return -1;
-    }
 
     return 0;
 }
@@ -3924,11 +3944,15 @@ int monster::res_negative_energy(bool intrinsic_only) const
         u += scan_artefacts(ARTP_NEGATIVE_ENERGY);
 
         const int armour    = inv[MSLOT_ARMOUR];
+        const int aux       = inv[MSLOT_AUX_ARMOUR];
         const int shld      = inv[MSLOT_SHIELD];
         const int jewellery = inv[MSLOT_JEWELLERY];
 
         if (armour != NON_ITEM && env.item[armour].base_type == OBJ_ARMOUR)
             u += get_armour_life_protection(env.item[armour], false);
+
+        if (aux != NON_ITEM && env.item[aux].base_type == OBJ_ARMOUR)
+            u += get_armour_life_protection(env.item[aux], false);
 
         if (shld != NON_ITEM && env.item[shld].base_type == OBJ_ARMOUR)
             u += get_armour_life_protection(env.item[shld], false);
@@ -3957,7 +3981,7 @@ bool monster::res_polar_vortex() const
     return has_ench(ENCH_POLAR_VORTEX);
 }
 
-bool monster::res_petrify(bool /*temp*/) const
+bool monster::res_petrify(bool /*include_temp*/) const
 {
     return is_insubstantial() || get_mons_resist(*this, MR_RES_PETRIFY) > 0;
 }
@@ -3998,7 +4022,7 @@ int monster::res_corr() const
  *
  * @return              The monster's willpower value.
  */
-int monster::willpower() const
+int monster::willpower(bool items) const
 {
     if (mons_invuln_will(*this))
         return WILL_INVULN;
@@ -4030,28 +4054,38 @@ int monster::willpower() const
     if (HD < get_experience_level())
         u = u * HD / get_experience_level();
 
-    // Resistance from artefact properties.
-    u += WL_PIP * scan_artefacts(ARTP_WILLPOWER);
+    if (items)
+    {
+        // Resistance from artefact properties.
+        u += WL_PIP * scan_artefacts(ARTP_WILLPOWER);
 
-    // Ego equipment resistance.
-    const int armour    = inv[MSLOT_ARMOUR];
-    const int shld      = inv[MSLOT_SHIELD];
-    const int jewellery = inv[MSLOT_JEWELLERY];
+        // Ego equipment resistance.
+        const int armour = inv[MSLOT_ARMOUR];
+        const int aux = inv[MSLOT_AUX_ARMOUR];
+        const int shld = inv[MSLOT_SHIELD];
+        const int jewellery = inv[MSLOT_JEWELLERY];
 
-    if (armour != NON_ITEM && env.item[armour].base_type == OBJ_ARMOUR)
-        u += get_armour_willpower(env.item[armour], false);
+        if (armour != NON_ITEM && env.item[armour].base_type == OBJ_ARMOUR)
+          u += get_armour_willpower(env.item[armour], false);
 
-    if (shld != NON_ITEM && env.item[shld].base_type == OBJ_ARMOUR)
-        u += get_armour_willpower(env.item[shld], false);
+        if (aux != NON_ITEM && env.item[aux].base_type == OBJ_ARMOUR)
+          u += get_armour_willpower(env.item[aux], false);
 
-    if (jewellery != NON_ITEM && env.item[jewellery].base_type == OBJ_JEWELLERY)
-        u += get_jewellery_willpower(env.item[jewellery], false);
+        if (shld != NON_ITEM && env.item[shld].base_type == OBJ_ARMOUR)
+          u += get_armour_willpower(env.item[shld], false);
+
+        if (jewellery != NON_ITEM && env.item[jewellery].base_type == OBJ_JEWELLERY)
+          u += get_jewellery_willpower(env.item[jewellery], false);
+    }
 
     if (has_ench(ENCH_STRONG_WILLED)) //trog's hand
         u += 80;
 
     if (has_ench(ENCH_LOWERED_WL))
         u /= 2;
+
+    if (has_ench(ENCH_EXPOSED))
+        u -= 30;
 
     if (u < 0)
         u = 0;
@@ -4065,7 +4099,7 @@ int monster::slaying(bool /*throwing*/, bool /*random*/) const
             + wearing_ego(OBJ_WEAPONS, SPWPN_DEVIOUS) * 6;
 }
 
-bool monster::no_tele(bool /*blinking*/, bool /*temp*/) const
+bool monster::no_tele(bool /*blinking*/, bool /*include_temp*/) const
 {
     // Plants can't survive without roots, so it's either this or auto-kill.
     // Statues have pedestals so moving them is weird.
@@ -4103,11 +4137,8 @@ bool monster::airborne() const
     // ghost_demon is created, so check for a nullptr ghost. -cao
     return monster_inherently_flies(*this)
            || scan_artefacts(ARTP_FLY) > 0
-           || mslot_item(MSLOT_ARMOUR)
-              && mslot_item(MSLOT_ARMOUR)->base_type == OBJ_ARMOUR
-              && mslot_item(MSLOT_ARMOUR)->brand == SPARM_FLYING
-           || mslot_item(MSLOT_JEWELLERY)
-              && mslot_item(MSLOT_JEWELLERY)->is_type(OBJ_JEWELLERY, RING_FLIGHT)
+           || wearing_ego(OBJ_ARMOUR, SPARM_FLYING)
+           || wearing(OBJ_JEWELLERY, RING_FLIGHT)
            || has_ench(ENCH_FLIGHT);
 }
 
@@ -4118,7 +4149,7 @@ bool monster::is_banished() const
 
 monster_type monster::mons_species(bool zombie_base) const
 {
-    if (zombie_base && mons_class_is_zombified(type))
+    if (zombie_base && mons_class_is_derived(type))
         return ::mons_species(base_monster);
     return ::mons_species(type);
 }
@@ -4134,7 +4165,7 @@ bool monster::poison(actor *agent, int amount, bool force)
     return poison_monster(this, agent, amount, force);
 }
 
-int monster::skill(skill_type sk, int scale, bool /*real*/, bool /*temp*/) const
+int monster::skill(skill_type sk, int scale, bool /*real*/, bool /*include_temp*/) const
 {
     // Let spectral weapons have necromancy skill for pain brand.
     if (mons_intel(*this) < I_HUMAN && !mons_is_avatar(type))
@@ -4294,7 +4325,8 @@ void monster::splash_with_acid(actor* evildoer)
 
 int monster::hurt(const actor *agent, int amount, beam_type flavour,
                    kill_method_type kill_type, string /*source*/,
-                   string /*aux*/, bool cleanup_dead, bool attacker_effects)
+                   string /*aux*/, bool cleanup_dead, bool attacker_effects,
+                   bool is_attack_damage)
 {
     // Nothing can be injured while simulating monster movements.
     if (you.doing_monster_catchup)
@@ -4314,15 +4346,12 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
 
     if (alive())
     {
-        if (amount != INSTANT_DEATH)
-        {
-            if (petrified())
-                amount /= 2;
-            else if (petrifying())
-                amount = amount * 2 / 3;
-        }
+        if (petrified())
+            amount /= 2;
+        else if (petrifying())
+            amount = amount * 2 / 3;
 
-        if (amount != INSTANT_DEATH && has_ench(ENCH_INJURY_BOND))
+        if (has_ench(ENCH_INJURY_BOND))
         {
             actor* guardian = get_ench(ENCH_INJURY_BOND).agent();
             if (guardian && guardian->alive() && mons_aligned(guardian, this))
@@ -4337,34 +4366,30 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
             }
         }
 
-        if (amount == INSTANT_DEATH)
-            amount = hit_points;
-        else if (get_hit_dice() <= 0)
-            amount = hit_points;
-        else if (amount <= 0 && hit_points <= max_hit_points)
+        if (amount <= 0)
             return 0;
 
         // Apply damage multipliers for harm
-        if (amount != INSTANT_DEATH)
+        // +30% damage if opp has one level of harm, +45% with two
+        if (agent && agent->extra_harm())
         {
-            // +30% damage if opp has one level of harm, +45% with two
-            if (agent && agent->extra_harm())
-            {
-                amount = amount * (100
-                                   + outgoing_harm_amount(agent->extra_harm()))
-                         / 100;
-            }
-            // +20% damage if you have one level of harm, +30% with two
-            else if (extra_harm())
-            {
-                amount = amount * (100 + incoming_harm_amount(extra_harm()))
-                         / 100;
-            }
+            amount = amount * (100
+                                + outgoing_harm_amount(agent->extra_harm()))
+                        / 100;
+        }
+        // +20% damage if you have one level of harm, +30% with two
+        else if (extra_harm())
+        {
+            amount = amount * (100 + incoming_harm_amount(extra_harm()))
+                        / 100;
         }
 
         // Apply damage multiplier for vitrify
-        if (amount != INSTANT_DEATH && has_ench(ENCH_VITRIFIED))
+        if (has_ench(ENCH_VITRIFIED))
             amount = amount * 150 / 100;
+
+        if (!is_attack_damage && has_ench(ENCH_EXPOSED) && kill_type != KILLED_BY_POISON)
+            amount = amount * 135 / 100;
 
         // Apply damage multipliers for quad damage
         if (attacker_effects && agent && agent->is_player()
@@ -4377,8 +4402,7 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
         }
 
         // Apply damage multiplier from Vessel of Slaughter
-        if (amount != INSTANT_DEATH && agent && agent->is_player()
-            && you.form == transformation::slaughter)
+        if (agent && agent->is_player() && you.form == transformation::slaughter)
         {
             amount = amount * (100 + you.props[MAKHLEB_SLAUGHTER_BOOST_KEY].get_int())
                             / 100;
@@ -4386,12 +4410,6 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
 
         amount = min(amount, hit_points);
         hit_points -= amount;
-
-        if (hit_points > max_hit_points)
-        {
-            amount    += hit_points - max_hit_points;
-            hit_points = max_hit_points;
-        }
 
         if (flavour == BEAM_DESTRUCTION || flavour == BEAM_MINDBURST)
         {
@@ -4406,7 +4424,7 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
         // Damage over time effects are excluded for similar reasons.
         if (agent && agent->is_player()
             && mons_class_gives_xp(type)
-            && (temp_attitude() == ATT_HOSTILE || has_ench(ENCH_FRENZIED))
+            && (hostile() || has_ench(ENCH_FRENZIED))
             && type != MONS_NAMELESS) // hack - no usk piety for miscasts
         {
            did_hurt_monster(*this, amount, flavour, kill_type);
@@ -4444,7 +4462,7 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
                 schedule_mirror_damage_fineff(valid_agent, this, amount * 2 / 3);
         }
 
-        // Trigger corrupting presence and orbs of glass
+        // Trigger corrupting presence, elemental damage checks, orbs of glass
         if (agent && agent->is_player() && alive())
         {
             if (you.get_mutation_level(MUT_CORRUPTING_PRESENCE))
@@ -4457,13 +4475,52 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
                     this->malmutate(&you, "Your corrupting presence");
                 }
             }
+
+            bool fire_check = ((flavour == BEAM_FIRE || flavour == BEAM_LAVA
+                               || flavour == BEAM_STICKY_FLAME)
+                               && this->res_fire() < 3);
+            bool cold_check = ((flavour == BEAM_COLD || flavour == BEAM_ICE)
+                               && this->res_cold() < 3);
+            bool elec_check = ((flavour == BEAM_ELECTRICITY || flavour == BEAM_THUNDER)
+                                && this->res_elec() < 3);
+
+            if (fire_check)
+            {
+                if (you.unrand_equipped(UNRAND_FIRE_DRAGON_OCCULTIST_SCALES)
+                    && !this->has_ench(ENCH_EXPOSED) && coinflip())
+                {
+                    this->add_ench(mon_enchant(ENCH_EXPOSED, &you, random_range(30, 50)));
+                }
+            }
+            else if (cold_check)
+            {
+                if (you.unrand_equipped(UNRAND_FIMBULWINTER))
+                    this->doom(5 + roll_dice(4, 3));
+
+                if (you.unrand_equipped(UNRAND_ICE_DRAGON_ARCANIST_SCALES)
+                    && !this->has_ench(ENCH_EXPOSED) && coinflip())
+                {
+                    this->add_ench(mon_enchant(ENCH_EXPOSED, &you, random_range(30, 50)));
+                }
+            }
+
+            if (fire_check || elec_check)
+            {
+                if (you.has_mutation(MUT_SPARK_SWARM)
+                    && !this->has_ench(ENCH_CORONA)
+                    && x_chance_in_y(you.get_mutation_level(MUT_SPARK_SWARM) * 4, 10))
+                {
+                    this->add_ench(mon_enchant(ENCH_CORONA, &you, random_range(90, 150)));
+                }
+            }
         }
 
-        if (agent && alive() && agent->wearing_ego(OBJ_ARMOUR, SPARM_GLASS))
+        if (!is_attack_damage && agent && alive()
+            && agent->wearing_ego(OBJ_ARMOUR, SPARM_GLASS))
         {
             if (agent->is_player())
             {
-                if (x_chance_in_y(20 + you.skill(SK_EVOCATIONS, 5), 500))
+                if (x_chance_in_y(20 + you.skill(SK_EVOCATIONS, 13), 1000))
                     this->vitrify(agent, 4 + random2(5 + you.skill(SK_EVOCATIONS)));
             }
             else if (const monster* mon = agent->as_monster())
@@ -4484,7 +4541,7 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
             {
                 if (type == MONS_WITHERED_PLANT)
                     mprf(jtransc("%s begins to crumble."), this->name(DESC_THE).c_str());
-                if (type == MONS_PILE_OF_DEBRIS)
+                if (type == MONS_PILE_OF_DEBRIS || type == MONS_STACK_OF_SCRAP)
                     mprf(jtransc("%s begins to collapse."), this->name(DESC_THE).c_str());
                 else
                     mprf(jtransc("%s begins to die."), this->name(DESC_THE).c_str());
@@ -4493,7 +4550,7 @@ int monster::hurt(const actor *agent, int amount, beam_type flavour,
     }
 
     if (cleanup_dead && (hit_points <= 0 || get_hit_dice() <= 0)
-        && type != MONS_NO_MONSTER)
+        && !invalid_monster(this))
     {
         if (agent == nullptr)
             monster_die(*this, KILL_NON_ACTOR, NON_MONSTER);
@@ -4562,6 +4619,7 @@ void monster::set_ghost(const ghost_demon &g)
 void monster::set_new_monster_id()
 {
     mid = ++you.last_mid;
+    remembered_pos.reset();
     // Sorry, if you made 4294901759 monsters over the course of your
     // game you deserve a crash, particularly when the game doesn't
     // even last that many turns.
@@ -4574,7 +4632,7 @@ void monster::ghost_init(bool need_pos)
     ghost_demon_init();
 
     god             = ghost->religion;
-    attitude        = ATT_HOSTILE;
+    base_attitude   = ATT_HOSTILE;
     behaviour       = BEH_WANDER;
     flags           = MF_NO_FLAGS;
     foe             = MHITNOT;
@@ -4638,38 +4696,36 @@ void monster::uglything_mutate(colour_t force_colour)
 }
 
 /**
- * Check whether a given trap (described by trap position) can be
- * regarded as safe. Takes into account monster allegiance.
+ * Check whether a given location contains a trap that this monster would be
+ * unwilling to enter.
  *
  * @param where       The square to be checked for dangerous traps.
  * @return            Whether the monster will willingly enter the square.
  */
 bool monster::is_trap_safe(const coord_def& where) const
 {
-    const trap_def *ptrap = trap_at(where);
-    if (!ptrap)
+    // Hostile monsters are not afraid of traps. (But non-hostile ones may
+    // give some consideration to the player).
+    if (!wont_attack())
         return true;
-    const trap_def& trap = *ptrap;
 
-    // Known shafts are safe.
-    if (trap.type == TRAP_SHAFT)
+    const dungeon_feature_type feat = env.grid(where);
+    if (!feat_is_trap(feat))
         return true;
 
     // No friendly or good neutral monsters will ever enter a trap that harms
     // the player when triggered.
-    if (wont_attack() && trap.is_bad_for_player())
+    if (trap_is_bad_for_player(feat))
         return false;
 
     // Friendlies will try not to be parted from you.
     if (friendly() && can_see(you)
-        && (trap.type == TRAP_TELEPORT || trap.type == TRAP_TELEPORT_PERMANENT))
+        && (feat == DNGN_TRAP_TELEPORT || feat == DNGN_TRAP_TELEPORT_PERMANENT))
     {
         return false;
     }
 
-    // Hostile monsters are not afraid of traps.
-    // But, in the arena Zot traps affect all monsters.
-    return !crawl_state.game_is_arena() || trap.type != TRAP_ZOT;
+    return true;
 }
 
 bool monster::is_cloud_safe(const coord_def &place) const
@@ -4828,6 +4884,7 @@ bool monster::is_patrolling() const
 bool monster::needs_abyss_transit() const
 {
     return (mons_is_unique(type)
+            || mons_is_xom_guardian(*this)
             || (flags & MF_BANISHED)
                && get_experience_level() > 8 + random2(25)
                && mons_can_use_stairs(*this))
@@ -4840,9 +4897,13 @@ bool monster::needs_abyss_transit() const
 
 void monster::set_transit(const level_id &dest)
 {
-    add_monster_to_transit(dest, *this);
     if (you.can_see(*this))
+    {
+        forget_monster_memory(*this);
         remove_unique_annotation(this);
+    }
+    remembered_pos.reset();
+    add_monster_to_transit(dest, *this);
 }
 
 void monster::load_ghost_spells()
@@ -4913,6 +4974,11 @@ bool monster::is_actual_spellcaster() const
 bool monster::is_shapeshifter() const
 {
     return has_ench(ENCH_GLOWING_SHAPESHIFTER, ENCH_SHAPESHIFTER);
+}
+
+bool monster::is_derived() const
+{
+    return mons_class_is_derived(type);
 }
 
 void monster::scale_hp(int num, int den)
@@ -5012,7 +5078,7 @@ bool monster::can_go_frenzy() const
 
 bool monster::can_go_berserk() const
 {
-    return bool(holiness() & (MH_NATURAL | MH_DEMONIC | MH_HOLY))
+    return bool(holiness() & (MH_NATURAL | MH_PLANT | MH_DEMONIC | MH_HOLY))
            && mons_has_attacks(*this)
            && can_go_frenzy();
 }
@@ -5143,7 +5209,7 @@ bool monster::can_mutate() const
     return !(holi & (MH_UNDEAD | MH_NONLIVING));
 }
 
-bool monster::can_safely_mutate(bool /*temp*/) const
+bool monster::can_safely_mutate(bool /*include_temp*/) const
 {
     return can_mutate();
 }
@@ -5172,10 +5238,17 @@ bool monster::can_polymorph() const
     if (type == MONS_ORC_APOSTLE)
         return false;
 
+    // Polymorping these can bypass tesseract activation, and while it is
+    // possible to track their original form, an alarm going off because you
+    // killed what appeared to be, say, a dire elephant is quite unexpected.
+    // Instead, just don't polymorph them.
+    if (type == MONS_ORB_GUARDIAN)
+        return false;
+
     return can_mutate();
 }
 
-bool monster::has_blood(bool /*temp*/) const
+bool monster::has_blood(bool /*include_temp*/) const
 {
     if (petrified())
         return false;
@@ -5183,7 +5256,7 @@ bool monster::has_blood(bool /*temp*/) const
     return mons_has_blood(type);
 }
 
-bool monster::has_bones(bool /*temp*/) const
+bool monster::has_bones(bool /*include_temp*/) const
 {
     return mons_has_skeleton(type);
 }
@@ -5196,6 +5269,14 @@ bool monster::is_stationary() const
 bool monster::cannot_move() const
 {
     return is_stationary() || has_ench(ENCH_BOUND);
+}
+
+// Whether the monster has lost the focus and ability to continue channelling
+// effects like Word of Recall or Searing Ray.
+bool monster::cannot_keep_channelling() const
+{
+    return is_silenced() || cannot_act() || confused() || asleep()
+            || has_ench(ENCH_FEAR) || has_ench(ENCH_FRENZIED);
 }
 
 bool monster::can_burrow() const
@@ -5295,12 +5376,9 @@ bool monster::polymorph(poly_power_type power)
         return true;
     }
 
-    // Polymorphing a shapeshifter will make it revert to its original
-    // form.
-    if (has_ench(ENCH_GLOWING_SHAPESHIFTER))
-        return monster_polymorph(this, MONS_GLOWING_SHAPESHIFTER, power);
-    if (has_ench(ENCH_SHAPESHIFTER))
-        return monster_polymorph(this, MONS_SHAPESHIFTER, power);
+    // Polymorphing a shapeshifter will change its form at random.
+    if (has_ench(ENCH_SHAPESHIFTER) || has_ench(ENCH_GLOWING_SHAPESHIFTER))
+        return monster_polymorph(this, RANDOM_MONSTER, power);
 
     // Polymorphing a slime creature will usually split it first
     // and polymorph each part separately.
@@ -5315,7 +5393,7 @@ bool monster::polymorph(poly_power_type power)
         return true;
     }
 
-    const monster_type targ = power == PPT_SAME ? RANDOM_POLYMORPH_MONSTER
+    const monster_type targ = power == PPT_WAND ? RANDOM_POLYMORPH_MONSTER
                                                 : RANDOM_MONSTER;
     return monster_polymorph(this, targ, power);
 }
@@ -5327,10 +5405,14 @@ bool monster::doom(int amount)
     if (stacks >= 50)
     {
         stacks = 0;
-        if (you.can_see(*this))
-            mprf(jtransc("Doom befalls %s."), name(DESC_THE).c_str());
-
         enchant_type ench = random_choose(ENCH_SLOW, ENCH_VITRIFIED, ENCH_WEAK, ENCH_BLIND, ENCH_DRAINED);
+        if (you.can_see(*this))
+        {
+            mprf("Doom befalls %s, leaving %s %s.", name(DESC_THE).c_str(),
+                 pronoun(PRONOUN_OBJECTIVE).c_str(),
+                 ench == ENCH_DRAINED ? "deeply drained" :
+                 description_for_ench(ench).c_str());
+        }
 
         // High degree specifically for Draining
         add_ench(mon_enchant(ench, nullptr, random_range(1000, 2000), 7));
@@ -5380,6 +5462,7 @@ static bool _mons_is_skeletal(int mc)
            || mc == MONS_BONE_DRAGON
            || mc == MONS_SKELETAL_WARRIOR
            || mc == MONS_ANCIENT_CHAMPION
+           || mc == MONS_ANTIQUE_CHAMPION
            || mc == MONS_REVENANT_SOULMONGER
            || mc == MONS_WEEPING_SKULL
            || mc == MONS_LAUGHING_SKULL
@@ -5466,13 +5549,21 @@ void monster::self_destruct()
  */
 bool monster::move_to(const coord_def& newpos, movement_type mvflags, bool defer_finalisation)
 {
-    const actor* a = actor_at(newpos);
+    actor* a = actor_at(newpos);
     if (a
         // When doing manual mgrid updating, assume ovelaps with other monsters are expected.
         && !(mvflags & MV_NO_MGRID_UPDATE)
         && !(a->is_player() && (fedhas_passthrough(this) || testbits(mvflags, MV_ALLOW_OVERLAP))))
     {
-        return false;
+        // Thorn hunters can step 'onto' their own briars as part of their movement
+        // (which removes them), but other overlaps should not happen
+        if (type == MONS_THORN_HUNTER && a->type == MONS_BRIAR_PATCH && a->was_created_by(*this)
+            && (mvflags & MV_DELIBERATE))
+        {
+            monster_die(*a->as_monster(), KILL_RESET, NON_MONSTER);
+        }
+        else
+            return false;
     }
 
     // Store current position for later finalisation (but if we have been moved
@@ -5538,6 +5629,24 @@ void monster::finalise_movement(const actor* to_blame)
         dungeon_events.fire_position_event(DET_MONSTER_MOVED, pos());
         if (has_ench(ENCH_SUNDER_CHARGE))
             del_ench(ENCH_SUNDER_CHARGE);
+
+        // If a known invisible monster moves, its position stops being known
+        // to the player, but you should still remember where it last was.
+        if (flags & MF_KNOWN_INVISIBLE)
+        {
+            flags &= ~MF_KNOWN_INVISIBLE;
+            env.invis_knowledge.update(*this, false, last_move_pos);
+        }
+    }
+
+    if (invisible())
+    {
+        if (!airborne() && feat_is_water(env.grid(pos())))
+            sense_if_invisible();
+
+        if (cloud_struct *cloud = cloud_at(pos()))
+            if (is_opaque_cloud(cloud->type) && !is_insubstantial())
+                sense_if_invisible();
     }
 
     if (!(mons_habitat(*this) & HT_DRY_LAND)
@@ -5580,12 +5689,19 @@ void monster::finalise_movement(const actor* to_blame)
     if (!alive())
         return;
 
-    cloud_struct* cloud = cloud_at(pos());
-    if (cloud && cloud->type == CLOUD_BLASTMOTES)
-        explode_blastmotes_at(pos()); // schedules a fineff, so won't kill
+    if (cloud_struct* cloud = cloud_at(pos()))
+    {
+        if (cloud->type == CLOUD_BLASTMOTES)
+            explode_blastmotes_at(pos()); // schedules a fineff, so won't kill
+        else if (cloud->type == CLOUD_GLIMMER)
+            enter_glimmer_cloud(*this, pos());
+    }
 
     if (env.grid(pos()) == DNGN_BINDING_SIGIL)
         trigger_binding_sigil(*this);
+
+    if (env.grid(pos()) == DNGN_ICE_THORNS && last_move_pos != pos())
+        ice_thorns_trigger(*this, pos());
 
     terrain_property_t &prop = env.pgrid(pos());
     if (prop & FPROP_BLOODY)
@@ -5668,12 +5784,17 @@ void monster::finalise_movement(const actor* to_blame)
 
     // Trigger traps last (since they could cause movement that might affect
     // some of the rest of this).
-    trap_def* ptrap = trap_at(pos());
-    if (ptrap && (ptrap->type != TRAP_GOLUBRIA || !(last_move_flags & MV_GOLUBRIA)))
-        ptrap->trigger(*this);
+    if (last_move_pos != pos() && feat_is_trap(env.grid(pos()))
+        && (env.grid(pos()) != DNGN_PASSAGE_OF_GOLUBRIA || !(last_move_flags & MV_GOLUBRIA)))
+    {
+        trigger_trap(*this);
+    }
 
     maybe_notice_monster(*this, (last_move_flags & MV_DELIBERATE)
                                     && !(last_move_flags & MV_TRANSLOCATION));
+
+    if (you.did_east_wind && grid_distance(pos(), you.pos()) <= 2 && grid_distance(last_move_pos, you.pos()) > 2)
+        east_wind_expose_monster(this);
 
     clear_deferred_move();
 }
@@ -5733,17 +5854,9 @@ bool monster::do_shaft()
     if (!is_valid_shaft_level())
         return false;
 
-    // Tentacles are immune to shafting
-    if (mons_is_tentacle_or_tentacle_segment(type))
+    // Tentacles and Blorkula bats are immune to shafting
+    if (mons_is_tentacle_or_tentacle_segment(type) || props.exists(BLORKULA_REVIVAL_TIMER_KEY))
         return false;
-
-    // Handle instances of do_shaft() being invoked magically when
-    // the monster isn't standing over a shaft.
-    if (get_trap_type(pos()) != TRAP_SHAFT
-        && !feat_is_shaftable(env.grid(pos())))
-    {
-        return false;
-    }
 
     level_id lev = shaft_dest();
 
@@ -5946,7 +6059,7 @@ bool monster::matches_player_speed() const
 
 int monster::player_speed_energy() const
 {
-    const int pmove = player_movement_speed() * player_speed();
+    const int pmove = player_overall_move_delay(BASELINE_DELAY);
     return div_rand_round(speed * pmove, 100);
 }
 
@@ -6091,11 +6204,17 @@ void monster::react_to_damage(const actor *oppressor, int damage,
         }
     }
     // Using diminished magic as a thematically-appropriate cooldown
-    else if (type == MONS_STAR_JELLY & !has_ench(ENCH_DIMINISHED_SPELLS)
+    else if (type == MONS_STAR_JELLY && !has_ench(ENCH_DIMINISHED_SPELLS)
              && mons_get_damage_level(*this) >= MDAM_SEVERELY_DAMAGED)
     {
         add_ench(mon_enchant(ENCH_DIMINISHED_SPELLS, this, random_range(500, 650)));
-        schedule_stardust_fineff(this, 150, 3, true);
+        schedule_stardust_fineff(this, 150, 3, SHOOTING_STAR_JELLY);
+    }
+    else if (type == MONS_TELENCEPHALON && !has_ench(ENCH_WEAK)
+             && mons_get_damage_level(*this) >= MDAM_SEVERELY_DAMAGED)
+    {
+        schedule_psychokinetic_burst_fineff(this);
+        add_ench(mon_enchant(ENCH_WEAK, this, random_range(500, 650)));
     }
 
     // Interrupt autorest for allies standing clouds, on fire, etc.
@@ -6133,6 +6252,19 @@ void monster::react_to_damage(const actor *oppressor, int damage,
     if (x_chance_in_y(scan_artefacts(ARTP_SILENCE), 100))
         silence_monster(*this, oppressor, (4 + random2(7) * BASELINE_DELAY));
 
+    if (mons_get_damage_level(*this) >= MDAM_SEVERELY_DAMAGED
+        && unrand_equipped(UNRAND_BOREAL_BULWARK)
+        && !has_ench(ENCH_REGENERATION)
+        && !has_ench(ENCH_ORB_COOLDOWN))
+    {
+        if (you.can_see(*this))
+        {
+            mprf("A bracing wind gives %s the strength to keep fighting!",
+                 name(DESC_THE).c_str());
+            add_ench(mon_enchant(ENCH_REGENERATION, this, random_range(80, 110)));
+            add_ench(mon_enchant(ENCH_ORB_COOLDOWN, this, random_range(550, 750)));
+        }
+    }
 
     if (mons_species() == MONS_BUSH
         && res_fire() < 0 && flavour == BEAM_FIRE
@@ -6140,14 +6272,16 @@ void monster::react_to_damage(const actor *oppressor, int damage,
     {
         place_cloud(CLOUD_FIRE, pos(), 20 + random2(15), oppressor, 5);
     }
-    else if (type == MONS_SPRIGGAN_RIDER || type == MONS_GOBLIN_RIDER)
+    else if (mons_is_rider(type))
     {
         if (hit_points + damage > max_hit_points / 2)
             damage = max_hit_points / 2 - hit_points;
-        if (damage > 0 && x_chance_in_y(damage, damage + hit_points)
+        if (damage > 0
+            && (x_chance_in_y(damage, damage + hit_points)
+                || type == MONS_GOJI && hit_points * 5 <= max_hit_points * 2)
             && flavour != BEAM_TORMENT_DAMAGE)
         {
-            bool fly_died = coinflip();
+            bool mount_died = type != MONS_GOJI && coinflip();
             monster_type dead_mon     = MONS_PROGRAM_BUG;
             int old_hp                = hit_points;
             auto old_flags            = flags;
@@ -6156,18 +6290,18 @@ void monster::react_to_damage(const actor *oppressor, int damage,
             int8_t old_ench_countdown = ench_countdown;
             string old_name = mname;
 
-            if (!fly_died)
+            if (!mount_died)
                 monster_drop_things(this, mons_aligned(oppressor, &you));
 
-            if (type == MONS_SPRIGGAN_RIDER)
+            if (mount_died)
             {
-                type = fly_died ? MONS_SPRIGGAN : MONS_HORNET;
-                dead_mon = fly_died ? MONS_HORNET : MONS_SPRIGGAN;
+                dead_mon = mons_mount_type(type);
+                type = mons_rider_type(type);
             }
-            else if (type == MONS_GOBLIN_RIDER)
+            else
             {
-                type = fly_died ? MONS_GOBLIN : MONS_WYVERN;
-                dead_mon = fly_died ? MONS_WYVERN : MONS_GOBLIN;
+                dead_mon = mons_rider_type(type);
+                type = mons_mount_type(type);
             }
 
             define_monster(*this);
@@ -6176,6 +6310,11 @@ void monster::react_to_damage(const actor *oppressor, int damage,
             enchantments   = old_ench;
             ench_cache     = old_ench_cache;
             ench_countdown = old_ench_countdown;
+            if (type == MONS_GHOST_MOTH)
+            {
+                add_ench(mon_enchant(ENCH_INVIS, this, INFINITE_DURATION));
+                mons_add_blame(this, "once ridden by Goji");
+            }
             // Keep the rider's name, if it had one (Mercenary card).
             if (!old_name.empty())
                 mname = old_name;
@@ -6188,10 +6327,10 @@ void monster::react_to_damage(const actor *oppressor, int damage,
                   ? oppressor->mindex() : NON_MONSTER);
 
             // Now clear the name, if the rider just died.
-            if (!fly_died)
+            if (!mount_died)
                 mname.clear();
 
-            if (fly_died && !is_habitable(pos()))
+            if (mount_died && !is_habitable(pos()))
             {
                 hit_points = 0;
                 if (observable())
@@ -6205,7 +6344,7 @@ void monster::react_to_damage(const actor *oppressor, int damage,
                          name(DESC_THE).c_str());
                 }
             }
-            else if (fly_died && observable())
+            else if (mount_died && observable())
             {
                 mprf(jtransc("%s falls from its now dead mount."),
                      name(DESC_THE).c_str());
@@ -6224,6 +6363,8 @@ void monster::react_to_damage(const actor *oppressor, int damage,
             props[EMERGENCY_CLONE_KEY].get_bool() = true;
         }
     }
+    else if (type == MONS_THORN_HUNTER)
+        thorn_hunter_raise_barrier(*this, true);
 
     else if (type == MONS_BAI_SUZHEN && hit_points < max_hit_points * 2 / 3
                                      && hit_points - damage > 0)
@@ -6241,6 +6382,7 @@ void monster::react_to_damage(const actor *oppressor, int damage,
             case MSLOT_ALT_WEAPON:
             case MSLOT_MISSILE:
             case MSLOT_ARMOUR:
+            case MSLOT_AUX_ARMOUR:
             case MSLOT_SHIELD:
                 return true;
             default:
@@ -6282,13 +6424,7 @@ int monster::reach_range(bool include_weapon) const
     for (int i = 0; i < MAX_NUM_ATTACKS; ++i)
     {
         const mon_attack_def attk(mons_attack_spec(*this, i));
-        if (flavour_has_reach(attk.flavour) && attk.damage)
-        {
-            if (attk.flavour == AF_RIFT)
-                range = 3;
-            else
-                range = max(2, range);
-        }
+        range = max(range, attk.reach);
     }
 
     if (include_weapon)
@@ -6298,10 +6434,18 @@ int monster::reach_range(bool include_weapon) const
             range = max(range, weapon_reach(*wpn));
     }
 
-    if (type == MONS_PLAYER_SHADOW && you.form == transformation::aqua)
-        range += 2;
+    range += reach_range_bonus();
 
     return range;
+}
+
+int monster::reach_range_bonus() const
+{
+    int bonus = 0;
+    if (type == MONS_PLAYER_SHADOW && you.form == transformation::aqua)
+        bonus += 2;
+
+    return bonus;
 }
 
 void monster::steal_item_from_player()
@@ -6451,6 +6595,17 @@ void monster::steal_item_from_player()
         return;
     item_def& new_item = *tmp;
 
+    // If Maurice steals a melee weapon, let him wield it (assuming he thinks
+    // it's better than we he already has.)
+    if (mslot == MSLOT_ALT_WEAPON && !is_range_weapon(new_item)
+        && !is_range_weapon(*mslot_item(MSLOT_WEAPON))
+        && wants_weapon(new_item)
+        && weapon_score(new_item) > weapon_score(*mslot_item(MSLOT_WEAPON)))
+    {
+        swap_weapons();
+        drop_item(MSLOT_ALT_WEAPON, "");
+    }
+
     // You'll want to autopickup it after killing Maurice.
     new_item.flags |= ISFLAG_THROWN;
 }
@@ -6521,7 +6676,11 @@ item_def* monster::take_item(int steal_what, mon_inv_type mslot,
     new_item.set_holding_monster(*this);
 
     if (mslot != MSLOT_ALT_WEAPON || mons_wields_two_weapons(*this))
+    {
         equip_message(new_item);
+        if (item_affects_agrid(new_item))
+            invalidate_agrid();
+    }
 
     // Item is gone from player's inventory.
     dec_inv_item_quantity(steal_what, new_item.quantity);
@@ -6547,12 +6706,11 @@ item_def* monster::disarm()
                                  || !feat_eliminates_items(env.grid(pos())));
 
     if (!mons_wpn
-        || mons_wpn->cursed()
         || mons_class_is_animated_object(type)
         || !adjacent(you.pos(), pos())
         || !you.can_see(*this)
         || !mon_tile_ok
-        || mons_wpn->flags & ISFLAG_SUMMONED
+        || mons_wpn->summoned()
         || type == MONS_ORC_APOSTLE)
     {
         return nullptr;
@@ -6560,7 +6718,7 @@ item_def* monster::disarm()
 
     drop_item(MSLOT_WEAPON, false);
 
-    // XXX: assumes nothing's re-ordering items - e.g. gozag gold
+    // XXX: assumes nothing's re-ordering items
     if (your_tile_ok)
         move_top_item(pos(), you.pos());
 
@@ -6631,7 +6789,7 @@ bool monster::attempt_escape()
 
     if (x_chance_in_y(escape_pow, hold_pow))
     {
-        stop_being_constricted(true);
+        stop_being_constricted();
         return true;
     }
     else
@@ -6696,13 +6854,14 @@ bool monster::is_illusion() const
 
 bool monster::is_divine_companion() const
 {
-    return attitude == ATT_FRIENDLY
+    return base_attitude == ATT_FRIENDLY
            && !is_summoned()
            // Orcs from Blood for Blood still count as god gifts, but should not
            // be considered companions for most functions - only apostles should
            && ((mons_is_god_gift(*this, GOD_BEOGH) && type == MONS_ORC_APOSTLE)
                || mons_is_god_gift(*this, GOD_YREDELEMNUL)
-               || mons_is_god_gift(*this, GOD_HEPLIAKLQANA))
+               || mons_is_god_gift(*this, GOD_HEPLIAKLQANA)
+               || mons_is_xom_guardian(*this))
            && mons_can_use_stairs(*this);
 }
 
@@ -6711,7 +6870,7 @@ bool monster::is_dragonkind() const
     if (actor::is_dragonkind())
         return true;
 
-    if (mons_is_zombified(*this) && mons_class_is_draconic(base_monster))
+    if (is_derived() && mons_class_is_draconic(base_monster))
         return true;
 
     if (mons_is_ghost_demon(type) && species::is_draconian(ghost->species))
@@ -6732,6 +6891,7 @@ bool monster::is_jumpy() const
 {
     return type == MONS_JUMPING_SPIDER
         || type == MONS_BOULDER_BEETLE
+        || type == MONS_MANNEQUIN
         || mons_species() == MONS_BARACHI;
 }
 
@@ -6742,7 +6902,14 @@ int monster::spell_hd(spell_type spell) const
     UNUSED(spell);
     int hd = get_hit_dice();
     if (mons_is_hepliaklqana_ancestor(type))
+    {
         hd = max(1, hd * 2 / 3);
+        if (type == MONS_ANCESTOR_ELEMENTALIST && get_experience_level() >= 13)
+            hd += 5;
+    }
+    if (type == MONS_MANNEQUIN)
+        hd = max(1, hd / 2);
+
     if (has_ench(ENCH_IDEALISED))
         hd *= 2;
     if (has_ench(ENCH_FIGMENT))
@@ -6773,12 +6940,13 @@ void monster::remove_summons(bool check_attitude)
 {
     for (monster_iterator mi; mi; ++mi)
     {
-        if ((!check_attitude || attitude != mi->attitude)
-            && mi->summoner == mid
-            && mi->is_summoned()
-            && !(mi->flags & MF_PERSISTS))
+        if ((!check_attitude || base_attitude != mi->base_attitude)
+            && mi->summoner == mid)
         {
-            mi->del_ench(ENCH_SUMMON_TIMER);
+            if (mi->is_summoned() && !(mi->flags & MF_PERSISTS))
+                mi->del_ench(ENCH_SUMMON_TIMER);
+            else if (mi->type == MONS_SPECTRAL_WEAPON)
+                end_spectral_weapon(*mi, false);
         }
     }
 }
@@ -6805,9 +6973,8 @@ bool monster::angered_by_attacks() const
 {
     return !has_ench(ENCH_FRENZIED)
             && !mons_is_avatar(type)
-            && !mons_class_is_zombified(type)
+            && !mons_class_is_derived(type)
             && !is_divine_companion()
-            && !testbits(flags, MF_DEMONIC_GUARDIAN)
             && !((holiness() & MH_NONLIVING) && mons_intel(*this) == I_BRAINLESS);
 }
 
@@ -6871,8 +7038,11 @@ bool monster::is_peripheral() const
  */
 int monster::threat_range(bool include_lof_requiring, bool include_lof_ignoring) const
 {
-    if (include_lof_requiring && (launcher() || missiles()))
+    if (include_lof_requiring
+        && (launcher() || missiles() || type == MONS_BATTLESPHERE || type == MONS_CHAOS_BATTLESHAPE))
+    {
         return LOS_RADIUS;
+    }
 
     if (include_lof_ignoring && mons_has_los_ability(type))
         return LOS_RADIUS;
@@ -6911,4 +7081,26 @@ int monster::threat_range(bool include_lof_requiring, bool include_lof_ignoring)
     }
 
     return range;
+}
+
+/**
+ * Possibly inform the player about this monster's location and presence,
+ * if it is invisible but otherwise in LoS (eg: after shooting something at
+ * them or being attacked by them.)
+ *
+ * @param reveal_position   If true (the default), unambiguously reveals the
+ *                          monster's current position. If false (for instance,
+ *                          if a monster does something that only suggests it is
+ *                          'somewhere in LoS'), add only a general hint to
+ *                          invis knowledge.
+ */
+void monster::sense_if_invisible(bool reveal_position)
+{
+    if (!has_ench(ENCH_INVIS) || visible_to(&you) || !you.see_cell(pos()))
+        return;
+
+    if (reveal_position)
+        flags |= MF_KNOWN_INVISIBLE;
+
+    env.invis_knowledge.update(*this, reveal_position);
 }

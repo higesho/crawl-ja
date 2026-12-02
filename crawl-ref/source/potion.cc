@@ -16,6 +16,7 @@
 #include "art-enum.h"
 #include "cloud.h"
 #include "english.h"
+#include "fight.h"
 #include "god-conduct.h"
 #include "god-passive.h"
 #include "god-wrath.h" // reduce_xp_penance
@@ -110,10 +111,6 @@ public:
         }
         if (!you.can_potion_heal(true) || temp && you.hp == you.hp_max)
         {
-            // It's not useless to drink at full health if you could hit things.
-            if (you.has_mutation(MUT_DRUNKEN_BRAWLING) && has_drunken_brawl_targets())
-                return true;
-
             if (reason)
                 *reason = jtrans("You have no ailments to cure.");
             return false;
@@ -190,10 +187,6 @@ public:
         }
         if (temp && you.hp == you.hp_max)
         {
-            // It's not useless to drink at full health if you could hit things.
-            if (you.has_mutation(MUT_DRUNKEN_BRAWLING) && has_drunken_brawl_targets())
-                return true;
-
             if (reason)
                 *reason = jtrans("Your health is already full.");
             return false;
@@ -558,12 +551,15 @@ public:
 
     bool effect(bool=true, int pow = 40, bool=true) const override
     {
+        const int sp_gain = (650 + 140 * you.skill_cost_level) * pow / 40;
+
         if (player_under_penance(GOD_HEPLIAKLQANA))
         {
             simple_god_message(jtransc(" appreciates the memories."), false,
                                GOD_HEPLIAKLQANA);
-            reduce_xp_penance(GOD_HEPLIAKLQANA,
-                              750 * you.experience_level * pow / 40);
+            int skill_xp_gain = skill_experience_for_skill_points(sp_gain);
+            int xp_gain = skill_xp_gain / 10;
+            reduce_xp_penance(GOD_HEPLIAKLQANA, xp_gain);
             return true;
         }
 
@@ -579,14 +575,13 @@ public:
             mpr(jtrans("A flood of memories washes over you."));
 
         // these are included in default force_more_message
-        const int exp = 7500 * you.experience_level * pow / 40;
+
+        // This shouldn't slow down future normal training
+        you.skill_points_available += sp_gain;
         if (you.has_mutation(MUT_DISTRIBUTED_TRAINING))
-        {
-            you.exp_available += exp;
             train_skills();
-        }
         else
-            skill_menu(SKMF_EXPERIENCE, exp);
+            skill_menu(SKMF_EXPERIENCE);
 
         // the player might meet training targets and need to choose
         // skills
@@ -617,10 +612,6 @@ public:
         }
         else if (temp && you.magic_points == you.max_magic_points)
         {
-            // It's not useless to drink at full health if you could hit things.
-            if (you.has_mutation(MUT_DRUNKEN_BRAWLING) && has_drunken_brawl_targets())
-                return true;
-
             if (reason)
                 *reason = jtrans("Your magic is already full.");
             return false;
@@ -677,6 +668,54 @@ public:
 
         // Duration scaling is handled in go_berserk().
         you.go_berserk(was_known, is_potion);
+        return true;
+    }
+
+    bool quaff(bool was_known) const override
+    {
+        if (was_known
+            && (!check_known_quaff() || !berserk_check_wielded_weapon()))
+        {
+            return false;
+        }
+
+        if (effect(was_known))
+            xom_is_stimulated(50);
+        return true;
+    }
+};
+
+class PotionBerserkSage : public PotionEffect
+{
+private:
+    PotionBerserkSage() : PotionEffect(POT_BERSERK_SAGE) { }
+    DISALLOW_COPY_AND_ASSIGN(PotionBerserkSage);
+public:
+    static const PotionBerserkSage &instance()
+    {
+        static PotionBerserkSage inst; return inst;
+    }
+
+    bool can_quaff(string *reason = nullptr, bool temp = true) const override
+    {
+        return you.can_go_berserk(true, true, true, reason, temp);
+    }
+
+    bool effect(bool /*was_known*/ = true, int = 40, bool is_potion = true) const override
+    {
+        if (you.is_lifeless_undead())
+        {
+            mpr("You feel slightly irritated.");
+            return false;
+        }
+
+        const int dur = _scale_pot_duration(random_range(20, 30), is_potion);
+
+        mpr("You gain both the wisdom and the impatience of a great sage.");
+        inc_mp(you.max_magic_points);
+        you.increase_duration(DUR_BRILLIANCE, dur);
+        you.duration[DUR_IRRITATED] = random_range(40, 60);
+
         return true;
     }
 
@@ -761,7 +800,7 @@ public:
 
     bool effect(bool was_known = true, int=40, bool is_potion = true) const override
     {
-        if (you.form == transformation::death) // Gozag potion petition
+        if (you.form == transformation::death) // Gozag blessing
         {
             mpr(jtrans("You're too dead to put down roots!"));
             return false;
@@ -795,7 +834,8 @@ public:
         if (effect(was_known))
         {
             you.transform_uncancellable = true;
-            did_god_conduct(DID_CHAOS, 10, was_known);
+            if (!was_known)
+                god_forgive_inadvertent_act(FORBID_TRANSFORMATION);
         }
         else
             mpr(jtrans("You feel woody for a moment."));
@@ -859,24 +899,18 @@ public:
         if (was_known && !check_known_quaff())
             return false;
 
-        string msg = jtrans(you.rmut_from_item()
-            ? "Really drink that potion of mutation while resistant to mutation?"
-            : "Really drink that potion of mutation?");
-        const bool zin_check = you_worship(GOD_ZIN)
-                            && !have_passive(passive_t::cleanse_mut_potions);
-        // 日本語では確認の問いを最後に置く
-        if (zin_check)
-            msg = jtrans("Zin will disapprove.") + msg;
-        if (was_known && (zin_check || you.rmut_from_item())
-                      && !yesno(msg.c_str(), false, 'n'))
+        if (was_known && you.rmut_from_item()
+            && !yesno("Really drink that potion of mutation while resistant to mutation?", false, 'n'))
         {
             canned_msg(MSG_OK);
             return false;
         }
 
-        effect();
-        if (zin_check)
-            did_god_conduct(DID_DELIBERATE_MUTATING, 15, was_known);
+        if (effect() && !was_known
+            && !have_passive(passive_t::cleanse_mut_potions))
+        {
+            god_forgive_inadvertent_act(FORBID_TRANSFORMATION);
+        }
         return true;
     }
 };
@@ -892,6 +926,23 @@ public:
         static PotionMoonshine inst; return inst;
     }
 
+    bool can_quaff(string *reason = nullptr, bool temp = true) const override
+    {
+        if (!temp)
+            return true;
+
+        // Oni drunk brawling will skip this check if any monsters are in range,
+        // so this is entirely for the case where there isn't.
+        if (reason)
+        {
+            if (you.has_mutation(MUT_DRUNKEN_BRAWLING))
+                *reason = "There's no one nearby to share it with.";
+            else
+                *reason = "Now is no time to get drunk.";
+        }
+        return false;
+    }
+
     bool effect(bool=true, int=40, bool is_potion = true) const override
     {
         mpr(jtrans("You feel tipsy."));
@@ -904,6 +955,84 @@ public:
     {
         if (effect())
             xom_is_stimulated( 50 / _xom_factor(was_known));
+        return true;
+    }
+};
+
+class PotionMist : public PotionEffect
+{
+private:
+    PotionMist() : PotionEffect(POT_MIST) { }
+    DISALLOW_COPY_AND_ASSIGN(PotionMist);
+public:
+    static const PotionMist &instance()
+    {
+        static PotionMist inst; return inst;
+    }
+
+    bool effect(bool= true, int=40, bool is_potion = true) const override
+    {
+        const int dur = _scale_pot_duration(random_range(15, 25), is_potion);
+        if (you.is_insubstantial())
+            mprf(MSGCH_DURATION, "You become very slightly more insubstantial.");
+        else
+            mprf(MSGCH_DURATION, "Your body becomes insubstantial.");
+        you.increase_duration(DUR_INSUBSTANTIAL, dur, 40);
+
+        you.stop_being_caught();
+        you.stop_being_constricted();
+        if (you.duration[DUR_STICKY_FLAME])
+        {
+            mprf(MSGCH_RECOVERY, "The liquid fire falls away from your body.");
+            end_sticky_flame_player();
+        }
+        if (you.duration[DUR_PETRIFYING])
+        {
+            mprf(MSGCH_RECOVERY, "You body stops petrifying.");
+            you.duration[DUR_PETRIFYING] = 0;
+            you.redraw_evasion = true;
+        }
+        if (you.duration[DUR_BARBS])
+        {
+            mprf(MSGCH_RECOVERY, "The spiked barbs fall from your body.");
+            you.duration[DUR_BARBS] = 0;
+            you.attribute[ATTR_BARBS_POW] = 0;
+            you.props.erase(BARBS_MOVE_KEY);
+        }
+
+        return true;
+    }
+
+    bool quaff(bool was_known) const override
+    {
+        effect(was_known);
+        return true;
+    }
+};
+
+class PotionExpedience : public PotionEffect
+{
+private:
+    PotionExpedience() : PotionEffect(POT_EXPEDIENCE) { }
+    DISALLOW_COPY_AND_ASSIGN(PotionExpedience);
+public:
+    static const PotionExpedience &instance()
+    {
+        static PotionExpedience inst; return inst;
+    }
+
+    bool effect(bool= true, int=40, bool is_potion = true) const override
+    {
+        const int dur = _scale_pot_duration(random_range(12, 18), is_potion);
+        you.duration[DUR_RAMPAGE_MAX] += dur * BASELINE_DELAY;
+        mprf(MSGCH_DURATION, "You feel in a tremendous hurry.");
+
+        return true;
+    }
+
+    bool quaff(bool was_known) const override
+    {
+        effect(was_known);
         return true;
     }
 };
@@ -926,6 +1055,9 @@ static const unordered_map<potion_type, const PotionEffect*, std::hash<int>> pot
     { POT_MUTATION, &PotionMutation::instance(), },
     { POT_RESISTANCE, &PotionResistance::instance(), },
     { POT_LIGNIFY, &PotionLignify::instance(), },
+    { POT_MIST, &PotionMist::instance(), },
+    { POT_BERSERK_SAGE, &PotionBerserkSage::instance(), },
+    { POT_EXPEDIENCE, &PotionExpedience::instance(), },
 };
 
 const PotionEffect* get_potion_effect(potion_type pot)
@@ -950,6 +1082,7 @@ static const map<potion_type, string> _spore_msg =
     { POT_MAGIC, "magical" },
     { POT_BERSERK_RAGE, "infuriating" },
     { POT_RESISTANCE, "bolstering" },
+    { POT_MIST, "insubstantial" },
 };
 
 static void _handle_potion_fungus(potion_type potion)
@@ -1013,6 +1146,9 @@ bool quaff_potion(item_def &potion, bool force)
             mpr(jtrans("You extract magical energy from the potion."));
             inc_mp(random_range(5, 9));
         }
+
+        if (you.form == transformation::mistmane)
+            mistmane_quaff_potion(ptyp);
 
         if (you.has_mutation(MUT_POTION_FUNGUS))
             _handle_potion_fungus(ptyp);
@@ -1086,6 +1222,9 @@ bool mons_benefits_from_potion(const monster& mon, potion_type potion)
         case POT_RESISTANCE:
             return !mon.has_ench(ENCH_RESISTANCE);
 
+        case POT_MIST:
+            return !mon.is_insubstantial();
+
         default:
             return false;
     }
@@ -1143,6 +1282,11 @@ void mons_potion_effect(monster& mon, potion_type potion, const actor& source)
 
         case POT_RESISTANCE:
             enchant_actor_with_flavour(&mon, &source, BEAM_RESISTANCE);
+            break;
+
+        case POT_MIST:
+            simple_monster_message(mon, " becomes insubstantial!");
+            mon.add_ench(mon_enchant(ENCH_INSUBSTANTIAL, &source, random_range(300, 450)));
             break;
 
         default:

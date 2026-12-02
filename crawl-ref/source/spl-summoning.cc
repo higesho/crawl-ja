@@ -54,6 +54,7 @@
 #include "mon-pathfind.h"
 #include "mon-place.h"
 #include "mon-speak.h"
+#include "movement.h"
 #include "mutation.h"
 #include "place.h" // absdungeon_depth
 #include "player-equip.h"
@@ -63,6 +64,7 @@
 #include "religion.h"
 #include "shout.h"
 #include "spl-book.h"
+#include "spl-transloc.h"
 #include "spl-util.h"
 #include "spl-zap.h"
 #include "state.h"
@@ -420,11 +422,6 @@ spret cast_sphinx_sisters(const actor& caster, int pow, bool fail)
 
     fail_check();
 
-    // Remove old sphinxes first, so that we can ensure getting one of each type.
-    for (monster_iterator mi; mi; ++mi)
-        if (mi->was_created_by(caster, SPELL_SPHINX_SISTERS))
-            monster_die(**mi, KILL_TIMEOUT, NON_MONSTER);
-
     int dur = summ_dur(2);
 
     mgen_data mdata = _summon_data(caster, MONS_SPHINX_MARAUDER, dur,
@@ -691,60 +688,15 @@ spret cast_summon_mana_viper(int pow, bool fail)
     return spret::success;
 }
 
-// This assumes that the specified monster can go berserk.
-static void _make_mons_berserk_summon(monster* mon)
+// Used by Brothers in Arms (both player and monster-cast) and Trog wrath.
+bool summon_berserker(actor *caster, monster_type type)
 {
-    mon->go_berserk(false);
-    mon_enchant berserk = mon->get_ench(ENCH_BERSERK);
-    mon_enchant timer = mon->get_ench(ENCH_SUMMON_TIMER);
-
-    // Let Trog's gifts berserk longer, and set the abjuration timeout
-    // to the berserk timeout.
-    berserk.duration = berserk.duration * 3 / 2;
-    timer.duration = berserk.duration;
-    mon->update_ench(berserk);
-    mon->update_ench(timer);
-}
-
-// This is actually one of Trog's wrath effects.
-bool summon_berserker(int pow, actor *caster, monster_type override_mons)
-{
-    monster_type mon = MONS_PROGRAM_BUG;
-
-    const int dur = min(2 + (random2(pow) / 4), 6);
-
-    if (override_mons != MONS_PROGRAM_BUG)
-        mon = override_mons;
-    else
-    {
-        if (pow <= 100)
-        {
-            // bears
-            mon = random_choose(MONS_BLACK_BEAR, MONS_POLAR_BEAR);
-        }
-        else if (pow <= 140)
-        {
-            // ogres
-            mon = random_choose_weighted(1, MONS_TWO_HEADED_OGRE, 2, MONS_OGRE);
-        }
-        else if (pow <= 180)
-        {
-            // trolls
-            mon = random_choose_weighted(3, MONS_TROLL,
-                                         3, MONS_DEEP_TROLL,
-                                         2, MONS_IRON_TROLL);
-        }
-        else
-        {
-            // giants
-            mon = random_choose(MONS_CYCLOPS, MONS_STONE_GIANT);
-        }
-    }
-
-    mgen_data mg(mon, caster ? BEH_COPY : BEH_HOSTILE,
+    mgen_data mg(type, caster ? BEH_COPY : BEH_HOSTILE,
                  caster ? caster->pos() : you.pos(),
                  _auto_autofoe(caster),
                  MG_AUTOFOE, GOD_TROG);
+
+    const int dur = (24 + random2avg(24, 2)) * BASELINE_DELAY;
 
     if (!caster)
     {
@@ -753,35 +705,18 @@ bool summon_berserker(int pow, actor *caster, monster_type override_mons)
         mg.extra_flags |= (MF_NO_REWARD | MF_HARD_RESET);
     }
     else
-        mg.set_summoned(caster, MON_SUMM_AID, summ_dur(dur));
+        mg.set_summoned(caster, MON_SUMM_AID, dur);
 
     monster *mons = create_monster(mg);
 
     if (!mons)
         return false;
 
-    _make_mons_berserk_summon(mons);
+    // Make the berserking last slightly less time than the berserker themselves,
+    // so we can see them looking exhausted at the end. It's flavourful!
+    mons->add_ench(mon_enchant(ENCH_BERSERK, mons, dur - random_range(30, 60)));
+    simple_monster_message(*mons, " goes berserk!");
     return true;
-}
-
-spret cast_summon_berserker(int pow, bool fail)
-{
-    static const vector<monster_type> types = { MONS_BLACK_BEAR,
-                                                MONS_POLAR_BEAR,
-                                                MONS_TWO_HEADED_OGRE,
-                                                MONS_OGRE,
-                                                MONS_TROLL,
-                                                MONS_DEEP_TROLL,
-                                                MONS_IRON_TROLL,
-                                                MONS_CYCLOPS,
-                                                MONS_STONE_GIANT };
-    if (!player_summon_check(types))
-        return spret::abort;
-
-    fail_check();
-
-    summon_berserker(pow, &you);
-    return spret::success;
 }
 
 // Not a spell. Rather, this is TSO's doing.
@@ -791,7 +726,7 @@ bool summon_holy_warrior(int pow, bool punish)
                  punish ? BEH_HOSTILE : BEH_FRIENDLY,
                  you.pos(), MHITYOU, MG_FORCE_BEH | MG_AUTOFOE, GOD_SHINING_ONE);
     mg.set_summoned(punish ? 0 : &you, SPELL_NO_SPELL,
-                    summ_dur(punish ? 0 : min(2 + (random2(pow) / 4), 6)));
+                    punish ? 0 : random_range(800, 1100) + pow * 5);
 
     if (punish)
     {
@@ -900,6 +835,13 @@ static bool _check_tukima_validity(const actor *target)
         return false;
     }
 
+    // Our god won't let us animate a weapon they abhor.
+    if (god_forbids_item(*wpn))
+    {
+        simple_god_message(" forbids you from animating such a foul weapon!");
+        return false;
+    }
+
     return true;
 }
 
@@ -947,18 +889,9 @@ static void _animate_weapon(int pow, actor* target)
     ASSERT(montarget->inv[wp_slot] != NON_ITEM);
     ASSERT(&env.item[montarget->inv[wp_slot]] == wpn);
 
-    montarget->unequip(wp_slot, false, true);
-
-    // Find out what our god thinks before killing the item.
-    conduct_type why = god_hates_item_handling(*wpn);
+    montarget->unequip(wp_slot);
 
     wpn->clear();
-
-    if (why)
-    {
-        simple_god_message(jtransc(" booms: How dare you animate that foul thing!"));
-        did_god_conduct(why, 10, true, mons);
-    }
 }
 
 /**
@@ -1248,34 +1181,82 @@ spret summon_shadow_creatures()
     return spret::success;
 }
 
-bool can_cast_malign_gateway()
+spret summon_frog()
 {
-    timeout_malign_gateways(0);
+    if (!you_can_see_habitable_spot_near(HT_AMPHIBIOUS, 4))
+    {
+        canned_msg(MSG_NO_AVAILABLE_SPACE);
+        return spret::abort;
+    }
 
-    return count_malign_gateways() < 1;
+    if (stop_summoning_prompt())
+        return spret::abort;
+
+    int pow = random_range(you.experience_level / 2, you.experience_level);
+    monster_type type;
+
+    if (pow >= 18)
+        type = MONS_GOLIATH_FROG;
+    else if (pow >= 12)
+        type = MONS_CANE_TOAD;
+    else if (pow >= 7)
+        type = MONS_BLINK_FROG;
+    else
+        type = MONS_BULLFROG;
+
+    mgen_data mg(type, BEH_FRIENDLY, you.pos(),
+                 MHITYOU, MG_FORCE_BEH | MG_AUTOFOE | MG_NO_OOD);
+    mg.set_summoned(&you, -1, summ_dur(4));
+    mg.set_range(1, 4);
+
+    if (monster *mons = create_monster(mg))
+    {
+        mons->add_ench(mon_enchant(ENCH_REGENERATION, &you, INFINITE_DURATION));
+
+        if (pow > 22)
+            mons->add_ench(mon_enchant(ENCH_MIGHT, &you, INFINITE_DURATION));
+
+        mpr("You hear a cheerful croaking...");
+    }
+    else
+        mpr("You hear a very distant croak, but nothing seems to happen.");
+
+    return spret::success;
 }
 
-static bool _is_malign_gateway_summoning_spot(const actor& caster,
-    const coord_def location,
-    bool targeting)
+bool can_cast_malign_gateway(const actor& caster)
 {
+    return count_malign_gateways(caster) < 1;
+}
+
+bool is_gateway_target(const actor& caster, coord_def location, bool only_known)
+{
+    const int dist = grid_distance(caster.pos(), location);
+
+    // location is too close or too far
+    if (dist < 2 || dist > you.current_vision)
+        return false;
+
     if (!in_bounds(location)
         || !feat_is_malign_gateway_suitable(env.grid(location)))
     {
         return false;
     }
 
+    if (!caster.see_cell_no_trans(location))
+        return false;
+
     const actor* const creature = actor_at(location);
     if (creature)
     {
-        if (!targeting)
+        if (!only_known)
             return false;
 
-        if (creature->visible_to(&caster))
+        if (caster.aware_of(*creature))
             return false;
     }
 
-    if (targeting)
+    if (only_known)
     {
         for (adjacent_iterator ai(location); ai; ++ai)
         {
@@ -1287,56 +1268,15 @@ static bool _is_malign_gateway_summoning_spot(const actor& caster,
     else if (count_neighbours_with_func(location, &feat_is_solid) != 0)
         return false;
 
-    if (!caster.see_cell_no_trans(location))
-        return false;
-
     return true;
-}
-
-bool is_gateway_target(const actor& caster, coord_def location)
-{
-    const coord_def delta = location - caster.pos();
-
-    // location is to close
-    if (delta.rdist() < 2)
-        return false;
-
-    int abs_x = abs(delta.x);
-    int abs_y = abs(delta.y);
-
-    // Monster range of vision is equal to player range of vision, so this
-    // is accurate for mosters to.
-    const int current_vision = you.current_vision;
-
-    // location is to far
-    if (abs_x > current_vision || abs_y > current_vision)
-        return false;
-
-    return _is_malign_gateway_summoning_spot(caster, location, true);
 }
 
 coord_def find_gateway_location(actor* caster)
 {
     vector<coord_def> points;
-
-    // Monster range of vision is equal to player range of vision, so this
-    // is accurate for mosters to.
-    const int current_vision = you.current_vision;
-
-    for (int x = -current_vision; x <= current_vision; ++x)
-    {
-        for (int y = -current_vision; y <= current_vision; ++y)
-        {
-            const coord_def delta{ x, y };
-            // location is to close
-            if (delta.rdist() < 2)
-                continue;
-
-            const coord_def test = caster->pos() + delta;
-            if (_is_malign_gateway_summoning_spot(*caster, test, false))
-                points.push_back(test);
-        }
-    }
+    for (radius_iterator ri(caster->pos(), LOS_NO_TRANS, true); ri; ++ri)
+        if (is_gateway_target(*caster, *ri, false))
+            points.push_back(*ri);
 
     if (points.empty())
         return coord_def(0, 0);
@@ -1344,21 +1284,19 @@ coord_def find_gateway_location(actor* caster)
     return points[random2(points.size())];
 }
 
-void create_malign_gateway(coord_def point, beh_type beh, string cause,
-                           int pow, bool is_player)
+void create_malign_gateway(coord_def point, mid_t owner, beh_type beh,
+                           string cause, int pow)
 {
-    const int malign_gateway_duration = BASELINE_DELAY * (random2(2) + 1);
+    const int malign_gateway_delay = BASELINE_DELAY * random_range(2, 3)
+                                        + (owner == MID_PLAYER ? player_speed() : 0);
     env.markers.add(new map_malign_gateway_marker(point,
-                            malign_gateway_duration,
-                            is_player,
-                            is_player ? "" : cause,
-                            beh,
-                            GOD_NO_GOD,
-                            pow));
-    env.markers.clear_need_activate();
-    env.grid(point) = DNGN_MALIGN_GATEWAY;
-    set_terrain_changed(point);
-
+                            malign_gateway_delay,
+                            pow,
+                            fuzz_value(300, 60, 40),
+                            owner,
+                            cause,
+                            beh));
+    temp_change_terrain(point, DNGN_MALIGN_GATEWAY, INFINITE_DURATION, TERRAIN_CHANGE_MALIGN_GATEWAY);
     noisy(spell_effect_noise(SPELL_MALIGN_GATEWAY), point);
     mprf(MSGCH_WARN, jtransc("The dungeon shakes, a horrible noise fills the air, "
                      "and a portal to some otherworldly place is opened!"));
@@ -1385,13 +1323,12 @@ spret cast_malign_gateway(actor * caster, int pow, bool fail, bool test)
 
         create_malign_gateway(
             point,
+            caster->mid,
             is_player ? BEH_FRIENDLY
                       : attitude_creation_behavior(
-                          caster->as_monster()->attitude),
-            is_player ? ""
-                      : caster->as_monster()->full_name(DESC_A),
-            pow,
-            is_player);
+                          caster->as_monster()->attitude()),
+            "",
+            pow);
 
         return spret::success;
     }
@@ -1505,7 +1442,7 @@ spret cast_summon_forest(actor* caster, int pow, bool fail, bool test)
              && !feat_is_endless(env.grid(*di))
              && x_chance_in_y(pow, 150)
              && (!act || act->is_habitable_feat(DNGN_TREE)))
-            || (env.grid(*di) == DNGN_FLOOR && x_chance_in_y(pow, 1250)
+            || (feat_is_floor(env.grid(*di)) && x_chance_in_y(pow, 1250)
                 && !act && !plant_forbidden_at(*di, true)))
         {
             temp_change_terrain(*di, DNGN_TREE, duration,
@@ -1583,18 +1520,6 @@ spret cast_haunt(int pow, const coord_def& where, bool fail)
         return spret::abort;
 
     monster* m = monster_at(where);
-
-    if (m == nullptr)
-    {
-        fail_check();
-        mpr(jtrans("An evil force gathers, but it quickly dissipates."));
-        return spret::success; // still losing a turn
-    }
-    else if (m->wont_attack())
-    {
-        mpr(jtrans("You cannot haunt those who bear you no hostility."));
-        return spret::abort;
-    }
 
     int mi = m->mindex();
     ASSERT(!invalid_monster_index(mi));
@@ -1835,6 +1760,14 @@ monster* find_battlesphere(const actor* agent)
         return nullptr;
 }
 
+monster* find_chaos_battleshape()
+{
+    if (you.props.exists(CHAOS_BATTLESHAPE_KEY))
+        return monster_by_mid(you.props[CHAOS_BATTLESHAPE_KEY].get_int());
+    else
+        return nullptr;
+}
+
 static int _battlesphere_hd(int pow, bool random = true)
 {
     if (random)
@@ -1906,9 +1839,7 @@ spret cast_battlesphere(actor* agent, int pow, bool fail)
     else
     {
         ASSERT(!find_battlesphere(agent));
-        mgen_data mg (MONS_BATTLESPHERE,
-                      agent->is_player() ? BEH_FRIENDLY
-                                         : SAME_ATTITUDE(agent->as_monster()),
+        mgen_data mg (MONS_BATTLESPHERE, SAME_ATTITUDE(agent),
                       agent->pos(), agent->mindex());
         mg.set_summoned(agent, SPELL_BATTLESPHERE, random_range(300, 500), false);
         mg.hd = _battlesphere_hd(pow);
@@ -2038,7 +1969,6 @@ static bool _battlesphere_should_fire(actor* target,
 
 static void _fire_battlesphere(monster* battlesphere, bolt& beam)
 {
-    beam.thrower = battlesphere->summoner == MID_PLAYER ? KILL_YOU : KILL_MON;
     beam.set_is_tracer(false);
 
     battlesphere->foe = actor_at(beam.target)->mindex();
@@ -2052,24 +1982,13 @@ static void _fire_battlesphere(monster* battlesphere, bolt& beam)
     beam.fire();
 
     // Decrement # of volleys left and possibly expire the battlesphere.
-    if (--battlesphere->battlecharge == 0)
+    if (battlesphere->type == MONS_BATTLESPHERE && --battlesphere->battlecharge == 0)
         end_battlesphere(battlesphere, false);
 }
 
-bool trigger_battlesphere(actor* agent)
+static bool _target_and_fire_battlesphere(actor* agent, monster* battlesphere)
 {
-    monster* battlesphere = find_battlesphere(agent);
-
-    // If we've somehow gotten separated from the battlesphere (ie:
-    // abyss level teleport), bail out and cancel the battlesphere bond
-    if (!battlesphere)
-    {
-        agent->props.erase(BATTLESPHERE_KEY);
-        return false;
-    }
-
-    // Scan visible enemies and pick the most injured one.
-    // (Not the one with the lowest hp - the one with the most hp *missing*.)
+    // Gather valid targets and exit if there aren't any.
     vector<actor*> targets;
     for (actor_near_iterator ai(agent, LOS_NO_TRANS); ai; ++ai)
         if (_is_valid_battlesphere_target(agent, *ai))
@@ -2078,12 +1997,18 @@ bool trigger_battlesphere(actor* agent)
     if (targets.empty())
         return false;
 
+    // Battlespheres try to target the most injured enemy - not the one with
+    // the lowest hp, but rather the one with the most *missing* hp.
+    // Xom's battleshape fires purely at random.
     shuffle_array(targets);
-    sort(targets.begin( ), targets.end( ), [](actor* a, actor* b)
+    if (battlesphere->type == MONS_BATTLESPHERE)
     {
-        return a->stat_maxhp() - a->stat_hp()
-               > b->stat_maxhp() - b->stat_hp();
-    });
+        sort(targets.begin( ), targets.end( ), [](actor* a, actor* b)
+        {
+            return a->stat_maxhp() - a->stat_hp()
+                > b->stat_maxhp() - b->stat_hp();
+        });
+    }
 
     actor* target = targets[0];
 
@@ -2096,7 +2021,6 @@ bool trigger_battlesphere(actor* agent)
     bolt beam;
     beam.source_name = battlesphere->name(DESC_YOUR).c_str();
     beam.name        = "barrage of energy";
-    beam.range       = LOS_RADIUS;
     beam.hit         = AUTOMATIC_HIT;
     beam.damage      = _battlesphere_damage(battlesphere->get_hit_dice());
     beam.glyph       = dchar_glyph(DCHAR_FIRED_ZAP);
@@ -2104,8 +2028,15 @@ bool trigger_battlesphere(actor* agent)
     beam.flavour     = BEAM_MMISSILE;
     beam.pierce      = false;
     beam.target      = target->pos();
-    beam.source_id   = battlesphere->mid;
-    beam.attitude    = mons_attitude(*battlesphere);
+    beam.set_agent(agent);
+
+    if (battlesphere->type == MONS_CHAOS_BATTLESHAPE)
+    {
+        beam.flavour = BEAM_CHAOS;
+        beam.ench_power = 8;
+        beam.name = "chaotic barrage";
+        beam.colour = ETC_RANDOM;
+    }
 
     coord_def fallback_pos;
     // First, just try to fire from our present position
@@ -2163,6 +2094,124 @@ bool trigger_battlesphere(actor* agent)
         return true;
     }
 
+    return false;
+}
+
+bool trigger_battlesphere(actor* agent)
+{
+    monster* battlesphere = find_battlesphere(agent);
+
+    // If we've somehow gotten separated from the battlesphere (ie:
+    // abyss level teleport), bail out and cancel the battlesphere bond
+    if (!battlesphere)
+    {
+        agent->props.erase(BATTLESPHERE_KEY);
+        return false;
+    }
+
+    return _target_and_fire_battlesphere(agent, battlesphere);
+}
+
+bool trigger_chaos_battleshape_melee()
+{
+    monster* battleshape = find_chaos_battleshape();
+    if (!battleshape || battleshape->has_ench(ENCH_SPELL_CHARGED))
+        return false;
+
+    if (_target_and_fire_battlesphere(&you, battleshape))
+    {
+        if (++battleshape->number >= 7)
+            battleshape->add_ench(mon_enchant(ENCH_SPELL_CHARGED, battleshape, INFINITE_DURATION));
+
+        return true;
+    }
+
+    return false;
+}
+
+static void _chaos_battleshape_random_zaps(vector<monster*>& targs, size_t max_targs, bool is_aoe)
+{
+    bolt beam(you, ZAP_CHAOS_BATTLESHAPE_FINALE, you.experience_level);
+    beam.safe_to_user = true;
+    beam.ench_power = 25;
+    beam.animate = false;
+
+    const unsigned int num_targs = min(max_targs, targs.size());
+    shuffle_array(targs);
+
+    const int draw_delay = 150 / num_targs;
+    if (!is_aoe)
+    {
+        for (size_t i = 0; i < targs.size() && i < num_targs; ++i)
+        {
+            if (you.see_cell(targs[i]->pos()))
+                flash_tile(targs[i]->pos(), ETC_RANDOM, draw_delay, TILE_BOLT_CHAOS);
+        }
+    }
+
+    for (size_t i = 0; i < targs.size() && i < num_targs; ++i)
+    {
+        if (!targs[i]->alive())
+            continue;
+
+        beam.source = targs[i]->pos();
+        beam.target = targs[i]->pos();
+
+        if (is_aoe)
+        {
+            bolt exp = beam;
+            exp.name = "explosive blast of chaos";
+            exp.ex_size = 1;
+            exp.animate = true;
+            exp.explode_delay = draw_delay;
+            exp.tile_explode = TILE_BOLT_CHAOS;
+            exp.explode();
+        }
+        else
+            beam.fire();
+    }
+}
+
+bool trigger_chaos_battleshape_spell(int spell_level)
+{
+    monster* battleshape = find_chaos_battleshape();
+    if (!battleshape || !battleshape->has_ench(ENCH_SPELL_CHARGED))
+        return false;
+
+    vector<monster*> targs;
+    for (monster_near_iterator mi(&you, LOS_NO_TRANS); mi; ++mi)
+        if (!mi->is_peripheral() && could_harm_enemy(&you, *mi))
+            targs.push_back(*mi);
+
+    if (targs.empty())
+        return false;
+
+    mprf(MSGCH_FRIEND_SPELL, "%s violently unleashes its stored power!",
+         battleshape->name(DESC_THE).c_str());
+
+    bool is_aoe = false;
+    int num_targs = 3;
+    int shooting_stars = 0;
+
+    if (spell_level >= 8)
+    {
+        is_aoe = true;
+        num_targs = 7;
+        shooting_stars = 12;
+    }
+    else if (spell_level >= 5)
+    {
+        num_targs = 5;
+        shooting_stars = 6;
+    }
+
+    _chaos_battleshape_random_zaps(targs, num_targs, is_aoe);
+    schedule_stardust_fineff(battleshape, 30 + you.experience_level * 3,
+                             shooting_stars, SHOOTING_STAR_BATTLESHAPE);
+    place_cloud(CLOUD_CHAOS, battleshape->pos(), random_range(3, 5), battleshape);
+    monster_die(*battleshape, KILL_RESET, NON_MONSTER);
+    you.duration[DUR_XOM_BATTLESHAPE_COOLDOWN] = random_range(120, 200);
+
     return true;
 }
 
@@ -2191,10 +2240,10 @@ spret cast_fulminating_prism(actor* caster, int pow, const coord_def& where,
         return spret::abort;
     }
 
-    actor* victim = monster_at(where);
+    monster* victim = monster_at(where);
     if (victim)
     {
-        if (caster->can_see(*victim))
+        if (caster->aware_of(*victim))
         {
             if (caster->is_player())
                 mpr(jtrans("You can't place the prism on a creature."));
@@ -2202,18 +2251,7 @@ spret cast_fulminating_prism(actor* caster, int pow, const coord_def& where,
         }
 
         fail_check();
-
-        // FIXME: maybe should do _paranoid_option_disable() here?
-        if (caster->is_player()
-            || (you.can_see(*caster) && you.see_cell(where)))
-        {
-            if (you.can_see(*victim))
-            {
-                mprf(jtransc("%s twitches."), victim->name(DESC_THE).c_str());
-            }
-            else
-                canned_msg(MSG_GHOSTLY_OUTLINE);
-        }
+        canned_msg(MSG_GHOSTLY_OUTLINE);
         return spret::success;      // Don't give free detection!
     }
 
@@ -2224,9 +2262,7 @@ spret cast_fulminating_prism(actor* caster, int pow, const coord_def& where,
     mgen_data prism_data = mgen_data(is_shadow
                                         ? MONS_SHADOW_PRISM
                                         : MONS_FULMINANT_PRISM,
-                                     caster->is_player()
-                                        ? BEH_FRIENDLY
-                                        : SAME_ATTITUDE(caster->as_monster()),
+                                     SAME_ATTITUDE(caster),
                                      where, MHITNOT, MG_FORCE_PLACE);
     prism_data.set_summoned(caster, is_shadow ? SPELL_SHADOW_PRISM
                                               : SPELL_FULMINANT_PRISM, 0, false, false);
@@ -2371,8 +2407,7 @@ monster* create_spectral_weapon(const actor &agent, coord_def pos,
                                 item_def& weapon)
 {
     mgen_data mg(MONS_SPECTRAL_WEAPON,
-                 agent.is_player() ? BEH_FRIENDLY
-                                  : SAME_ATTITUDE(agent.as_monster()),
+                 SAME_ATTITUDE(&agent),
                  pos,
                  agent.mindex(),
                  MG_FORCE_BEH | MG_FORCE_PLACE);
@@ -2453,6 +2488,7 @@ static const map<spell_type, summon_cap> summonsdata =
     { SPELL_SUMMON_MANA_VIPER,        { 1, 3 } },
     { SPELL_CALL_IMP,                 { 1, 3 } },
     { SPELL_MONSTROUS_MENAGERIE,      { 2, 3 } },
+    // Cap applied separately to the sphinx types.
     { SPELL_SPHINX_SISTERS,           { 2, 2 } },
     { SPELL_SUMMON_HORRIBLE_THINGS,   { 8, 8 } },
     { SPELL_FORGE_LIGHTNING_SPIRE,    { 1, 1 } },
@@ -2474,7 +2510,7 @@ static const map<spell_type, summon_cap> summonsdata =
     // Monster-only spells
     { SPELL_SHADOW_CREATURES,         { 0, 4 } },
     { SPELL_SUMMON_SPIDERS,           { 0, 5 } },
-    { SPELL_SUMMON_UFETUBUS,          { 0, 8 } },
+    { SPELL_UFETUBI_SWARM,            { 0, 8 } },
     { SPELL_SUMMON_SIN_BEAST,         { 0, 5 } },
     { SPELL_SUMMON_UNDEAD,            { 0, 8 } },
     { SPELL_SUMMON_DRAKES,            { 0, 4 } },
@@ -2509,6 +2545,7 @@ static const map<spell_type, summon_cap> summonsdata =
     { SPELL_SHEZAS_DANCE,             { 0, 6 } },
     { SPELL_DIVINE_ARMAMENT,          { 0, 1 } },
     { SPELL_FLASHING_BALESTRA,        { 0, 2 } },
+    { SPELL_MURKY_LEGION,             { 0, 4 } },
     { SPELL_BOLT_OF_FLESH,            { 0, 4 } },
     { SPELL_PHANTOM_BLITZ,            { 0, 2 } },
     { SPELL_SHADOW_PUPPET,            { 3, 3 } },
@@ -2530,16 +2567,13 @@ int summons_limit(spell_type spell, bool player)
         return player ? cap->player_cap : cap->monster_cap;
 }
 
-static bool _spell_has_variable_cap(spell_type spell)
-{
-    return spell == SPELL_SHADOW_CREATURES;
-}
-
 static void _expire_capped_summon(monster* mon, bool recurse)
 {
     // Timeout the summon
     monster_die(*mon, KILL_TIMEOUT, NON_MONSTER);
 
+    // If the chosen monster was part of a band (summoned by shadow creatures),
+    // timeout the other band members as well.
     if (recurse && mon->props.exists(SUMMON_ID_KEY))
     {
         const int summon_id = mon->props[SUMMON_ID_KEY].get_int();
@@ -2558,75 +2592,83 @@ static void _expire_capped_summon(monster* mon, bool recurse)
 }
 
 // Call when a monster has been summoned, to manage this summoner's caps.
-void summoned_monster(const monster *mons, const actor *caster,
-                      spell_type spell)
+void expire_oldest_summon_if_capped(const monster *mons, const actor *caster,
+                                    spell_type spell)
 {
-    int cap = summons_limit(spell, caster->is_player());
-    if (!cap) // summons aren't capped
+    // Blocks of ice aren't capped, only simulacra are.
+    if (spell == SPELL_SIMULACRUM && mons->type != MONS_SIMULACRUM)
         return;
 
-    // Cap large abominations and tentacled monstrosities separately
+    int cap = summons_limit(spell, caster->is_player());
+    if (!cap) // this spell doesn't have a summons cap
+        return;
+
+    // Cap large abominations and tentacled monstrosities separately.
     if (spell == SPELL_SUMMON_HORRIBLE_THINGS)
     {
-        cap = (mons->type == MONS_ABOMINATION_LARGE ? cap * 3 / 4
-                                                    : cap * 1 / 4);
+        if (mons->type == MONS_ABOMINATION_LARGE)
+            cap = 3 * cap / 4;
+        else
+            cap = cap / 4;
     }
-    // Only the simulacra themselves are capped with this spell. Blocks of ice
-    // are free.
-    else if (spell == SPELL_SIMULACRUM && mons->type != MONS_SIMULACRUM)
-        return;
+    // Cap the two sphinx types separately.
+    else if (spell == SPELL_SPHINX_SISTERS)
+        cap = cap / 2;
 
     monster* oldest_summon = 0;
     int oldest_duration = 0;
+    int count = 1; // counting the just-summoned monster
 
-    // Linked summons that have already been counted once
-    set<int> seen_ids;
+    // For shadow creatures, track which linked summons (bands) have already
+    // been counted. Each band only counts as one monster toward the cap.
+    set<int> already_seen_bands;
 
-    int count = 1;
     for (monster_iterator mi; mi; ++mi)
     {
+        // The newly-summoned monster will never be eligible for dismissal.
         if (mons == *mi)
             continue;
 
-        // Ignore monsters that were not summoned by the caster.
-        if (mi->summoner != caster->mid || !mi->is_summoned()
-            || !mons_aligned(caster, *mi))
-        {
-            continue;
-        }
-
-        // Check that the monster was created by the spell in question.
-        mon_enchant summ = mi->get_ench(ENCH_SUMMON);
-        if (summ.degree != spell)
+        // Ignore monsters that were not summoned by the caster or by this spell.
+        if (!mi->was_created_by(*caster, spell) || !mons_aligned(caster, *mi))
             continue;
 
-        // Count large abominations and tentacled monstrosities separately.
-        // (And don't count blocks of ice at all.)
-        if ((spell == SPELL_SUMMON_HORRIBLE_THINGS || spell == SPELL_SIMULACRUM)
+        // For most normal spells that can summon multiple different monsters
+        // (so, not shadow creatures), the summoned monster will only displace
+        // a monster of the same type.
+        if ((spell == SPELL_SUMMON_HORRIBLE_THINGS
+            || spell == SPELL_SIMULACRUM
+            || spell == SPELL_SPHINX_SISTERS)
             && mi->type != mons->type)
         {
             continue;
         }
 
-        if (_spell_has_variable_cap(spell) && mi->props.exists(SUMMON_ID_KEY))
+        // Shadow creatures is given special treatment which allows it to
+        // summon beyond its defined cap, in order to accommodate bands.
+        // This remains under control because monster AI won't choose to
+        // cast the spell in the first place if it's not under the cap.
+        if (spell == SPELL_SHADOW_CREATURES && mi->props.exists(SUMMON_ID_KEY))
         {
             const int id = mi->props[SUMMON_ID_KEY].get_int();
 
-            // Skip any linked summon whose set we have seen already,
-            // otherwise add it to the list of seen summon IDs
-            if (seen_ids.find(id) == seen_ids.end())
-                seen_ids.insert(id);
-            else
+            // If we've seen this monster's band already, skip counting it.
+            // Otherwise, add the new band to the list.
+            if (already_seen_bands.count(id) > 0)
                 continue;
+            else
+                already_seen_bands.insert(id);
         }
 
         count++;
 
-        // If this summon is the closest to expiry, remember it
-        if (!oldest_summon || summ.duration < oldest_duration)
+        int this_duration = mi->get_ench(ENCH_SUMMON).duration;
+
+        // Of all remaining eligible summons, track the one closest to expiry.
+        if (!oldest_summon || this_duration < oldest_duration)
         {
             oldest_summon = *mi;
-            oldest_duration = summ.duration;
+            oldest_duration = this_duration;
         }
     }
 
@@ -2634,27 +2676,74 @@ void summoned_monster(const monster *mons, const actor *caster,
         _expire_capped_summon(oldest_summon, true);
 }
 
+// Provide the total number of summoned creatures attributable to the same
+// combination of summoner and spell.
 int count_summons(const actor *summoner, spell_type spell)
 {
     int count = 0;
+    set<int> already_seen_bands;
     for (monster_iterator mi; mi; ++mi)
     {
         if (summoner == *mi)
             continue;
 
-        if (mi->was_created_by(*summoner, spell) && mons_aligned(summoner, *mi))
-            count++;
+        if (!mi->was_created_by(*summoner, spell) || !mons_aligned(summoner, *mi))
+            continue;
+
+        // Don't count monsters in bands against the cap for shadow creatures.
+        // See also `expire_oldest_summon_if_capped`.
+        if (spell == SPELL_SHADOW_CREATURES && mi->props.exists(SUMMON_ID_KEY))
+        {
+            const int id = mi->props[SUMMON_ID_KEY].get_int();
+
+            // If we've seen this monster's band already, skip counting it.
+            // Otherwise, add the new band to the list.
+            if (already_seen_bands.count(id) > 0)
+                continue;
+            else
+                already_seen_bands.insert(id);
+        }
+
+        count++;
     }
 
     return count;
+}
+
+// For monster spells that summon multiple monsters in a single cast,
+// it's common for the monster to attempt to summon more monsters than the
+// defined summon cap allows. This can result in a large number of monsters
+// being redundantly dismissed in order to make room for newly-summoned ones,
+// which causes unnecessary work and message spam.
+// This helper function exists to limit monsters to only attempting to summon
+// no more than the currently available summon cap.
+// In theory it could be used for player spells as well, though it's possible
+// that players could intentionally be trying to time out older summons.
+int clamp_to_unsummoned_limit(int desired, const actor *summoner, spell_type spell)
+{
+    int cap = summons_limit(spell, summoner->is_player());
+    if (!cap)
+        return desired;
+
+    int available_slots = cap - count_summons(summoner, spell);
+
+    // In theory this number would always be greater than 0 by the time this
+    // function is called, otherwise the monster AI wouldn't be attempting
+    // to cast this spell in the first place.
+    // However, technically, we do have to be careful about negative values,
+    // because shadow creatures might exceed the summon cap due to bands.
+    if (available_slots < 0)
+        available_slots = 0;
+
+    return min(desired, available_slots);
 }
 
 static bool _create_briar_patch(coord_def& target)
 {
     mgen_data mgen = mgen_data(MONS_BRIAR_PATCH, BEH_FRIENDLY, target,
             MHITNOT, MG_FORCE_PLACE, GOD_FEDHAS);
-    mgen.hd = mons_class_hit_dice(MONS_BRIAR_PATCH) +
-        you.skill_rdiv(SK_INVOCATIONS);
+    mgen.hd = mons_class_hit_dice(MONS_BRIAR_PATCH) / 2 +
+                you.skill_rdiv(SK_INVOCATIONS, 1, 2);
     mgen.set_summoned(&you, SPELL_NO_SPELL,
                         summ_dur(min(2 + you.skill_rdiv(SK_INVOCATIONS, 1, 5), 6)));
 
@@ -2675,7 +2764,7 @@ vector<coord_def> find_briar_spaces(bool just_check)
     {
         if (monster_habitable_grid(MONS_BRIAR_PATCH, *adj_it)
             && (!actor_at(*adj_it)
-                || just_check && !you.can_see(*actor_at(*adj_it))))
+                || just_check && !you.aware_of(*actor_at(*adj_it))))
         {
             result.push_back(*adj_it);
         }
@@ -2711,7 +2800,7 @@ void fedhas_wall_of_briars()
 static void _overgrow_wall(const coord_def &pos)
 {
     const dungeon_feature_type feat = env.grid(pos);
-    const string what = feature_description_j(feat, NUM_TRAPS, "", DESC_THE);
+    const string what = feature_description(feat, "", DESC_THE);
 
     if (monster_at(pos))
     {
@@ -2781,7 +2870,7 @@ spret fedhas_grow_ballistomycete(const coord_def& target, bool fail)
     monster* mons = monster_at(target);
     if (mons)
     {
-        if (you.can_see(*mons))
+        if (you.aware_of(*mons))
         {
             mpr(jtrans("That space is already occupied."));
             return spret::abort;
@@ -2828,7 +2917,7 @@ spret fedhas_grow_oklob(const coord_def& target, bool fail)
     monster* mons = monster_at(target);
     if (mons)
     {
-        if (you.can_see(*mons))
+        if (you.aware_of(*mons))
         {
             mpr(jtrans("That space is already occupied."));
             return spret::abort;
@@ -2919,8 +3008,7 @@ spret kiku_unearth_wretches(bool fail)
 static bool _create_foxfire(const actor &agent, coord_def pos, int pow,
                             bool marshlight = false)
 {
-    const auto att = agent.is_player() ? BEH_FRIENDLY
-                                       : SAME_ATTITUDE(agent.as_monster());
+    const auto att = SAME_ATTITUDE(&agent);
     mgen_data fox(MONS_FOXFIRE, att,
                   pos, (att != BEH_FRIENDLY && agent.is_monster())
                             ? agent.as_monster()->foe : int{MHITNOT},
@@ -2957,7 +3045,7 @@ spret cast_foxfire(actor &agent, int pow, bool fail, bool marshlight)
     {
         if (cell_is_solid(*ai))
             continue;
-        if (actor_at(*ai) && agent.can_see(*actor_at(*ai)))
+        if (actor_at(*ai) && agent.aware_of(*actor_at(*ai)))
             continue;
         see_space = true;
         break;
@@ -3146,9 +3234,7 @@ spret cast_broms_barrelling_boulder(actor& agent, coord_def targ, int pow, bool 
     }
 
     mgen_data mg = mgen_data(MONS_BOULDER,
-                             agent.is_player()
-                                ? BEH_FRIENDLY
-                                : SAME_ATTITUDE(agent.as_monster()),
+                             SAME_ATTITUDE(&agent),
                              pos, _auto_autofoe(&agent), MG_FORCE_PLACE);
     mg.set_summoned(&agent, SPELL_BOULDER);
     mg.hp = barrelling_boulder_hp(pow);
@@ -3202,29 +3288,9 @@ string mons_simulacrum_immune_reason(const monster *mons)
 
 spret cast_simulacrum(coord_def target, int pow, bool fail)
 {
-    if (cell_is_invalid_target(target))
-    {
-        canned_msg(MSG_UNTHINKING_ACT);
-        return spret::abort;
-    }
+    fail_check();
 
     monster* mons = monster_at(target);
-    if (!mons || !you.can_see(*mons))
-    {
-        fail_check();
-        canned_msg(MSG_NOTHING_CLOSE_ENOUGH);
-        // If there's no monster there, you still pay the costs in
-        // order to prevent locating invisible monsters.
-        return spret::success;
-    }
-
-    if (!mons_can_be_spectralised(*mons))
-    {
-        mpr(jtrans("You can't make simulacra of that!"));
-        return spret::abort;
-    }
-
-    fail_check();
 
     mprf(jtransc("You sublimate a sliver of %s essence and reconstitute it in ice."),
          apostrophise(mons->name(DESC_THE)).c_str());
@@ -3353,6 +3419,12 @@ static bool _hellfire_stops_here(bolt& beam, coord_def pos)
                   || !beam.can_affect_wall(pos));
 }
 
+int hellfire_mortar_cooldown_length(int lava_length)
+{
+    // This should be equal to the duration of the longest lasting lava
+    return ((lava_length - 1) * BASELINE_DELAY) / 2 + 1;
+}
+
 spret cast_hellfire_mortar(const actor& agent, bolt& beam, int pow, bool fail)
 {
     // Determine path by firing digging tracer
@@ -3374,7 +3446,7 @@ spret cast_hellfire_mortar(const actor& agent, bolt& beam, int pow, bool fail)
     if (agent.is_player())
     {
         monster* mon = monster_at(beam.path_taken[0]);
-        if (mon && you.can_see(*mon))
+        if (mon && you.aware_of(*mon))
         {
             mprf(jtransc("%s is in the way!"), mon->name(DESC_THE).c_str());
             return spret::abort;
@@ -3397,7 +3469,7 @@ spret cast_hellfire_mortar(const actor& agent, bolt& beam, int pow, bool fail)
     }
 
     // Make the lava
-    int dur = len * 3 / 2 * BASELINE_DELAY;
+    int lava_length = 0;
     for (int i = 0; i < len; ++i)
     {
         const coord_def pos = beam.path_taken[i];
@@ -3418,9 +3490,10 @@ spret cast_hellfire_mortar(const actor& agent, bolt& beam, int pow, bool fail)
             break;
         }
 
-        temp_change_terrain(beam.path_taken[i], DNGN_LAVA,
-                            dur - (i * BASELINE_DELAY / 2),
-                            TERRAIN_CHANGE_HELLFIRE_MORTAR);
+        const int dur = ((len - i - 1) * BASELINE_DELAY) / 2 + 1;
+        temp_change_terrain(pos, DNGN_LAVA, dur, TERRAIN_CHANGE_HELLFIRE_MORTAR);
+
+        lava_length = i + 1;
 
         flash_tile(pos, RED, 5);
     }
@@ -3429,7 +3502,10 @@ spret cast_hellfire_mortar(const actor& agent, bolt& beam, int pow, bool fail)
 
     mgen_data mg = _summon_data(agent, MONS_HELLFIRE_MORTAR, 0,
                                 SPELL_HELLFIRE_MORTAR);
-    mg.set_summoned(&agent, SPELL_HELLFIRE_MORTAR, dur, false, false);
+    // Duration is arbitrarily long so that very slow actions won't cause the
+    // mortar to skip shots before disappearing. It will still end at the end
+    // of its path, no matter remaining duration.
+    mg.set_summoned(&agent, SPELL_HELLFIRE_MORTAR, 500, false, false);
     mg.flags |= MG_FORCE_PLACE;
     mg.pos = beam.path_taken[0];
     mg.hd = _hellfire_mortar_hd(pow);
@@ -3445,19 +3521,24 @@ spret cast_hellfire_mortar(const actor& agent, bolt& beam, int pow, bool fail)
         return spret::success;
     }
 
-    // Store the cannon's movement path
+    // Store the cannon's movement path and assign it ownership of the terrain change
     CrawlVector& path = cannon->props[HELLFIRE_PATH_KEY].get_vector();
-    for (unsigned int i = 0; i < beam.path_taken.size(); ++i)
+    for (int i = 0; i < lava_length; ++i)
     {
-        const coord_def pos = beam.path_taken[i];
-        path.push_back(pos);
+        path.push_back(beam.path_taken[i]);
+        for (map_marker* mark : env.markers.get_markers_at(beam.path_taken[i], MAT_TERRAIN_CHANGE))
+        {
+            map_terrain_change_marker* tmark = dynamic_cast<map_terrain_change_marker*>(mark);
+            if (tmark->change_type == TERRAIN_CHANGE_HELLFIRE_MORTAR)
+                tmark->source_mid = cannon->mid;
+        }
     }
 
     mprf(jtransc("With a deafening crack, the ground splits apart in the path of %s "
         "chthonic artillery!"), agent.name(DESC_ITS).c_str());
 
     if (agent.is_player())
-        you.duration[DUR_HELLFIRE_MORTAR_COOLDOWN] = dur;
+        you.duration[DUR_HELLFIRE_MORTAR_COOLDOWN] = lava_length * BASELINE_DELAY + hellfire_mortar_cooldown_length(lava_length);
 
     return spret::success;
 }
@@ -3653,17 +3734,6 @@ spret cast_clockwork_bee(coord_def target, bool fail)
 
     monster* targ = monster_at(target);
 
-    if (!targ || !you.can_see(*targ))
-    {
-        mpr(jtrans("You see nothing there to target."));
-        return spret::abort;
-    }
-    else if (targ->wont_attack())
-    {
-        mpr(jtrans("Your bee can only target hostiles."));
-        return spret::abort;
-    }
-
     you.props[CLOCKWORK_BEE_TARGET].get_int() = targ->mid;
 
     mprf(jtransc("You lock target on %s and prepare to deploy your bee."), targ->name(DESC_THE).c_str());
@@ -3818,7 +3888,7 @@ vector<coord_def> diamond_sawblade_spots(bool actual)
         {
             if (!(act->type == MONS_DIAMOND_SAWBLADE
                   && act->was_created_by(SPELL_DIAMOND_SAWBLADES))
-                && (actual || you.can_see(*act)))
+                && (actual || you.aware_of(*act)))
             {
                 continue;
             }
@@ -3881,10 +3951,13 @@ string surprising_crocodile_unusable_reason(const actor& agent, const coord_def&
     if (!targ || !agent.can_see(*targ) || mons_aligned(&agent, targ))
         return jtrans("You can't see a valid target there.");
 
+    if (targ->invisible())
+        return "Your crocodile wouldn't be able to see that.";
+
     const coord_def drag_shift = -(target - agent.pos()).sgn();
     const coord_def move_pos = agent.pos() + drag_shift;
     if (cell_is_solid(move_pos)
-        || actor_at(move_pos) && (actual || agent.can_see(*actor_at(move_pos))))
+        || actor_at(move_pos) && (actual || agent.aware_of(*actor_at(move_pos))))
     {
         return jtrans("There's not enough room behind you.");
     }
@@ -3931,7 +4004,7 @@ bool surprising_crocodile_can_drag(const actor& agent, const coord_def& target,
     }
 
     // Can't move the agent into an occupied space
-    if (actor_at(agent_move_pos) && (actual || agent.can_see(*actor_at(agent_move_pos))))
+    if (actor_at(agent_move_pos) && (actual || agent.aware_of(*actor_at(agent_move_pos))))
         return false;
 
     return true;
@@ -3939,6 +4012,30 @@ bool surprising_crocodile_can_drag(const actor& agent, const coord_def& target,
 
 spret cast_surprising_crocodile(actor& agent, const coord_def& targ, int pow, bool fail)
 {
+    const coord_def start_pos = agent.pos();
+    const coord_def drag_shift = -(targ - agent.pos()).sgn();
+
+    // Check for traps where the player expects to move.
+    if (agent.is_player())
+    {
+        coord_def one_square_move = agent.pos() + drag_shift;
+        const string verb = "ride";
+        if (surprising_crocodile_can_drag(agent, targ, false))
+        {
+            // The player will end up in one_square_move + drag_shift, and the
+            // crocodile in one_square_move. Check the crocodile position only
+            // for traps, which it will trigger.
+            if (!check_moveto_trap(one_square_move, verb)
+                || !check_moveto(one_square_move + drag_shift, verb,
+                                 true, false))
+            {
+                return spret::abort;
+            }
+        }
+        else if (!check_moveto(one_square_move, verb, true, false))
+            return spret::abort;
+    }
+
     fail_check();
 
     // The targeter will prevent casting this at times where the player *knows*
@@ -3956,8 +4053,6 @@ spret cast_surprising_crocodile(actor& agent, const coord_def& targ, int pow, bo
     // move one tile back or two.
     bool can_drag = surprising_crocodile_can_drag(agent, targ, true);
 
-    const coord_def start_pos = agent.pos();
-    const coord_def drag_shift = -(targ - agent.pos()).sgn();
     coord_def agent_pos = agent.pos() + drag_shift;
     if (can_drag)
         agent_pos += drag_shift;
@@ -4013,6 +4108,16 @@ spret cast_surprising_crocodile(actor& agent, const coord_def& targ, int pow, bo
              agent.name(DESC_THE).c_str());
     }
 
+    // We need to finalize the movement before making the temporary water, so
+    // because the temporary terrain change will clear deferred movement
+    // effects.
+    //
+    // This means that any existing terrain effects will be triggered, even if
+    // they would be suppressed by water. However, since we only create water
+    // on plain DNGN_FLOOR tiles, there should not be any such effects to worry
+    // about.
+    agent.finalise_movement();
+
     // Make the temporary water (after the movement, so we don't get slash
     // messages before the main part appears to happen).)
     for (int i = 0; i < 3; ++i)
@@ -4024,8 +4129,6 @@ spret cast_surprising_crocodile(actor& agent, const coord_def& targ, int pow, bo
                                 TERRAIN_CHANGE_FLOOD);
         }
     }
-
-    agent.finalise_movement();
 
     return spret::success;
 }
@@ -4043,14 +4146,7 @@ static void _paragon_tempest(const coord_def& target)
     {
         const coord_def old_pos = paragon->pos();
 
-        bolt visual;
-        visual.flavour = BEAM_VISUAL;
-        visual.colour = WHITE;
-        visual.source = old_pos;
-        visual.target = target;
-        visual.range = LOS_RADIUS;
-        visual.aimed_at_spot = true;
-        visual.fire();
+        bolt::visual_beam(old_pos, target, 15, WHITE).fire();
 
         paragon->move_to(target, MV_INTERNAL);
         paragon->check_redraw(old_pos);
@@ -4115,7 +4211,7 @@ spret cast_platinum_paragon(const coord_def& target, int pow, bool fail)
         if (random_near_space(blocker, blocker->pos(), spot, true)
             && env.grid(spot) != DNGN_TRAP_DISPERSAL)
         {
-            blocker->blink_to(spot, true);
+            blocker->move_to(spot, MV_TRANSLOCATION);
         }
         else
             monster_teleport(blocker, true);
@@ -4150,13 +4246,8 @@ spret cast_platinum_paragon(const coord_def& target, int pow, bool fail)
     paragon->ghost_demon_init();
 
     // Do the landing shockwave.
-    bolt shockwave;
-    shockwave.source_id = paragon->mid;
-    shockwave.source = target;
-    shockwave.target = target;
-    shockwave.is_explosion = true;
-    shockwave.ex_size = 1;
-    zappy(ZAP_PARAGON_IMPACT, pow, true, shockwave);
+    bolt shockwave(*paragon, ZAP_PARAGON_IMPACT, pow);
+    shockwave.source = shockwave.target = target;
     shockwave.explode(true, true);
 
     return spret::success;
@@ -4201,7 +4292,7 @@ void paragon_attack_trigger()
         return;
 
     mpr(jtrans("Your paragon attacks with you!"));
-    fight_melee(paragon, targ);
+    mons_fight(paragon, targ);
     paragon->speed_increment += paragon->action_energy(EUT_ATTACK);
     you.did_trigger(DID_PARAGON);
 }
@@ -4312,8 +4403,11 @@ static void _do_player_potion()
     mprf(jtransc("Mmmm... tastes like %s."),
          jtransc(string("potion of ") + potion_type_name(potion)));
 
-    if (you.has_mutation(MUT_DRUNKEN_BRAWLING) && oni_likes_potion(potion))
+    if (you.has_mutation(MUT_DRUNKEN_BRAWLING))
         oni_drunken_swing();
+
+    if (you.form == transformation::mistmane)
+        mistmane_quaff_potion(potion);
 
     if (you.magic_points < you.max_magic_points)
     {
@@ -4409,9 +4503,6 @@ spret cast_monarch_bomb(const actor& agent, int pow, bool fail)
             mprf(jtransc("%s constructs an explosive harbinger and sets it loose."),
                  agent.name(DESC_THE).c_str());
         }
-
-        mon->number = 5 + div_rand_round(pow, 50);
-        //mon->number = random_range(1, 3);
     }
     else
         canned_msg(MSG_NOTHING_HAPPENS);
@@ -4422,9 +4513,7 @@ spret cast_monarch_bomb(const actor& agent, int pow, bool fail)
 bool monarch_deploy_bomblet(monster& original, const coord_def& target,
                             bool quiet)
 {
-    mgen_data mg = mgen_data(MONS_BOMBLET, original.friendly()
-                                                ? BEH_FRIENDLY
-                                                : BEH_HOSTILE,
+    mgen_data mg = mgen_data(MONS_BOMBLET, SAME_ATTITUDE(&original),
                              target, MG_AUTOFOE);
     mg.set_summoned(actor_by_mid(original.summoner),
                     SPELL_MONARCH_BOMB, random_range(90, 160), false);
@@ -4501,7 +4590,6 @@ spret monarch_detonation(const actor& agent, int pow, bool fail)
     zappy(ZAP_MONARCH_DETONATION, pow, false, detonation);
     detonation.set_agent(&agent);
     detonation.ex_size       = 0;
-    detonation.apply_beam_conducts();
     detonation.in_explosion_phase = true;
 
     for (coord_def spot : spots)
@@ -4535,45 +4623,19 @@ static bool _push_line_back(const coord_def& center, const coord_def& dir)
     return !actor_at(center + dir);
 }
 
+static bool _wall_is_okay(const coord_def& pos, bool water_okay)
+{
+    return !cell_is_solid(pos)
+            && env.grid(pos) != DNGN_LAVA
+            && (water_okay || env.grid(pos) != DNGN_DEEP_WATER)
+            && !feat_is_trap(env.grid(pos));
+}
 
 vector<coord_def> get_wall_ring_spots(const coord_def& center,
                                       const coord_def& aim,
                                       int num_walls, bool water_okay)
 {
-    vector<coord_def> spots;
-
-    // Convert aim to a compass direction
-    coord_def delta = (aim - center).sgn();
-
-    int dir = 0;
-    for (int i = 0; i < 8; ++i)
-    {
-        if (Compass[i] == delta)
-        {
-            dir = i;
-            break;
-        }
-    }
-
-    // Now choose adjacent compass spots to test
-    int start = dir - ((num_walls - 1) / 2);
-    if (start < 0)
-        start = start + 8;
-
-    for (int i = start; i < start + num_walls; ++i)
-    {
-        const int index = i % 8;
-        const coord_def spot = center + Compass[index];
-        if (in_bounds(spot) && !cell_is_solid(spot)
-            && env.grid(spot) != DNGN_LAVA
-            && (water_okay || env.grid(spot) != DNGN_DEEP_WATER)
-            && !feat_is_trap(env.grid(spot)))
-        {
-            spots.push_back(spot);
-        }
-    }
-
-    return spots;
+    return get_ring_spots(center, aim, num_walls, bind(_wall_is_okay, placeholders::_1, water_okay));
 }
 
 spret cast_splinterfrost_shell(const actor& agent, const coord_def& aim,
@@ -4610,7 +4672,16 @@ spret cast_splinterfrost_shell(const actor& agent, const coord_def& aim,
     }
 
     if (num_created > 0)
-        mprf(jtransc("You construct a shell of ice in front of yourself."));
+    {
+        if (agent.is_player())
+            mprf(jtransc("You construct a shell of ice in front of yourself."));
+        else if (you.can_see(agent))
+        {
+            mprf("%s constructs a shell of ice in front of %s.",
+                    agent.name(DESC_THE).c_str(),
+                    agent.pronoun(PRONOUN_REFLEXIVE).c_str());
+        }
+    }
     else
         canned_msg(MSG_NOTHING_HAPPENS);
 
@@ -4623,12 +4694,12 @@ bool splinterfrost_block_fragment(monster& block, const coord_def& aim)
     actor* agent = actor_by_mid(block.summoner);
 
     bolt beam;
-    zappy(ZAP_SPLINTERFROST_FRAGMENT, pow, false, beam);
+    zappy(ZAP_SPLINTERFROST_FRAGMENT, pow, !agent->is_player(), beam);
     beam.source = block.pos();
-    beam.attitude = block.attitude;
+    beam.attitude = block.attitude();
     beam.set_agent(agent);
     beam.target = aim;
-    beam.range = LOS_RADIUS;
+    beam.seen = true;
     beam.stop_at_allies = true;
 
     string msg;
@@ -4658,15 +4729,16 @@ spret cast_summon_seismosaurus_egg(const actor& agent, int pow, bool fail)
     {
         mpr(jtrans("A rock-encrusted egg appears nearby and begins to stir."));
         mons->add_ench(mon_enchant(ENCH_HATCHING, &agent, random_range(6, 9)));
-
-        // Mark all terrain in range.
-        for (distance_iterator di(mons->pos(), false, false, 4); di; ++di)
-            env.pgrid(*di) |= FPROP_SEISMOROCK;
     }
     else
         canned_msg(MSG_NOTHING_HAPPENS);
 
     return spret::success;
+}
+
+int phalanx_beetle_barrier_ac(int pow)
+{
+    return 400 + pow * 3;
 }
 
 spret cast_phalanx_beetle(const actor& agent, int pow, bool fail)
@@ -4686,7 +4758,7 @@ spret cast_phalanx_beetle(const actor& agent, int pow, bool fail)
         if (agent.is_player())
         {
             mpr(jtrans("You forge a skittering defender to stand by your side."));
-            you.props[PHALANX_BARRIER_POWER_KEY] = 400 + pow * 3;
+            you.props[PHALANX_BARRIER_POWER_KEY] = phalanx_beetle_barrier_ac(pow);
         }
         else if (you.can_see(agent))
         {

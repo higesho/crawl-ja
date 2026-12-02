@@ -1172,7 +1172,7 @@ static void _print_stats_ev(int x, int y)
     CGOTOXY(x + _ac_ev_sh_value_offset(), y, GOTO_STAT);
 
     // Color EV based on whether temporary effects are raising or lowering it
-    const int bonus = you.evasion_scaled(100) - you.evasion_scaled(100, true);
+    const int bonus = you.evasion_scaled(100) - you.evasion_scaled(100, false);
     textcolour(bonus < 0 ? RED
                          : bonus > 0 ? LIGHTBLUE
                                      : HUD_VALUE_COLOUR);
@@ -1186,11 +1186,8 @@ static void _print_stats_ev(int x, int y)
  *
  * @return     A colour enum for the given weapon.
  */
-static int _wpn_name_colour(const item_def &wpn)
+int wielded_weapon_colour(const item_def &wpn)
 {
-    if (you.corrosion_amount())
-        return RED;
-
     const string prefix = item_prefix(wpn);
     // menu_colour のパターンは英語の名前と照合する
     const int prefcol = menu_colour(item_name_en(wpn, DESC_INVENTORY),
@@ -1200,22 +1197,12 @@ static int _wpn_name_colour(const item_def &wpn)
     return LIGHTGREY;
 }
 
-static string _wpn_name_corroded(const item_def &weapon)
-{
-    if (!you.corrosion_amount() || weapon.base_type != OBJ_WEAPONS)
-        return weapon.name(DESC_PLAIN, true);
-
-    item_def wpn_copy = weapon;
-    wpn_copy.plus -= you.corrosion_amount();
-    return wpn_copy.name(DESC_PLAIN, true);
-}
-
 static void _print_unarmed_name()
 {
     textcolour(HUD_CAPTION_COLOUR);
     const string slot_name = "-) ";
     CPRINTF("%s", slot_name.c_str());
-    textcolour(you.corrosion_amount() ? RED : get_form()->uc_colour);
+    textcolour(get_form()->uc_colour);
     const int max_name_width = crawl_view.hudsz.x - slot_name.size();
     CPRINTF("%s", chop_string(you.unarmed_attack_name(),
                               max_name_width).c_str());
@@ -1228,9 +1215,9 @@ static void _print_weapon_name(const item_def &weapon, int width)
     const char slot_letter = weapon.slot;
     const string slot_name = make_stringf("%c) ", slot_letter);
     CPRINTF("%s", slot_name.c_str());
-    textcolour(_wpn_name_colour(weapon));
+    textcolour(wielded_weapon_colour(weapon));
     const int max_name_width = width - slot_name.size();
-    const string name = _wpn_name_corroded(weapon);
+    const string name = weapon.name(DESC_PLAIN, true);
     CPRINTF("%s", chop_string(name, max_name_width).c_str());
     textcolour(LIGHTGREY);
 }
@@ -1288,10 +1275,42 @@ static void _print_stats_qv(int y)
 
 struct status_light
 {
-    status_light(int c, string t) : colour(c), text(t) {}
-    colour_t colour;
-    string text;
+    status_light(formatted_string str, int _status = -1)
+        : text(str), status(_status) {}
+    formatted_string text;
+    int status;
 };
+
+#ifdef USE_TILE_LOCAL
+struct status_light_area
+{
+    int x;
+    int y;
+    int width;
+    int status;
+};
+
+// The areas of the screen with status lights, used to draw tooltips.
+static vector<status_light_area> _status_light_areas;
+
+// Record a status light starting at the current cursor position - call this
+// before printing the status.
+static void _record_status_light(const status_light& light, int width)
+{
+    _status_light_areas.push_back({wherex() - crawl_view.hudp.x,
+                                   wherey() - crawl_view.hudp.y,
+                                   width, light.status});
+}
+
+int status_light_at(int x, int y)
+{
+    for (const status_light_area& area : _status_light_areas)
+        if (area.y == y && x >= area.x && x < area.x + area.width)
+            return area.status;
+
+    return -1;
+}
+#endif
 
 static void _add_status_light_to_out(int i, vector<status_light>& out)
 {
@@ -1299,8 +1318,10 @@ static void _add_status_light_to_out(int i, vector<status_light>& out)
 
     if (fill_status_info(i, inf) && !inf.light_text.empty())
     {
-        status_light sl(inf.light_colour, inf.light_text);
-        out.push_back(sl);
+        if (!inf.light_text_formatted.empty())
+            out.emplace_back(formatted_string::parse_string(inf.light_text_formatted), i);
+        else
+            out.emplace_back(formatted_string(inf.light_text, inf.light_colour), i);
     }
 }
 
@@ -1317,8 +1338,10 @@ static void _add_status_light_to_out(int i, vector<status_light>& out)
 // using the '@' command. Things like confusion and sticky flame
 // hide their amounts and are thus always the same colour (so
 // we're not really exposing any new information). --bwr
-static void _get_status_lights(vector<status_light>& out)
+static vector<status_light> _get_status_lights()
 {
+    vector<status_light> out;
+
 #ifdef DEBUG_DIAGNOSTICS
     if (mouse_control::current_mode() != MOUSE_MODE_NORMAL
         || !(you.running > 0 || you.running < 0 && Options.travel_delay == -1))
@@ -1326,49 +1349,14 @@ static void _get_status_lights(vector<status_light>& out)
         static char static_pos_buf[80];
         snprintf(static_pos_buf, sizeof(static_pos_buf),
                  "%2d,%2d", you.pos().x, you.pos().y);
-        out.emplace_back(LIGHTGREY, static_pos_buf);
+        out.emplace_back(formatted_string(static_pos_buf, LIGHTGREY));
     }
 #endif
 
-    // We used to have to hardcode every status, now we just hardcode the
-    // statuses important enough to appear first. (Rightmost)
-    const unsigned int important_statuses[] =
-    {
-        STATUS_TESSERACT,
-        STATUS_ORB,
-        STATUS_ZOT,
-        STATUS_STAT_ZERO,
-        DUR_PARALYSIS,
-        DUR_CONF,
-        DUR_PETRIFYING,
-        DUR_PETRIFIED,
-        DUR_BERSERK,
-        DUR_TELEPORT,
-        DUR_ENKINDLED,
-        STATUS_MNEMOPHAGE,
-        DUR_HASTE,
-        DUR_SLOW,
-        STATUS_SPEED,
-        DUR_DEATHS_DOOR,
-        DUR_BLINK_COOLDOWN,
-        DUR_BERSERK_COOLDOWN,
-        DUR_EXHAUSTED,
-        DUR_WORD_OF_CHAOS_COOLDOWN,
-        DUR_DEATHS_DOOR_COOLDOWN,
-        DUR_QUAD_DAMAGE,
-        STATUS_SERPENTS_LASH,
-    };
+    for (status_iterator si; si; ++si)
+        _add_status_light_to_out(*si, out);
 
-    bitset<STATUS_LAST_STATUS + 1> done;
-    for (unsigned important : important_statuses)
-    {
-        _add_status_light_to_out(important, out);
-        done.set(important);
-    }
-
-    for (unsigned status = 0; status <= STATUS_LAST_STATUS ; ++status)
-        if (!done[status])
-            _add_status_light_to_out(status, out);
+    return out;
 }
 
 #ifdef USE_TILE_LOCAL
@@ -1383,9 +1371,8 @@ static string _first_char(const string &s)
 
 static void _print_status_lights(int y)
 {
-    vector<status_light> lights;
+    vector<status_light> lights = _get_status_lights();
     static int last_number_of_lights = 0;
-    _get_status_lights(lights);
     if (lights.empty() && last_number_of_lights == 0)
     {
         you.redraw_status_lights = false;
@@ -1406,6 +1393,7 @@ static void _print_status_lights(int y)
 #endif
 
 #ifdef USE_TILE_LOCAL
+    _status_light_areas.clear();
     if (!_is_using_small_layout())
     {
 #endif
@@ -1413,13 +1401,15 @@ static void _print_status_lights(int y)
     while (true)
     {
         const int end_x = (wherex() - crawl_view.hudp.x)
-                + (i_light < lights.size() ? strwidth(lights[i_light].text)
+                + (i_light < lights.size() ? lights[i_light].text.width()
                                            : 10000);
 
         if (end_x <= crawl_view.hudsz.x)
         {
-            textcolour(lights[i_light].colour);
-            NOWRAP_EOL_CPRINTF("%s", lights[i_light].text.c_str());
+#ifdef USE_TILE_LOCAL
+            _record_status_light(lights[i_light], lights[i_light].text.width());
+#endif
+            lights[i_light].text.display();
             if (end_x < crawl_view.hudsz.x)
                 NOWRAP_EOL_CPRINTF(" ");
             ++i_light;
@@ -1441,23 +1431,32 @@ static void _print_status_lights(int y)
         size_t i_light = 0;
         if (lights.size() == 1)
         {
-            textcolour(lights[0].colour);
-            CPRINTF("%s", lights[0].text.c_str());
+            _record_status_light(lights[0], lights[0].text.width());
+            lights[0].text.display();
         }
         else
         {
             while (i_light < lights.size() && (int)i_light < crawl_view.hudsz.x - 1)
             {
-                textcolour(lights[i_light].colour);
-                if (i_light == lights.size() - 1
-                    && strwidth(lights[i_light].text) < crawl_view.hudsz.x - wherex())
-                {
-                    CPRINTF("%s",lights[i_light].text.c_str());
-                }
+                const bool full = i_light == lights.size() - 1
+                    && lights[i_light].text.width() < crawl_view.hudsz.x - wherex();
+                // Must do this before the print, as it uses the cursor position.
+                _record_status_light(lights[i_light],
+                                     full ? lights[i_light].text.width() : 1);
+                if (full)
+                    lights[i_light].text.display();
                 else if ((int)lights.size() > crawl_view.hudsz.x / 2)
-                    CPRINTF("%s", _first_char(lights[i_light].text).c_str());
+                {
+                    // Print the colour tag and then the first character.
+                    lights[i_light].text.display(0, 0);
+                    CPRINTF("%c",lights[i_light].text[0]);
+                }
                 else
-                    CPRINTF("%s ", _first_char(lights[i_light].text).c_str());
+                {
+                    // Print the colour tag and then the first character.
+                    lights[i_light].text.display(0, 0);
+                    CPRINTF("%c ",lights[i_light].text[0]);
+                }
                 ++i_light;
             }
         }
@@ -1482,10 +1481,8 @@ static void _draw_wizmode_flag(const char *word)
 static void _redraw_title()
 {
     const unsigned int WIDTH = crawl_view.hudsz.x;
-    // 日本語の形は「称号『名前』」(player_title() は冠詞なし)
-    const string jtitle = filtered_lang(player_title());
-    string title = make_stringf("%s『%s』", jtitle.c_str(),
-                                you.your_name.c_str());
+    string title = filtered_lang(player_title());
+    title = you.your_name + title;
     const bool small_layout = _is_using_small_layout();
 
     if (small_layout)
@@ -1869,58 +1866,93 @@ static string _get_monster_name(const monster_info& mi, int count, bool fullname
     return desc;
 }
 
-// If past is true, the messages should be printed in the past tense
-// because they're needed for the morgue dump.
-string mpr_monster_list(bool past)
+static string _monster_list_entry(const monster_info& mi, int count,
+                                  bool show_glyph)
 {
-    // Get monsters via the monster_pane_info, sorted by difficulty.
-    vector<monster_info> mons;
-    get_monster_info(mons);
+    string entry = _get_monster_name(mi, count, true);
+    if (show_glyph)
+        entry += make_stringf(" (%s)", stringize_glyph(get_mons_glyph(mi).ch).c_str());
+    return entry;
+}
 
-    string msg = "";
+static string _describe_from_list(string prefix,
+                                  const vector<monster_info>& mons,
+                                  bool show_glyphs)
+{
     if (mons.empty())
-    {
-        return jtrans(past ? "There were no monsters in sight!"
-                           : "There are no monsters in sight!");
-    }
+        return "";
 
+    string msg = prefix;
     vector<string> describe;
-
     int count = 0;
     for (unsigned int i = 0; i < mons.size(); ++i)
     {
         if (i > 0 && monster_info::less_than(mons[i-1], mons[i]))
         {
-            describe.push_back(_get_monster_name(mons[i-1], count, true).c_str());
+            describe.push_back(_monster_list_entry(mons[i-1], count, show_glyphs));
             count = 0;
         }
         count++;
     }
 
-    describe.push_back(_get_monster_name(mons[mons.size()-1], count, true).c_str());
+    describe.push_back(_monster_list_entry(mons[mons.size()-1], count, show_glyphs));
 
-    string list;
     if (describe.size() == 1)
         list = describe[0];
     else
-        list = comma_separated_line(describe.begin(), describe.end(), "、", "、");
-
-    msg = make_stringf(jtransc(past ? "You could see %s." : "You can see %s."),
-                       list.c_str());
+        msg += comma_separated_line(describe.begin(), describe.end());
 
     return msg;
 }
 
+// If past is true, the messages should be printed in the past tense
+// because they're needed for the morgue dump.
+// If show_glyphs is true, print the glyph for each monster in parenthesis.
+string mpr_monster_list(bool past, bool show_glyphs)
+{
+    // Get monsters via the monster_pane_info, sorted by difficulty.
+    // (But separate visible and invisible monsters, for better wording.)
+    vector<monster_info> mons;
+    vector<monster_info> invis_mons;
+    get_nearby_monster_info(mons, &invis_mons);
+
+    string msg = "";
+    if (mons.empty() && invis_mons.empty())
+    {
+        msg  = "There ";
+        msg += (past ? "were" : "are");
+        msg += " no monsters in sight!";
+
+        return msg;
+    }
+
+    string vis_describe = _describe_from_list(
+        past ? "could see " : "can see ",
+        mons,
+        show_glyphs);
+    string invis_describe = _describe_from_list(
+        past ? "were aware of " : "are aware of ",
+        invis_mons,
+        show_glyphs);
+
+    if (invis_describe.empty())
+        return "You " + vis_describe + ".";
+    else if (vis_describe.empty())
+        return "You " + invis_describe + ".";
+    else
+        return "You " + vis_describe + " and " + invis_describe + ".";
+}
+
 #ifndef USE_TILE_LOCAL
 static void _print_next_monster_desc(const vector<monster_info>& mons,
-                                     int& start, bool zombified = false)
+                                     int& start, bool consolidate = false)
 {
     // Skip forward to past the end of the range of identical monsters.
     unsigned int end;
     for (end = start + 1; end < mons.size(); ++end)
     {
         // Array is sorted, so if !(m1 < m2), m1 and m2 are "equal".
-        if (monster_info::less_than(mons[start], mons[end], zombified, zombified))
+        if (monster_info::less_than(mons[start], mons[end], consolidate))
             break;
     }
     // Postcondition: all monsters in [start, end) are "equal"
@@ -1951,11 +1983,15 @@ static void _print_next_monster_desc(const vector<monster_info>& mons,
             CPRINTF(" ");
 
             monster_info mi = mons[start];
+            colour_t dam_col = dam_colour(mi);
+            if (dam_col != BLACK)
+            {
 #ifdef TARGET_OS_WINDOWS
-            textcolour(real_colour(dam_colour(mi) | COLFLAG_ITEM_HEAP, mi.pos));
+                textcolour(real_colour(dam_col | COLFLAG_ITEM_HEAP, mi.pos));
 #else
-            textcolour(real_colour(dam_colour(mi) | COLFLAG_REVERSE, mi.pos));
+                textcolour(real_colour(dam_col | COLFLAG_REVERSE, mi.pos));
 #endif
+            }
             CPRINTF(" ");
             textbackground(BLACK);
             textcolour(LIGHTGREY);
@@ -1969,22 +2005,21 @@ static void _print_next_monster_desc(const vector<monster_info>& mons,
             printed += 2;
         }
 
-        if (printed < crawl_view.mlistsz.x)
+        int available = crawl_view.mlistsz.x - printed;
+        if (available > 0)
         {
             int desc_colour;
             string desc;
-            mons_to_string_pane(desc, desc_colour, zombified,
+            mons_to_string_pane(desc, desc_colour, !consolidate,
                                 mons, start, count);
             textcolour(desc_colour);
-            // 日本語の名前があるので、バイト数ではなく表示幅で切る・埋める
-            if (strwidth(desc) > crawl_view.mlistsz.x - printed)
+            if (strwidth(desc) > available && available > 1)
             {
-                ASSERT(crawl_view.mlistsz.x - 2 - printed >= 0);
-                desc = chop_string(desc, crawl_view.mlistsz.x - 2 - printed);
+                desc = chop_string(desc, available - 2);
                 desc += "…)";
             }
             else
-                desc = chop_string(desc, crawl_view.mlistsz.x - printed);
+                desc = chop_string(desc, available);
             CPRINTF("%s", desc.c_str());
         }
     }
@@ -2014,7 +2049,7 @@ int update_monster_pane()
         save_cursor_pos save;
 
         vector<monster_info> mons;
-        get_monster_info(mons);
+        get_nearby_monster_info(mons);
 
         // Count how many groups of monsters there are.
         unsigned int lines_needed = mons.size();
@@ -2032,7 +2067,7 @@ int update_monster_pane()
 
             lines_needed = mons.size();
             for (unsigned int i = 1; i < mons.size(); i++)
-                if (!monster_info::less_than(mons[i-1], mons[i], false, false))
+                if (!monster_info::less_than(mons[i-1], mons[i], true))
                     --lines_needed;
         }
 
@@ -2051,7 +2086,7 @@ int update_monster_pane()
             CGOTOXY(1, 1 + i_print, GOTO_MLIST);
             // i_mons is incremented by _print_next_monster_desc
             if (i_print >= skip_lines && i_mons < (int) mons.size())
-                _print_next_monster_desc(mons, i_mons, full_info);
+                _print_next_monster_desc(mons, i_mons, !full_info);
             else
                 CPRINTF("%s", blank.c_str());
         }
@@ -2257,8 +2292,7 @@ static void _print_overview_screen_equip(column_composer& cols,
 
 static string _overview_screen_title(int sw)
 {
-    // 日本語の形は「称号『名前』(種族の職業)」(player_title() は冠詞なし)
-    string title = player_title();
+    string title = player_title() + " ";
 
     string species_job = make_stringf(tagged_jtransc("[overview]", "(%s %s)"),
                                       species_name_jc(you.species),
@@ -2341,14 +2375,8 @@ static string _god_asterisks(bool leading_space)
     string str;
     if (you_worship(GOD_XOM))
     {
-        const int p_rank = xom_favour_rank() - 1;
-        if (p_rank >= 0)
-        {
-            str = string(p_rank, '.') + "*"
-                  + string(NUM_PIETY_STARS - 1 - p_rank, '.');
-        }
-        else
-            str = string(NUM_PIETY_STARS, '.'); // very special plaything
+        const int pips = xom_tension_pips();
+        str = string(pips, '*') + string(NUM_PIETY_STARS - pips, '.');
     }
     else
     {
@@ -2372,16 +2400,13 @@ static string _god_asterisks(bool leading_space)
 /**
  * What colour should the god status display be?
  *
- * @param default_colour   The default colour, if not under penance or boredom.
+ * @param default_colour   The default colour, if not under penance.
  * @return                 A colour for the god status display.
  */
 static int _god_status_colour(int default_colour)
 {
     if (player_under_penance())
         return RED;
-
-    if (you_worship(GOD_XOM) && you.gift_timeout <= 1)
-        return you.gift_timeout ? RED : LIGHTRED;
 
     return default_colour;
 }
@@ -2618,7 +2643,7 @@ static string _resist_composer(const char * name, int spacing, int value,
     int res_percent = -1;
 
     const static int _basic_res[] = {150, 100, 50, 33, 20};
-    const static int _neg_res[]   = {-1, 100, 50, 20, 0};
+    const static int _neg_res[]   = {-1, 100, 50, 25, 0};
     const static int _pois_res[]  = {150, 100, 33, 33, 0};
     const static int _corr_res[]  = {-1, 100, 50, -1, -1};
 
@@ -2703,10 +2728,12 @@ static vector<formatted_string> _get_overview_resistances(
 
     out += _stealth_bar(cwidth, cwidth + 12) + "\n";
 
-    const int regen = player_regen(); // round up
-    out += chop_string(tagged_jtrans("[overview]", "HPRegen"), cwidth);
-    out += make_stringf(jtransc("%d.%02d/turn"), regen/100, regen%100);
-    out += "\n";
+    const int regen = player_regen() + (player_indomitable_regen_rate() * 10); // round up
+    out += chop_string("HPRegen", cwidth);
+    out += make_stringf("%s%d.%02d%s/turn\n",
+                            you.duration[DUR_INDOMITABLE] ? "<lightblue>" : "",
+                            regen/100, regen%100,
+                            you.duration[DUR_INDOMITABLE] ? "</lightblue>" : "");
 
     if (!you.has_mutation(MUT_HP_CASTING))
     {
@@ -2832,8 +2859,7 @@ static string _rampage_passive_string()
     const int rampage = you.rampaging();
     if (rampage)
     {
-        desc += tagged_jtrans("[passive]", you.has_mutation(MUT_ROLLPAGE)
-                                           ? "roll" : "rampage");
+        desc += you.has_mutation(MUT_STAMPEDE) ? "stampede" : "rampage";
 
         const bool infinite = you.unrand_equipped(UNRAND_SEVEN_LEAGUE_BOOTS);
         const char *inf = Options.char_set == CSET_ASCII ? "+inf"
@@ -2845,7 +2871,7 @@ static string _rampage_passive_string()
     return desc;
 }
 
-static string _extra_passive_effects()
+vector<string> player_passive_effects()
 {
     vector<string> passives;
 
@@ -2958,6 +2984,12 @@ static string _extra_passive_effects()
                                                           : "MP").c_str());
     }
 
+    return passives;
+}
+
+static string _extra_passive_effects()
+{
+    const vector<string> passives = player_passive_effects();
     if (passives.empty())
         return jtrans("no passive effects");
     else
@@ -2985,7 +3017,7 @@ static string _status_mut_rune_list(int sw)
             status.emplace_back(inf.short_text);
     }
 
-    int move_cost = (player_speed() * player_movement_speed()) / 10;
+    int move_cost = player_overall_move_delay(1, true, true, false);
     if (move_cost != 10)
     {
         const char *help = (move_cost <   8) ? "very quick" :

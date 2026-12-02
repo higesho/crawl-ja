@@ -14,6 +14,7 @@
 #include "database.h"
 #include "delay.h"
 #include "env.h"
+#include "fight.h"
 #include "god-companions.h"
 #include "libutil.h"
 #include "message.h"
@@ -25,6 +26,7 @@
 #include "potion.h"
 #include "religion.h"
 #include "spl-util.h"
+#include "target.h"
 #include "terrain.h"
 #include "timed-effects.h"
 #include "view.h"
@@ -167,12 +169,13 @@ void recall_orders(monster *mons)
     mons->patrol_point = coord_def(0, 0);
     mons->travel_path.clear();
 
-    // Don't wander
-    mons->behaviour = BEH_SEEK;
+    // Don't wander (but don't automatically break fear, either).
+    if (!mons->has_ench(ENCH_FEAR))
+        mons->behaviour = BEH_SEEK;
 
     // Don't pursue distant enemies
     const actor *foe = mons->get_foe();
-    if (foe && !you.can_see(*foe))
+    if (foe && !you.aware_of(*foe))
         mons->foe = MHITYOU;
 }
 
@@ -186,16 +189,10 @@ bool try_recall(mid_t mid)
         return recall_offlevel_ally(mid);
     if (!mons->alive())
         return false;
-    // Don't recall monsters that are already close to the player
-    if (mons->pos().distance_from(you.pos()) < 3
-        && mons->see_cell_no_trans(you.pos()))
-    {
-        recall_orders(mons);
-        return false;
-    }
-    coord_def empty;
-    if (!find_habitable_spot_near(you.pos(), mons->type, 3, empty)
-        || !mons->move_to(empty, MV_TRANSLOCATION, true))
+
+    coord_def spot = find_newmons_square(mons->type, you.pos(), 1, 3);
+    if (spot.origin()
+        || !mons->move_to(spot, MV_TRANSLOCATION, true))
     {
         return false;
     }
@@ -373,6 +370,11 @@ bool passwall_path::check_moveto() const
 
 }
 
+int passwall_ac(int pow)
+{
+    return 500 + pow * 10;
+}
+
 spret cast_passwall(const coord_def& c, int pow, bool fail)
 {
     // prompt player to end position-based ice spells
@@ -406,7 +408,7 @@ spret cast_passwall(const coord_def& c, int pow, bool fail)
         start_delay<PasswallDelay>(p.actual_walls() + 1, p.actual_dest);
 
         // Give bonus AC while moving through the wall.
-        you.props[PASSWALL_ARMOUR_KEY].get_int() = 5 + div_rand_round(pow, 10);
+        you.props[PASSWALL_ARMOUR_KEY].get_int() = passwall_ac(pow);
         you.redraw_armour_class = true;
 
         return spret::success;
@@ -428,18 +430,22 @@ spret cast_passwall(const coord_def& c, int pow, bool fail)
     return spret::success;
 }
 
+static int _intoxicate_can_affect(const actor *actor)
+{
+    const monster *mons = actor->as_monster();
+    return mons
+           && mons_intel(*mons) >= I_HUMAN
+           && !mons->clarity()
+           && mons->res_poison() < 3;
+}
+
 static int _intoxicate_monsters(coord_def where, int pow, bool tracer)
 {
     monster* mons = monster_at(where);
-    if (mons == nullptr
-        || mons_intel(*mons) < I_HUMAN
-        || mons->clarity()
-        || mons->res_poison() >= 3)
-    {
+    if (!mons || !_intoxicate_can_affect(mons))
         return 0;
-    }
 
-    if (tracer && !you.can_see(*mons))
+    if (tracer && (!you.aware_of(*mons) || mons_aligned(mons, &you)))
         return 0;
 
     if (!tracer && monster_resists_this_poison(*mons))
@@ -447,7 +453,10 @@ static int _intoxicate_monsters(coord_def where, int pow, bool tracer)
 
     if (!tracer && x_chance_in_y(40 + div_rand_round(pow, 3), 100))
     {
-        mons->add_ench(mon_enchant(ENCH_CONFUSION, &you));
+        int dur = max(div_rand_round(90, mons->get_hit_dice() + 5) + random2(5),
+                      5);
+        dur *= BASELINE_DELAY;
+        mons->add_ench(mon_enchant(ENCH_CONFUSION, &you, dur));
         simple_monster_message(*mons, jtransc(" looks rather confused."));
         return 1;
     }
@@ -465,6 +474,10 @@ spret cast_intoxicate(int pow, bool fail, bool tracer)
 
         return work > 0 ? spret::success : spret::abort;
     }
+
+    targeter_radius hitfunc(&you, LOS_NO_TRANS);
+    if (stop_attack_prompt(hitfunc, "intoxicate", _intoxicate_can_affect))
+        return spret::abort;
 
     fail_check();
     mpr(jtrans("You attempt to intoxicate your foes!"));
@@ -488,9 +501,9 @@ vector<coord_def> find_sigil_locations(bool tracer)
     vector<coord_def> positions;
     for (radius_iterator ri(you.pos(), 2, C_SQUARE); ri; ++ri)
     {
-        if (you.see_cell(*ri) && env.grid(*ri) == DNGN_FLOOR
+        if (you.see_cell(*ri) && feat_is_floor(env.grid(*ri))
             && (!actor_at(*ri) || (actor_at(*ri) && tracer
-                                   && !you.can_see(*actor_at(*ri)))))
+                                   && !you.aware_of(*actor_at(*ri)))))
         {
             positions.push_back(*ri);
         }
@@ -529,7 +542,7 @@ spret cast_sigil_of_binding(int pow, bool fail, bool tracer)
     }
 
     // Remove any old sigil that may still be active.
-    timeout_binding_sigils();
+    end_terrain_changes(you, TERRAIN_CHANGE_BINDING_SIGIL);
 
     int dur = BASELINE_DELAY * random_range(5 + div_rand_round(pow, 4),
                                             8 + div_rand_round(pow, 2));
@@ -624,179 +637,137 @@ void trigger_binding_sigil(actor& actor)
     revert_terrain_change(actor.pos(), TERRAIN_CHANGE_BINDING_SIGIL);
 }
 
-spret cast_spike_launcher(int pow, bool fail)
+spret cast_spike_launcher(const actor& agent, int pow, bool fail)
 {
     fail_check();
 
-    int valid = 0;
-    coord_def spot;
-    for (adjacent_iterator ai(you.pos()); ai; ++ai)
-    {
-        if (feat_is_wall(env.grid(*ai)))
-        {
-            if (one_chance_in(++valid))
-                spot = *ai;
-        }
-    }
+    // Allow monsters to cheat slightly with positioning, and choose a useful
+    // wall when possible (since they will otherwise never move into a place to
+    // make it useful and might waste time recasting)
+    vector<coord_def> spots = find_spike_launcher_walls(agent.pos(),
+                                                        !agent.is_player() ? &agent : nullptr);
 
     // Targeter should prevent this from happening.
-    if (spot.origin())
+    if (spots.empty())
         return spret::abort;
 
-    // Remove any existing spike launcher, if we have one
-    if (you.duration[DUR_SPIKE_LAUNCHER_ACTIVE])
-    {
-        for (map_marker *mark : env.markers.get_all(MAT_TERRAIN_CHANGE))
-        {
-            map_terrain_change_marker *marker =
-                dynamic_cast<map_terrain_change_marker*>(mark);
+    coord_def spot = spots[random2(spots.size())];
 
-            if (marker->change_type == TERRAIN_CHANGE_SPIKE_LAUNCHER)
-                revert_terrain_change(marker->pos, TERRAIN_CHANGE_SPIKE_LAUNCHER);
-        }
+    // Remove any existing spike launcher, if the agent has one.
+    for (map_active_feature_marker* marker : env.markers.get_active_features(DNGN_SPIKE_LAUNCHER, agent.mid))
+    {
+        end_terrain_changes(agent, TERRAIN_CHANGE_SPIKE_LAUNCHER);
+        env.markers.remove(marker);
     }
 
-    int dur = random_range(50, 90) + pow;
+    const int dur = random_range(50, 90) + pow;
+    const int timer = agent.is_player() ? 10 : 0;   // Don't delay monster launchers a second turn.
+    temp_change_terrain(spot, DNGN_SPIKE_LAUNCHER, dur, TERRAIN_CHANGE_SPIKE_LAUNCHER, agent.mid);
+    env.markers.add(new map_active_feature_marker(spot, DNGN_SPIKE_LAUNCHER, agent.mid,
+                    agent.attitude(), pow, dur, timer, true));
 
-    temp_change_terrain(spot, DNGN_SPIKE_LAUNCHER, dur, TERRAIN_CHANGE_SPIKE_LAUNCHER);
-    you.duration[DUR_SPIKE_LAUNCHER_ACTIVE] = dur;
-    you.props.erase(SPIKE_LAUNCHER_TIMER);
-    you.props[SPIKE_LAUNCHER_POWER] = pow;
-
-    mpr(jtrans("You shape a spike launcher from a nearby wall."));
+    if (you.see_cell(spot))
+    {
+        mprf("%s shape%s a spike launcher from a nearby wall.",
+             agent.name(DESC_THE).c_str(), agent.is_player() ? "" : "s");
+    }
 
     return spret::success;
 }
 
-static void _fire_spike_launcher(monster* target, const coord_def& origin)
-{
-    bolt spike;
-    zappy(ZAP_SPIKE_LAUNCHER, you.props[SPIKE_LAUNCHER_POWER].get_int(),
-            false, spike);
-    spike.source = target->pos();
-    spike.target = target->pos();
-    spike.seen = true;
-    spike.range = 1;
-    spike.hit_verb = "skewers";
-    spike.thrower = KILL_YOU;
-
-    dungeon_feature_type feat = orig_terrain(origin);
-    switch (feat)
-    {
-        case DNGN_STONE_WALL:
-        case DNGN_CLEAR_STONE_WALL:
-            spike.name = "stone spike";
-            break;
-
-        case DNGN_METAL_WALL:
-            spike.name = "metal spike";
-            break;
-
-        case DNGN_CRYSTAL_WALL:
-            spike.name = "crystalline spike";
-            break;
-
-        // Rock already handled by zappy()
-        default:
-            break;
-    }
-
-    flash_tile(target->pos(), CYAN);
-    spike.fire();
-}
-
-static coord_def _find_spike_launcher()
-{
-    for (map_marker *mark : env.markers.get_all(MAT_TERRAIN_CHANGE))
-    {
-        map_terrain_change_marker *marker =
-            dynamic_cast<map_terrain_change_marker*>(mark);
-
-        if (marker->change_type == TERRAIN_CHANGE_SPIKE_LAUNCHER)
-            return marker->pos;
-    }
-
-    return coord_def();
-}
-
-void handle_spike_launcher(int delay)
-{
-    coord_def pos = _find_spike_launcher();
-
-    // Somehow it doesn't exist. Maybe it got destroyed?
-    if (pos.origin())
-    {
-        you.duration[DUR_SPIKE_LAUNCHER_ACTIVE] = 0;
-        return;
-    }
-
-    // Check if we've gotten too far away from our launcher
-    if (!you.see_cell_no_trans(pos) || grid_distance(you.pos(), pos) > 3)
-    {
-        mpr(jtrans("Your spike launcher falls apart as you grow too distant to "
-            "maintain it."));
-        revert_terrain_change(pos, TERRAIN_CHANGE_SPIKE_LAUNCHER);
-        you.duration[DUR_SPIKE_LAUNCHER_ACTIVE] = 0;
-        return;
-    }
-
-    int& timer = you.props[SPIKE_LAUNCHER_TIMER].get_int();
-    timer -= delay;
-    bool no_targets = false;
-    // Now, fire the launcher, if anything is in range.
-    while (timer < 0)
-    {
-        timer += BASELINE_DELAY;
-        // Keep incrementing the timer when no targets were found, as it updates
-        // the SPIKE_LAUNCHER_TIMER prop
-        if (no_targets)
-            continue;
-        vector<monster*> targets;
-        for (adjacent_iterator ai(pos, false); ai; ++ai)
-        {
-            if (monster* targ = monster_at(*ai))
-            {
-                if (!you.see_cell_no_trans(*ai) || targ->wont_attack()
-                    || targ->is_firewood())
-                {
-                    continue;
-                }
-                targets.push_back(targ);
-            }
-        }
-        if (targets.size() == 0)
-        {
-            no_targets = true;
-            continue;
-        }
-
-        _fire_spike_launcher(targets.at(random2(targets.size())), pos);
-    }
-}
-
-void end_spike_launcher()
-{
-    for (map_marker *mark : env.markers.get_all(MAT_TERRAIN_CHANGE))
-    {
-        map_terrain_change_marker *marker =
-            dynamic_cast<map_terrain_change_marker*>(mark);
-
-        if (marker->change_type == TERRAIN_CHANGE_SPIKE_LAUNCHER)
-        {
-            mpr(jtrans("Your spike launcher falls apart."));
-            revert_terrain_change(marker->pos, TERRAIN_CHANGE_SPIKE_LAUNCHER);
-            return;
-        }
-    }
-}
-
-vector<coord_def> find_spike_launcher_walls()
+vector<coord_def> find_spike_launcher_walls(const coord_def& origin, const actor* only_useful_to)
 {
     vector<coord_def> wall_locs;
-    for (adjacent_iterator ai(you.pos()); ai; ++ai)
+    for (adjacent_iterator ai(origin); ai; ++ai)
     {
-        if (feat_is_wall(env.grid(*ai)))
+        if (feat_is_wall(env.grid(*ai)) && env.grid(*ai) != DNGN_SPIKE_LAUNCHER
+            && (!only_useful_to || has_adjacent_enemy(*ai, *only_useful_to)))
+        {
             wall_locs.push_back(*ai);
+        }
     }
     return wall_locs;
+}
+
+bool has_adjacent_enemy(const coord_def& pos, const actor& viewer)
+{
+    for (adjacent_iterator ai(pos); ai; ++ai)
+        if (actor* act = actor_at(*ai))
+            if (viewer.can_see(*act) && !mons_aligned(&viewer, act) && !act->is_firewood())
+                return true;
+
+    return false;
+}
+
+static bool _can_place_dragon_vein(const coord_def& pos)
+{
+    return in_bounds(pos) && feat_is_floor(env.grid(pos));
+}
+
+vector<coord_def> dragon_vein_locations()
+{
+    vector<coord_def> result;
+    for (orth_adjacent_iterator ai(you.pos()); ai; ++ai)
+    {
+        if (_can_place_dragon_vein(*ai))
+            result.push_back(*ai);
+    }
+    return result;
+}
+
+static void _place_dragon_vein(const coord_def& pos, dungeon_feature_type type, int dur)
+{
+    if (!_can_place_dragon_vein(pos))
+        return;
+
+    temp_change_terrain(pos, type, dur, TERRAIN_CHANGE_DRAGON_VEINS, MID_PLAYER);
+}
+
+spret cast_dragon_veins(bool fail)
+{
+    vector<coord_def> locations = dragon_vein_locations();
+    if (locations.empty())
+    {
+        mpr("You cannot tap into any power from your present location.");
+        return spret::abort;
+    }
+
+    fail_check();
+
+    const int dur = random_range(40, 60);
+
+    end_terrain_changes(you, TERRAIN_CHANGE_DRAGON_VEINS);
+
+    _place_dragon_vein(you.pos() + coord_def(0, -1), DNGN_DRAGON_VEIN_AIR, dur);
+    _place_dragon_vein(you.pos() + coord_def(0, 1), DNGN_DRAGON_VEIN_EARTH, dur);
+    _place_dragon_vein(you.pos() + coord_def(1, 0), DNGN_DRAGON_VEIN_ICE, dur);
+    _place_dragon_vein(you.pos() + coord_def(-1, 0), DNGN_DRAGON_VEIN_FIRE, dur);
+
+    mprf("You tap into the flow of magic beneath your %s.", you.foot_name(true).c_str());
+
+    you.props.erase(DRAGON_VEIN_USED_KEY);
+
+    return spret::success;
+}
+
+spret cast_ice_thorns(const actor& agent, const coord_def& pos, int pow, bool fail)
+{
+    fail_check();
+
+    bool saw_work = false;
+    for (adjacent_iterator ai(pos); ai; ++ai)
+    {
+        if (feat_is_floor(env.grid(*ai)))
+        {
+            temp_change_terrain(*ai, DNGN_ICE_THORNS, random_range(50, 80),
+                                TERRAIN_CHANGE_ICE_THORNS, agent.mid, pow);
+            if (!saw_work && you.see_cell(*ai))
+                saw_work = true;
+        }
+    }
+
+    if (saw_work)
+        mprf("Thorns of ice sprout around %s.", actor_at(pos)->name(DESC_THE).c_str());
+
+    return spret::success;
 }

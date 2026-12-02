@@ -65,7 +65,7 @@ static bool _check_monster_alert(const monster& mon)
          || Options.monster_alert_min_threat < MTHRT_UNDEF
             && mons_threat_level(mon) >= Options.monster_alert_min_threat
          || Options.monster_alert_unusual && monster_info(&mon).has_unusual_items())
-        && !mon.is_firewood() && !mons_att_wont_attack(mon.attitude))
+        && !mon.is_firewood() && !mons_att_wont_attack(mon.base_attitude))
     {
         // If the player encountered this by moving, make sure to actually
         // draw the monster we're warning about.
@@ -116,6 +116,7 @@ static monster_type _mons_merge_genus(monster_type mc)
         case MONS_ZOMBIE:
         case MONS_SIMULACRUM:
         case MONS_DRAUGR:
+        case MONS_MANNEQUIN:
             return mons_genus(mc);
 
         default:
@@ -279,10 +280,13 @@ static void _monster_headsup(const vector<monster*> &monsters,
  *                      described. Each element contains a monster, the number
  *                      of monsters to be included, and whether to refer to the
  *                      monster using the genus rather than the monster details.
+ * @param force_visible Whether to give a monster's proper name even when the
+ *                      player cannot see them.
  */
 static void _count_monster_types(const vector<monster*> &monsters,
                                     unordered_set<const monster*> &single,
-                                 vector<details> &species)
+                                 vector<details> &species,
+                                 bool force_visible = false)
 {
     const unsigned int max_types = 4;
 
@@ -290,7 +294,7 @@ static void _count_monster_types(const vector<monster*> &monsters,
     map<const string, details> species_s; // select which species to show
     for (const monster *mon : monsters)
     {
-        const string name = mon->name(DESC_PLAIN);
+        const string name = mon->name(DESC_PLAIN, force_visible);
         auto &det = species_s[name];
         det = {mon, name, det.count+1, false};
         genera[_mons_merge_genus(mon->type)]++;
@@ -315,20 +319,21 @@ static void _count_monster_types(const vector<monster*> &monsters,
 }
 
 
-static string _describe_monsters_from_species(const vector<details> &species)
+static string _describe_monsters_from_species(const vector<details> &species,
+                                              bool force_visible = false)
 {
     return comma_separated_fn(species.begin(), species.end(),
-        [] (const details &det)
+        [force_visible] (const details &det)
         {
             string name = det.name;
             const monster_type base_type =
-                mons_is_zombified(*(det.mon)) ? det.mon->base_monster
-                                              : det.mon->type;
+                det.mon->is_derived() ? det.mon->base_monster
+                                      : det.mon->type;
             // Treat all monsters with unique base types as named, since zombified
             // uniques keep their names.
             if ((det.mon->is_named() || mons_is_unique(base_type)) && det.count == 1)
             {
-                string title = getMiscString(det.mon->name(DESC_DBNAME) + " title");
+                string title = getMiscString(det.mon->name(DESC_DBNAME, force_visible) + " title");
                 if (!title.empty())
                     return title;
 
@@ -443,6 +448,8 @@ static void _handle_encounter_messages(const vector<monster*> monsters,
         out << make_stringf(jtransc("%s appear in pursuit of the Orb!"),
                             _describe_monsters_from_species(species).c_str());
     }
+    else if (sc == SC_LURKER_AMBUSH)
+        out << _describe_monsters_from_species(species) << " ambushes you!";
     else
     {
         out << make_stringf(jtransc("You encounter %s."),
@@ -497,8 +504,14 @@ void notice_new_monsters(vector<monster*>& monsters, vector<monster*>& to_announ
 
 
     if (crawl_state.is_repeating_cmd() || you_are_delayed())
+    {
         for (monster* mon : monsters)
+        {
+            if (!mon->alive())
+                continue;
             _try_seen_interrupt(*mon, to_announce.empty() ? SC_NONE : SC_NEWLY_SEEN);
+        }
+    }
 }
 
 void queue_monster_announcement(monster& mons, seen_context_type sc)
@@ -520,11 +533,11 @@ void notice_queued_monsters()
 }
 
 // Returns a string describing the names of multiple monsters, nicely organized.
-string multimonster_name_string(vector<monster*> monsters)
+string multimonster_name_string(vector<monster*> monsters, bool force_visible)
 {
     unordered_set<const monster*> single;
     vector<details> species;
-    _count_monster_types(monsters, single, species);
+    _count_monster_types(monsters, single, species, force_visible);
     return _describe_monsters_from_species(species);
 }
 
@@ -540,7 +553,7 @@ void update_monsters_in_view()
     {
         if (you.see_cell(mi->pos()))
         {
-            if (mi->attitude == ATT_HOSTILE && !mi->is_firewood())
+            if (mi->base_attitude == ATT_HOSTILE && !mi->is_firewood())
                 num_hostile++;
 
             if (mi->visible_to(&you))
@@ -604,7 +617,7 @@ void seen_monster(monster* mons, bool do_encounter_message)
     mons->flags |= MF_WAS_IN_VIEW;
 
     // Don't perform most of these effects for friendly/good neutral monsters.
-    if (mons->flags & MF_SEEN || mons_att_wont_attack(mons->attitude))
+    if (mons->flags & MF_SEEN || mons_att_wont_attack(mons->base_attitude))
         return;
 
     // First time we've seen this particular monster.
@@ -696,8 +709,10 @@ void seen_monster(monster* mons, bool do_encounter_message)
         && coinflip()
         && mons->get_experience_level() >= random2(you.experience_level))
     {
-        mprf(MSGCH_GOD, GOD_GOZAG, jtransc("Gozag incites %s against you."),
-                mons->name(DESC_THE).c_str());
+        mprf(MSGCH_GOD, GOD_GOZAG, "Gozag grants %s a complimentary blessing in "
+                                   "exchange for %s services.",
+                mons->name(DESC_THE).c_str(),
+                mons->pronoun(PRONOUN_POSSESSIVE).c_str());
         gozag_incite(mons);
     }
 
@@ -719,4 +734,13 @@ void seen_monster(monster* mons, bool do_encounter_message)
 
     if (you.form == transformation::maw)
         maw_hunger_check(mons);
+}
+
+// Have the player remember the locations of all previously-visible invisible
+// monsters after they lose the ability to see them.
+void mark_unseen_monsters()
+{
+    for (monster_iterator mi; mi; ++mi)
+        if (testbits((*mi)->flags, MF_WAS_IN_VIEW) && !you.can_see(**mi))
+            mi->sense_if_invisible();
 }

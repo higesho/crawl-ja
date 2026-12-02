@@ -168,10 +168,33 @@ jobs:
         working-directory: crawl-ref/source
       # Only run `make test` with TAG_MAJOR_VERSION 34 (it fails with 35).
       - if: matrix.debug == 'FULLDEBUG=1' && (matrix.build_opts == '' || matrix.build_opts == 'WEBTILES=1') && matrix.tag_upgrade == false
-        run: make -j$(nproc) ${{ matrix.build_opts }} ${{ matrix.debug }} ${{ matrix.build_all }} test
+        id: tests
+        run: |
+          # allow Ubuntu to make core dumps, and ensure that apport doesn't send them to Canonical
+          ulimit -c unlimited
+          sudo sh -c 'echo core > /proc/sys/kernel/core_pattern'
+          make -j$(nproc) ${{ matrix.build_opts }} ${{ matrix.debug }} ${{ matrix.build_all }} test
         working-directory: crawl-ref/source
         env:
           TERM: dumb
+      # Upload an artifact containing the executable, core, and morgue if the tests crashed
+      # `failure()` ensures this step runs even if a failure (such as the one we want to catch) happens
+      # see https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#failure
+      # `conclusion` will be 'skipped' if it didn't run, so the condition doesn't need to be repeated
+      # hashFiles ensures we only do this if there's a core file (can't test directly in a condition)
+      - if: >-
+          failure() &&
+          steps.tests.conclusion == 'failure' &&
+          hashFiles('crawl-ref/source/core') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: morgue-${{ matrix.compiler }}-${{ matrix.build_opts }}
+          retention-days: 7
+          path: |
+            crawl-ref/source/morgue
+            crawl-ref/source/saves/*.cs
+            crawl-ref/source/crawl
+            crawl-ref/source/core
 
   build_appimage:
     permissions:
@@ -304,7 +327,7 @@ jobs:
     steps:
       - name: Set up Homebrew
         id: set-up-homebrew
-        uses: Homebrew/actions/setup-homebrew@master
+        uses: Homebrew/actions/setup-homebrew@2026.09.13.1
       - uses: actions/checkout@v3
         with:
           fetch-depth: 0 # all history
@@ -510,17 +533,6 @@ jobs:
       # But isn't in the path, so fix that:
       - name: Add msbuild to PATH
         uses: microsoft/setup-msbuild@v2
-      # From the troubleshooting tips:
-      # This link is Windows 8.1 SDK
-      # See e.g. https://github.com/actions/runner-images/issues/842#issuecomment-643382166
-      # and https://developer.microsoft.com/en-us/windows/downloads/sdk-archive/
-      # TODO: Newer SDKs, such as Windows 10 and 11, are preinstalled
-      # Do we want to continue supporting 8.1?
-      - name: Install Windows 8.1 SDK
-        shell: powershell
-        run: |
-          Invoke-WebRequest -Method Get -Uri https://go.microsoft.com/fwlink/p/?LinkId=323507 -OutFile sdksetup.exe -UseBasicParsing
-          Start-Process -Wait sdksetup.exe -ArgumentList "/q", "/norestart", "/features", "OptionId.WindowsDesktopSoftwareDevelopmentKit", "OptionId.NetFxSoftwareDevelopmentKit"
       # Steps 5&6 from INSTALL.md's Visual Studio Section
       # See https://learn.microsoft.com/en-us/visualstudio/msbuild/msbuild-command-line-reference?view=vs-2022
       - name: Build
@@ -591,7 +603,7 @@ jobs:
         # oldest non-eol security release + current bugfix version
         #   https://devguide.python.org/versions/
         # TODO: 3.12 is currently broken because of requirements.txt brittleness
-        python-version: [3.8, 3.11, 3.13]
+        python-version: [3.11, 3.13]
     steps:
     - uses: actions/checkout@v3
     - name: Set up Python ${{ matrix.python-version }}
@@ -691,7 +703,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: 8.13 # compatible with Android Gradle plugin 8.11.2
+          gradle-version: 9.5.0 # compatible with Android Gradle plugin 9.3.1
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:

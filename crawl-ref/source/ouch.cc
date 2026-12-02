@@ -300,11 +300,8 @@ int check_your_resists(int hurted, beam_type flavour, string source,
         break;
 
     case BEAM_UMBRAL_TORCHLIGHT:
-        if (you_worship(GOD_YREDELEMNUL)
-            || you.holiness() & ~(MH_NATURAL | MH_DEMONIC | MH_HOLY))
-        {
+        if (you_worship(GOD_YREDELEMNUL) || !you.has_soul())
             hurted = 0;
-        }
         break;
 
     case BEAM_WARPING:
@@ -368,7 +365,8 @@ void expose_player_to_element(beam_type flavour, int strength, bool slow_cold_bl
 
     if (flavour == BEAM_COLD && slow_cold_blooded
         && (you.get_mutation_level(MUT_COLD_BLOODED)
-            || you.form == transformation::serpent)
+            || you.form == transformation::serpent
+            || you.form == transformation::hypnogecko)
         && you.res_cold() <= 0 && coinflip())
     {
         you.slow_down(0, strength);
@@ -450,7 +448,7 @@ void lose_level()
     // negative, must die straightaway.
     if (you.experience_level == 1)
     {
-        ouch(INSTANT_DEATH, KILLED_BY_DRAINING);
+        player_die(KILLED_BY_DRAINING);
         // Return in case death was cancelled via wizard mode
         return;
     }
@@ -480,7 +478,15 @@ void lose_level()
 
     // Kill the player if maxhp <= 0. We can't just move the ouch() call past
     // dec_max_hp() since it would decrease hp twice, so here's another one.
-    ouch(0, KILLED_BY_DRAINING);
+    if (you.hp_max <= 0)
+        player_die(KILLED_BY_DRAINING);
+}
+
+int player_drain_hp_loss(int power, bool random)
+{
+    const int scaled_power = power * get_real_hp(false, false);
+    return 1 + (random ? div_rand_round(scaled_power, 750)
+                       : div_round_near(scaled_power, 750));
 }
 
 /**
@@ -518,8 +524,7 @@ bool drain_player(int power, bool announce_full, bool ignore_protection, bool qu
 
     if (power > 0)
     {
-        const int mhp = 1 + div_rand_round(power * get_real_hp(false, false),
-                750);
+        const int mhp = player_drain_hp_loss(power, true);
         you.hp_max_adj_temp -= mhp;
         you.hp_max_adj_temp = max(-(get_real_hp(false, false) - 1),
                 you.hp_max_adj_temp);
@@ -706,10 +711,10 @@ static void _maybe_summon_demonic_guardian(int dam, kill_method_type death_type)
 }
 
 // The time-warped blood mutation grants haste to
-// your allies when you're brought below half health.
+// your allies when you're brought below 66% health.
 void _maybe_blood_hastes_allies()
 {
-    if (you.hp * 2 > you.hp_max
+    if (you.hp > you.hp_max * 2 / 3
         || !you.has_mutation(MUT_TIME_WARPED_BLOOD)
         || you.duration[DUR_TIME_WARPED_BLOOD_COOLDOWN])
     {
@@ -727,7 +732,7 @@ void _maybe_blood_hastes_allies()
     {
         // Try to look for valid allies that aren't already hasted,
         // and which would properly function when given haste.
-        if (mi->alive() && mons_attitude(**mi) == ATT_FRIENDLY
+        if (mi->alive() && mi->attitude() == ATT_FRIENDLY
             && !mi->berserk_or_frenzied() && you.can_see(**mi)
             && !mi->has_ench(ENCH_HASTE)
             && !mi->is_peripheral())
@@ -811,7 +816,7 @@ static void _maybe_spawn_monsters(int dam, kill_method_type death_type,
             if (mon == MONS_BUTTERFLY)
             {
                 mprf(MSGCH_GOD, jtransc("A shower of butterflies erupts from you!"));
-                take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, jtrans("butterfly on damage")), true);
+                take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("butterfly on damage")), true);
             }
             else
             {
@@ -830,6 +835,56 @@ static void _maybe_spawn_monsters(int dam, kill_method_type death_type,
                 }
             }
         }
+    }
+}
+
+static void _maybe_spawn_aspiring_flesh()
+{
+    if (you.attribute[ATTR_XOM_BLESSING] != XOM_BLESSING_PROTEAN
+        || you.duration[DUR_XOM_PROTEAN_COOLDOWN]
+        || you.hp * 10 > you.hp_max * 7)
+    {
+        return;
+    }
+
+    const int hd = 2 + you.experience_level / 2;
+    monster_type target = get_protean_shapeshift_target(hd);
+    int delay = random_range(3, 6) * BASELINE_DELAY;
+
+    int num = one_chance_in(6) ? 3 : 2;
+
+    bool created = false;
+    for (int i = 0; i < num; ++i)
+    {
+        const coord_def spot = find_newmons_square(target, you.pos(), 3, 6);
+        if (spot.origin())
+            return;
+
+        mgen_data mg = mgen_data(MONS_ASPIRING_FLESH, BEH_FRIENDLY,
+                                 spot, MHITNOT, MG_FORCE_PLACE | MG_FORCE_BEH | MG_AUTOFOE);
+
+        mg.set_summoned(&you, MON_SUMM_CHAOS, delay + random_range(90, 150), false);
+        mg.hd = hd;
+
+        monster *flesh = create_monster(std::move(mg));
+        if (flesh)
+        {
+            flesh->props[PROTEAN_TARGET_KEY] = target;
+            flesh->add_ench(mon_enchant(ENCH_PROTEAN_SHAPESHIFTING, nullptr, delay));
+
+            // Make each one shift a little later than the last
+            delay += random_range(1, 2) * BASELINE_DELAY;
+
+            created = true;
+        }
+    }
+
+    if (created)
+    {
+        mprf(MSGCH_FRIEND_SPELL,
+             "Protean flesh bursts from your body and begins taking on the form of %s!",
+             mons_type_name(target, DESC_A).c_str());
+        you.duration[DUR_XOM_PROTEAN_COOLDOWN] = random_range(120, 360);
     }
 }
 
@@ -875,7 +930,7 @@ static void _maybe_fog(int dam)
     {
         mprf(MSGCH_GOD, jtransc("You emit a cloud of colourful smoke!"));
         big_cloud(CLOUD_XOM_TRAIL, &you, you.pos(), 50, 4 + random2(5), -1);
-        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, jtrans("smoke on damage")), true);
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("smoke on damage")), true);
     }
 }
 
@@ -1004,6 +1059,18 @@ static void _maybe_eeljolt()
     you.duration[DUR_EELJOLT_COOLDOWN] = 1;
 }
 
+static void _maybe_hynogecko_retreat()
+{
+    if (you.form != transformation::hypnogecko
+        || you.hp * 10 > you.hp_max * 4
+        || you.props.exists(HYPNOGECKO_LOST_TAIL_KEY))
+    {
+        return;
+    }
+
+    schedule_hypnogecko_tail_fineff();
+}
+
 static void _handle_poor_constitution(int dam)
 {
     const int level = you.get_mutation_level(MUT_POOR_CONSTITUTION);
@@ -1104,9 +1171,31 @@ static void _maybe_scream(mid_t source)
 
     if (x_chance_in_y(you.get_mutation_level(MUT_SCREAM), 20))
     {
-        yell(actor_by_mid(source));
+        yell(actor_by_mid(source, true));
         you.shouted_pos = you.pos();
     }
+}
+
+static void _handle_indomitable(int dam)
+{
+    if (!you.duration[DUR_STAMPEDE] || !you.has_mutation(MUT_NORTH_WIND))
+        return;
+
+    you.duration[DUR_INDOMITABLE] += dam * 70;
+}
+
+static void _handle_boreal_bulwark()
+{
+    if (!you.unrand_equipped(UNRAND_BOREAL_BULWARK)
+        || you.duration[DUR_BOREAL_BULWARK_COOLDOWN]
+        || you.hp * 10 >= you.hp_max * 4)
+    {
+        return;
+    }
+
+    you.duration[DUR_INDOMITABLE] += you.hp_max * 33;
+    you.duration[DUR_BOREAL_BULWARK_COOLDOWN] = random_range(550, 750);
+    mprf(MSGCH_DURATION, "You feel a bracing wind giving you strength to keep fighting!");
 }
 
 static void _place_player_corpse(bool explode)
@@ -1127,7 +1216,7 @@ static void _place_player_corpse(bool explode)
     if (you.form != transformation::none)
         mpr(jtrans("Your shape twists and changes as you die."));
 
-    place_monster_corpse(dummy, false);
+    place_corpse_or_gold(dummy, false);
 }
 
 #if defined(WIZARD) || defined(DEBUG)
@@ -1268,15 +1357,19 @@ static void _god_death_messages(kill_method_type death_type,
     }
 }
 
+static bool _is_real_death(kill_method_type ktype)
+{
+    return ktype != KILLED_BY_QUITTING
+            && ktype != KILLED_BY_WINNING
+            && ktype != KILLED_BY_LEAVING;
+}
+
 static void _print_endgame_messages(scorefile_entry &se)
 {
     const kill_method_type death_type = (kill_method_type) se.get_death_type();
-    const bool non_death = death_type == KILLED_BY_QUITTING
-                        || death_type == KILLED_BY_WINNING
-                        || death_type == KILLED_BY_LEAVING;
-    if (non_death)
-        return;
 
+    if (!_is_real_death(death_type))
+        return;
 
     canned_msg(MSG_YOU_DIE);
 
@@ -1294,17 +1387,16 @@ static void _print_endgame_messages(scorefile_entry &se)
 
 /** Hurt the player. Isn't it fun?
  *
- *  @param dam How much damage -- may be INSTANT_DEATH.
+ *  @param dam How much damage?
  *  @param death_type how did you get hurt?
  *  @param source who could do such a thing?
  *  @param aux what did they do it with?
- *  @param see_source whether the attacker was visible to you
  *  @param death_source_name the attacker's name if it is already dead.
  *  @param skip_multipliers Whether to ignore harm/vitrify/etc.
  *  @param skip_awaken Whether this damage will skip waking a sleeping player.
  */
 void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
-          bool see_source, const char *death_source_name, bool skip_multipliers,
+          const char *death_source_name, bool skip_multipliers,
           bool skip_awaken)
 {
     ASSERT(!crawl_state.game_is_arena());
@@ -1318,14 +1410,17 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
 
     // Marionettes will never hurt the player with their spells (even if they
     // have somehow killed themselves in the process)
-    if (monster* mon_source = cached_monster_copy_by_mid(source))
+    if (monster* mon_source = monster_by_mid(source, false, /*allow_dead=*/true))
     {
-        if (mon_source->attitude == ATT_MARIONETTE)
+        if (mon_source->attitude() == ATT_MARIONETTE)
             dam = 0;
+
+        if (mon_source->has_ench(ENCH_MOSTLY_HARMLESS))
+            dam = div_rand_round(dam, 5);
     }
 
     // Multiply damage if Harm or Vitrify is in play. (Poison is multiplied earlier.)
-    if (dam != INSTANT_DEATH && death_type != KILLED_BY_POISON && !skip_multipliers)
+    if (death_type != KILLED_BY_POISON && !skip_multipliers)
     {
         dam = _apply_extra_harm(dam, source);
 
@@ -1334,34 +1429,25 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
     }
 
 #if TAG_MAJOR_VERSION == 34
-    if (can_shave_damage() && dam != INSTANT_DEATH
-        && death_type != KILLED_BY_POISON)
-    {
+    if (can_shave_damage() && death_type != KILLED_BY_POISON)
         dam = max(0, do_shave_damage(dam));
-    }
 #endif
 
-    if (dam != INSTANT_DEATH)
-    {
-        if (you.form == transformation::slaughter)
-            dam = dam * 10 / 15;
-        if (you.may_pruneify() && you.helpless())
-            dam /= 2;
-        if (you.petrified())
-            dam /= 2;
-        else if (you.petrifying())
-            dam = dam * 10 / 15;
-    }
+    if (you.form == transformation::slaughter)
+        dam = dam * 10 / 15;
+    if (you.may_pruneify() && you.helpless())
+        dam /= 2;
+    if (you.petrified())
+        dam /= 2;
+    else if (you.petrifying())
+        dam = dam * 10 / 15;
+
     ait_hp_loss hpl(dam, death_type);
     interrupt_activity(activity_interrupt::hp_loss, &hpl);
 
     // Don't wake the player with fatal or poison damage.
     if (dam > 0 && dam < you.hp && death_type != KILLED_BY_POISON && !skip_awaken)
         you.wake_up();
-
-    const bool non_death = death_type == KILLED_BY_QUITTING
-                        || death_type == KILLED_BY_WINNING
-                        || death_type == KILLED_BY_LEAVING;
 
     // certain effects (e.g. drowned souls) use KILLED_BY_WATER for flavour
     // reasons (morgue messages?), with regrettable consequences if we don't
@@ -1370,7 +1456,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
                            && (death_type == KILLED_BY_LAVA
                                || death_type == KILLED_BY_WATER);
 
-    if (!env_death && !non_death && death_type != KILLED_BY_ZOT
+    if (!env_death && _is_real_death(death_type) && death_type != KILLED_BY_ZOT
         && you.hp_max > 0)
     {
         // death's door protects against everything but falling into
@@ -1388,111 +1474,113 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
         }
     }
 
-    if (dam != INSTANT_DEATH)
+    if (you.spirit_shield() && death_type != KILLED_BY_POISON
+        && !(aux && strstr(aux, FLAY_DAMAGE_KEY)))
     {
-        if (you.spirit_shield() && death_type != KILLED_BY_POISON
-            && !(aux && strstr(aux, FLAY_DAMAGE_KEY)))
-        {
-            // round off fairly (important for taking 1 damage at a time)
-            int mp = div_rand_round(dam * you.magic_points,
-                                    max(you.hp + you.magic_points, 1));
-            // but don't kill the player with round-off errors
-            mp = max(mp, dam + 1 - you.hp);
-            mp = min(mp, you.magic_points);
+        // round off fairly (important for taking 1 damage at a time)
+        int mp = div_rand_round(dam * you.magic_points,
+                                max(you.hp + you.magic_points, 1));
+        // but don't kill the player with round-off errors
+        mp = max(mp, dam + 1 - you.hp);
+        mp = min(mp, you.magic_points);
 
-            dam -= mp;
-            drain_mp(mp, true);
+        dam -= mp;
+        drain_mp(mp, true);
 
-            // Wake players who took fatal damage exactly equal to current HP,
-            // but had it reduced below fatal threshold by spirit shield.
-            if (dam < you.hp)
-                you.wake_up();
-
-            if (dam <= 0 && you.hp > 0)
-                return;
-        }
-
-        if (dam >= you.hp && you.hp_max > 0 && god_protects_from_harm())
-        {
-            simple_god_message(jtransc(" protects you from harm!"));
-            // Ensure divine intervention wakes sleeping players. Necessary
-            // because we otherwise don't wake players who take fatal damage.
+        // Wake players who took fatal damage exactly equal to current HP,
+        // but had it reduced below fatal threshold by spirit shield.
+        if (dam < you.hp)
             you.wake_up();
-            return;
-        }
 
-        you.turn_damage += dam;
-        if (you.damage_source != source)
-        {
-            you.damage_source = source;
-            you.source_damage = 0;
-        }
-        you.source_damage += dam;
-
-        dec_hp(dam, true);
-
-        // Even if we have low HP messages off, we'll still give a
-        // big hit warning (in this case, a hit for half our HPs) -- bwr
-        if (dam > 0 && you.hp_max <= dam * 2)
-            mprf(MSGCH_DANGER, jtransc("Ouch! That really hurt!"));
-
-        if (you.hp > 0 && dam > 0)
-        {
-            if (death_type != KILLED_BY_POISON || poison_is_lethal())
-                flush_hp();
-
-            hints_healing_check();
-
-            _xom_checks_damage(death_type, dam, source);
-
-            // for note taking
-            string damage_desc;
-            if (!see_source)
-                damage_desc = make_stringf(jtransc("something (%d)"), dam);
-            else
-            {
-                damage_desc = scorefile_entry(dam, source,
-                                              death_type, aux, true)
-                    .death_description_j(scorefile_entry::DDV_TERSE);
-            }
-
-            take_note(Note(NOTE_HP_CHANGE, you.hp, you.hp_max,
-                           damage_desc.c_str()));
-
-            _handle_poor_constitution(dam);
-            _maybe_ru_retribution(dam, source);
-            _maybe_inflict_anguish(dam, source);
-            _maybe_spawn_monsters(dam, death_type, source);
-            _maybe_spawn_rats(dam, death_type);
-            _maybe_summon_demonic_guardian(dam, death_type);
-            _maybe_fog(dam);
-            _maybe_blood_hastes_allies();
-            _powered_by_pain(dam);
-            makhleb_celebrant_bloodrite();
-            _maybe_splash_water(dam);
-            _maybe_hive_swarm();
-            _maybe_medusa_lithotoxin();
-            _maybe_eeljolt();
-            _maybe_trigger_spiteful_blood();
-            _maybe_scream(source);
-            if (sanguine_armour_valid())
-                activate_sanguine_armour();
-            refresh_meek_bonus();
-            if (death_type != KILLED_BY_POISON)
-            {
-                _maybe_corrode();
-                _maybe_slow();
-                _maybe_silence();
-            }
-            if (drain_amount > 0)
-                drain_player(drain_amount, true, true);
-
-            _maybe_get_vitrified(source);
-        }
-        if (you.hp > 0)
+        if (dam <= 0 && you.hp > 0)
             return;
     }
 
+    if (dam >= you.hp && you.hp_max > 0 && god_protects_from_harm())
+    {
+        simple_god_message(" protects you from harm!");
+        // Ensure divine intervention wakes sleeping players. Necessary
+        // because we otherwise don't wake players who take fatal damage.
+        you.wake_up();
+        return;
+    }
+
+    you.turn_damage += dam;
+    if (you.damage_source != source)
+    {
+        you.damage_source = source;
+        you.source_damage = 0;
+    }
+    you.source_damage += dam;
+
+    dec_hp(dam, true);
+
+    // Even if we have low HP messages off, we'll still give a
+    // big hit warning (in this case, a hit for half our HPs) -- bwr
+    if (dam > 0 && you.hp_max <= dam * 2)
+        mprf(MSGCH_DANGER, "Ouch! That really hurt!");
+
+    if (you.hp > 0 && dam > 0)
+    {
+        if (death_type != KILLED_BY_POISON || poison_is_lethal())
+            flush_hp();
+
+        hints_healing_check();
+
+        _xom_checks_damage(death_type, dam, source);
+
+        // Sometimes note when significantly injured.
+        if (is_noteworthy_hp(you.hp, you.hp_max))
+        {
+            string damage_desc = scorefile_entry(dam, source, death_type, aux, true)
+                                    .death_description(scorefile_entry::DDV_TERSE);
+
+            take_note(Note(NOTE_HP_CHANGE, you.hp, you.hp_max, damage_desc.c_str()));
+        }
+
+        _handle_indomitable(dam);
+        _handle_boreal_bulwark();
+        _handle_poor_constitution(dam);
+        _maybe_ru_retribution(dam, source);
+        _maybe_inflict_anguish(dam, source);
+        _maybe_spawn_monsters(dam, death_type, source);
+        _maybe_spawn_rats(dam, death_type);
+        _maybe_summon_demonic_guardian(dam, death_type);
+        _maybe_spawn_aspiring_flesh();
+        _maybe_fog(dam);
+        _maybe_blood_hastes_allies();
+        _powered_by_pain(dam);
+        makhleb_celebrant_bloodrite();
+        _maybe_splash_water(dam);
+        _maybe_hive_swarm();
+        _maybe_medusa_lithotoxin();
+        _maybe_eeljolt();
+        _maybe_hynogecko_retreat();
+        _maybe_trigger_spiteful_blood();
+        _maybe_scream(source);
+        if (sanguine_armour_valid())
+            activate_sanguine_armour();
+        refresh_meek_bonus();
+        if (death_type != KILLED_BY_POISON)
+        {
+            _maybe_corrode();
+            _maybe_slow();
+            _maybe_silence();
+        }
+        if (drain_amount > 0)
+            drain_player(drain_amount, true, true);
+
+        if (death_type != KILLED_BY_MONSTER)
+            _maybe_get_vitrified(source);
+    }
+
+    if (you.hp <= 0)
+        player_die(death_type, source, dam, aux, death_source_name);
+}
+
+void player_die(kill_method_type death_type, mid_t source, int dam,
+                const char *aux, const char *death_source_name)
+{
     // Is the player being killed by a direct act of Xom?
     if (crawl_state.is_god_acting()
         && crawl_state.which_god_acting() == GOD_XOM
@@ -1501,13 +1589,9 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
         you.escaped_death_cause = death_type;
         you.escaped_death_aux   = aux == nullptr ? "" : aux;
 
-        // Xom should only kill his worshippers if they're under penance
-        // or Xom is bored.
-        if (you_worship(GOD_XOM) && !you.penance[GOD_XOM]
-            && you.gift_timeout > 0)
-        {
+        // Xom should only kill his worshippers if they're under penance.
+        if (you_worship(GOD_XOM) && !you.penance[GOD_XOM])
             return;
-        }
 
         // Also don't kill wizards testing Xom acts.
         if ((crawl_state.repeat_cmd == CMD_WIZARD
@@ -1534,7 +1618,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
         return;
 
 #if defined(WIZARD) || defined(DEBUG)
-    if (!non_death && crawl_state.disables[DIS_DEATH])
+    if (_is_real_death(death_type) && crawl_state.disables[DIS_DEATH])
     {
         _wizard_restore_life();
         return;
@@ -1548,7 +1632,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
                        death_source_name);
 
 #ifdef WIZARD
-    if (!non_death)
+    if (_is_real_death(death_type))
     {
         if (crawl_state.test || you.wizard || you.suppress_wizard || (you.explore && !you.lives))
         {
@@ -1574,7 +1658,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
     if (crawl_state.game_is_tutorial())
     {
         crawl_state.need_save = false;
-        if (!non_death)
+        if (_is_real_death(death_type))
             tutorial_death_message();
 
         // only quitting can lead to this?
@@ -1585,7 +1669,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
     take_note(Note(NOTE_DEATH, you.hp, you.hp_max,
                     se.death_description_j(scorefile_entry::DDV_NORMAL).c_str()),
               true);
-    if (you.lives && !non_death)
+    if (you.lives && _is_real_death(death_type))
     {
         mark_milestone("death", lowercase_first(se.long_kill_message()).c_str());
 

@@ -31,6 +31,7 @@ msc += $danger:cause instant excommunication
 msc += $danger:corrodes you
 msc += $danger:Your body becomes as fragile as glass
 msc += lightmagenta:malevolent force fills
+msc += lightmagenta:too known and too boring
 
 # Less urgent, but still significant messages
 #
@@ -52,7 +53,7 @@ msc += $warning:portcullis has been lowered
 msc += $warning:wave of frost
 msc += $warning:crackling.*melting
 msc += $warning:hiss.*sand
-msc += $warning:sound.*rushing water
+msc += $warning:sound.*rushing (water|sludge)
 msc += $warning:rusting.*drain
 msc += $warning:drain falling apart
 msc += $warning:heat about you
@@ -63,8 +64,11 @@ msc += $warning:crackle.*magical portal
 msc += $warning:distant wind
 msc += $warning:whistling.*wind
 msc += $warning:rapidly growing quiet
-msc += $warning:slides
+msc += $warning:slides (away|towards)
 msc += $warning:settles down
+msc += white:There is a(n entrance| portal| gateway) to.*on this level
+msc += white:caravan has stopped on this level
+msc += lightcyan:(There is|Found).*purified mutation catalyst
 
 msc += lightcyan:LOW MAGIC WARNING
 msc += $warning:no longer ripe
@@ -84,6 +88,7 @@ msc += $boring:but (do no|doesn't do any) damage
 msc += $boring:waved at by a branch
 msc += $boring:lunges up near
 msc += $boring:is recalled by Beogh
+msc += $boring:finishes recrystalising
 
 # Ignore Uskayaw *** and **** power loss messages by default; they're spammy.
 msc += mute:Uskayaw will no longer force your foes to helplessly watch your dance\.
@@ -107,6 +112,7 @@ force_more_message += create your gizmo
 force_more_message += malevolent force fills
 force_more_message += malevolence running through your instability
 force_more_message += You feel space start to destabilise
+force_more_message += You feel the winds around you beginning to shift
 
 ## Zot is coming!
 force_more_message += You have lingered too long
@@ -122,18 +128,11 @@ force_more_message += ^Careful!
 
 # Announcements of timed portal vaults:
 force_more_message += interdimensional caravan
-force_more_message += solemn chanting
-force_more_message += distant snort
-force_more_message += roar of battle
-force_more_message += wave of frost
-force_more_message += hiss of flowing sand
-force_more_message += sound of rushing water
-force_more_message += oppressive heat about you
-force_more_message += crackle of arcane power
-force_more_message += hear a distant wind
+force_more_message += There is a(n entrance| portal| gateway) to.*on this level
 force_more_message += Beware! This is a limited time offer
 
 # Religion
+force_more_message += warns you to remove
 force_more_message += press .* to convert to Beogh
 force_more_message += welcomes you( back)?!
 force_more_message += You have lost your religion
@@ -195,9 +194,11 @@ force_more_message += believes you are ready to make a new sacrifice
 force_more_message += may now remember your ancestor
 force_more_message += deals you some cards
 force_more_message += deal. but finds you have enough
-force_more_message += partake of a vision and a curse
+force_more_message += chain yourself with knowledge
 force_more_message += allow you to induct
 force_more_message += will allow you to brand your body
+force_more_message += grow incredibly long
+force_more_message += Xom locks all of
 
 force_more_message += Beogh speaks to you:
 

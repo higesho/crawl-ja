@@ -53,7 +53,7 @@
 
 bool base_feature_is_mimic_at(coord_def c)
 {
-    return map_masked(c, MMT_MIMIC);
+    return testbits(env.pgrid(c), FPROP_MIMIC);
 }
 
 bool current_feature_is_mimic_at(coord_def c)
@@ -81,18 +81,15 @@ void monster_drop_things(monster* mons,
     // Drop weapons and missiles last (i.e., on top), so others pick up.
     for (int i = NUM_MONSTER_SLOTS - 1; i >= 0; --i)
     {
+        const mon_inv_type slot = static_cast<mon_inv_type>(i);
         int item = mons->inv[i];
         if (item == NON_ITEM || !suitable(env.item[item]))
             continue;
 
-        mons->do_unequip_effects(env.item[item], false, true);
-
-        int old_halo = mons->halo_radius();
-        int old_umbra = mons->umbra_radius();
-
-        if (testbits(env.item[item].flags, ISFLAG_SUMMONED))
+        if (env.item[item].summoned())
         {
             item_was_destroyed(env.item[item]);
+            mons->unequip(slot);
             destroy_item(item);
         }
         else
@@ -109,9 +106,12 @@ void monster_drop_things(monster* mons,
                 env.item[item].props.erase("autoinscribe");
             }
 
+            mons->unequip(slot);
+
             // If a monster is swimming, the items are ALREADY underwater.
-            if (move_item_to_grid(&item, mons->pos(), mons->swimming())
-                && player_under_penance(GOD_GOZAG)
+            move_item_to_grid(&item, mons->pos(), mons->swimming());
+
+            if (player_under_penance(GOD_GOZAG)
                 // Dropping items into water/lava may have destroyed them
                 && item != NON_ITEM
                 && env.item[item].base_type == OBJ_GOLD
@@ -123,13 +123,7 @@ void monster_drop_things(monster* mons,
                 mprf(MSGCH_GOD, GOD_GOZAG, "%s", msg.c_str());
                 blind_player(10 + random2(8), ETC_GOLD);
             }
-            mons->inv[i] = NON_ITEM;
         }
-
-        int new_halo = mons->halo_radius();
-        int new_umbra = mons->umbra_radius();
-        if (old_halo != new_halo || old_umbra != new_umbra)
-            invalidate_agrid(true);
     }
 
     // If the monster died in a wall, try to push the items out of it.
@@ -168,7 +162,7 @@ static bool _valid_type_morph(const monster &mons, monster_type new_mclass)
         || new_mclass != mons_species(new_mclass)
         || new_mclass == mons_species(mons.type)
         // They act as separate polymorph classes on their own.
-        || mons_class_is_zombified(new_mclass)
+        || mons_class_is_derived(new_mclass)
 
         // Pan lords aren't uniques, but they might as well be.
         || new_mclass == MONS_PANDEMONIUM_LORD
@@ -299,7 +293,7 @@ void change_monster_type(monster* mons, monster_type targetc, bool do_seen)
     {
         name = mons->name_en(DESC_PLAIN, true);
 
-        // "Blorkula the orcula" and similar.
+        // "Blorkula the Orcula" (if he weren't undead) and similar.
         const size_t the_pos = name.find(" the ");
         if (the_pos != string::npos)
             name = name.substr(0, the_pos);
@@ -340,11 +334,16 @@ void change_monster_type(monster* mons, monster_type targetc, bool do_seen)
     mon_enchant tempered  = mons->get_ench(ENCH_TEMPERED);
     mon_enchant thrall    = mons->get_ench(ENCH_VAMPIRE_THRALL);
 
+    const bool was_seen = (bool)(mons->flags & MF_SEEN);
+
+    if (mons->affects_agrid())
+        invalidate_agrid();
+
     mons->number       = 0;
 
     // Note: define_monster(*) will clear out all enchantments! - bwr
-    if (!slimified && mons_is_zombified(*mons))
-        define_zombie(mons, targetc, mons->type);
+    if (!slimified && mons->is_derived())
+        define_derived_monster(mons, targetc, mons->type);
     else
     {
         mons->type         = targetc;
@@ -422,6 +421,12 @@ void change_monster_type(monster* mons, monster_type targetc, bool do_seen)
     mons->props.erase(POLY_SET_KEY);
     init_poly_set(mons);
 
+    if (!do_seen && was_seen)
+        mons->flags |= MF_SEEN;
+
+    if (mons->affects_agrid())
+        invalidate_agrid();
+
     // Try to keep the monster caught in any existing nets, but if the new form
     // is net immune, remember to drop the net on the ground.
     if (old_caught >= CAUGHT_NET)
@@ -496,8 +501,8 @@ static int _poly_weight(int orig_hd, int orig_tier, monster_type new_species,
 }
 
 static void _fill_poly_weights(const monster &mons, poly_power_type ppt,
-                               bool hab_match,
-                               map<monster_type, int> &weights)
+                               bool hab_match, map<monster_type, int> &weights,
+                               dungeon_feature_type cur_feat = DNGN_UNSEEN)
 {
     const int orig_tier = mons_demon_tier(mons.type);
     if (orig_tier == -1)
@@ -525,7 +530,14 @@ static void _fill_poly_weights(const monster &mons, poly_power_type ppt,
         if (!_valid_type_morph(mons, species))
             continue; // no polying into statues, same species, etc
 
+        // For poly sets, all candidates must be able to inhabit *any* feature
+        // the original monster can.
         if (hab_match && !_habitat_matches(orig_flies, orig_hab, species))
+            continue;
+
+        // If we're testing a polymorph against a monster's *current* position,
+        // it only needs to be able to inhabit the current feature specifically.
+        if (cur_feat != DNGN_UNSEEN && !monster_habitable_feat(mt, cur_feat))
             continue;
 
         const int weight = _poly_weight(orig_hd, orig_tier, species, ppt);
@@ -574,7 +586,8 @@ static monster_type _poly_from_set(monster &mons)
 }
 
 static monster_type _concretize_target(monster &mons, monster_type target,
-                                       poly_power_type ppt)
+                                       poly_power_type ppt,
+                                       dungeon_feature_type cur_feat)
 {
     switch (target)
     {
@@ -583,7 +596,7 @@ static monster_type _concretize_target(monster &mons, monster_type target,
     case RANDOM_MONSTER:
     {
         map<monster_type, int> weights;
-        _fill_poly_weights(mons, ppt, false, weights);
+        _fill_poly_weights(mons, ppt, false, weights, cur_feat);
         if (weights.empty())
             return MONS_NO_MONSTER;
         const monster_type *chosen = random_choose_weighted<map<monster_type,int>>(weights);
@@ -602,9 +615,6 @@ static monster_type _concretize_target(monster &mons, monster_type target,
 bool monster_polymorph(monster* mons, monster_type targetc,
                        poly_power_type power)
 {
-    // Don't attempt to polymorph a monster that is busy using the stairs.
-    if (mons->flags & MF_TAKING_STAIRS)
-        return false;
     ASSERT(!(mons->flags & MF_BANISHED) || player_in_branch(BRANCH_ABYSS));
 
     // There's not a single valid target on the '&' demon tier, so unless we
@@ -615,11 +625,10 @@ bool monster_polymorph(monster* mons, monster_type targetc,
             jtransc(" appearance momentarily alters."), true);
     }
 
-    targetc = _concretize_target(*mons, targetc, power);
+    targetc = _concretize_target(*mons, targetc, power, env.grid(mons->pos()));
     if (targetc == MONS_NO_MONSTER)
         return simple_monster_message(*mons, jtransc(" shudders."));
 
-    const bool was_invisible = mons->has_ench(ENCH_INVIS) && !mons->friendly();
     bool could_see = you.can_see(*mons);
     bool need_note = could_see && mons_is_notable(*mons);
     string old_name_a = mons->full_name(DESC_A);
@@ -671,22 +680,8 @@ bool monster_polymorph(monster* mons, monster_type targetc,
         take_note(Note(NOTE_POLY_MONSTER, 0, 0, old_name_a, new_name));
     }
 
-    const bool is_invisible = mons->has_ench(ENCH_INVIS) && !mons->friendly();
-    if (you.see_cell(mons->pos()))
-    {
-        if (was_invisible && !is_invisible)
-        {
-            // If we poly an invisible monster reactivate autopickup.
-            // We need to check for actual invisibility rather than
-            // whether we can see the monster. There are several edge
-            // cases where a monster is visible to the player but we
-            // still need to turn autopickup back on, such as
-            // TSO's halo or sticky flame.
-            autotoggle_autopickup(false);
-        }
-        else if (could_see && !can_see)
-            autotoggle_autopickup(true);
-    }
+    if (could_see && !can_see)
+        mons->sense_if_invisible();
 
     // do this here, so that any "changes into" notes come first
     if (can_see)
@@ -695,10 +690,10 @@ bool monster_polymorph(monster* mons, monster_type targetc,
     // Xom likes watching monsters being polymorphed.
     if (can_see)
     {
-        xom_is_stimulated(mons->is_shapeshifter()               ? 12 :
-                          power == PPT_LESS || mons->friendly() ? 25 :
-                          power == PPT_SAME                     ? 50
-                                                                : 100);
+        xom_is_stimulated(mons->is_shapeshifter()                ? 12 :
+                          power == PPT_LESS || mons->friendly()  ? 25 :
+                          power == PPT_SAME || power == PPT_WAND ? 50
+                                                                 : 100);
     }
 
     return player_messaged;
@@ -758,8 +753,8 @@ void slimify_monster(monster* mon)
     // If a monster slimifies and you're not with Jiyva, it shouldn't change
     // that monster's attitude any more than other polymorph does. If you are
     // with Jiyva, either let it stay friendly or make it non-hostile.
-    if (you_worship(GOD_JIYVA) && mon->attitude != ATT_FRIENDLY)
-        mon->attitude = ATT_GOOD_NEUTRAL;
+    if (you_worship(GOD_JIYVA) && mon->base_attitude != ATT_FRIENDLY)
+        mon->base_attitude = ATT_GOOD_NEUTRAL;
 
     mons_make_god_gift(*mon, GOD_JIYVA);
 
@@ -771,4 +766,26 @@ void slimify_monster(monster* mon)
 
     if (mons_is_elven_twin(mon))
         elven_twin_died(mon, false, KILL_YOU, MID_PLAYER);
+}
+
+monster_type get_protean_shapeshift_target(int target_hd)
+{
+    // This is slightly hacky, but we determine which thing to turn into by
+    // creating a dummy monster of the right hd, then making a poly set for it
+    // and picking the first one.
+    monster dummy;
+    dummy.type = MONS_SHAPESHIFTER;
+    define_monster(dummy);
+    dummy.set_hit_dice(target_hd);
+    init_poly_set(&dummy);
+    const CrawlVector &set = dummy.props[POLY_SET_KEY];
+    monster_type target = (monster_type)set[0].get_int();
+
+    // It may be thematic to become a shapeshifter, but this also tosses off the
+    // might and haste immediately. (We can just pick the second polyset target
+    // since they should be guaranteed to be different.)
+    if (target == MONS_GLOWING_SHAPESHIFTER)
+        target = (monster_type)set[1].get_int();
+
+    return target;
 }

@@ -1086,6 +1086,16 @@ bool choose_game(newgame_def& ng, newgame_def& choice,
     return false;
 }
 
+// Don't reselect the same weapon for a possibly-different character.
+void forget_weapon_if_random(newgame_def& ng_choice)
+{
+    if (_is_random_job(ng_choice.job) || _is_random_species(ng_choice.species))
+    {
+        ng_choice.weapon = WPN_UNKNOWN;
+        ng_choice.allowed_weapons.clear();
+    }
+}
+
 // Set ng_choice to defaults without overwriting name and game type.
 static void _set_default_choice(newgame_def& ng, newgame_def& ng_choice,
                                 const newgame_def& defaults)
@@ -1098,6 +1108,8 @@ static void _set_default_choice(newgame_def& ng, newgame_def& ng_choice,
     ng_choice = defaults;
     ng_choice.name = name;
     ng_choice.type = type;
+
+    forget_weapon_if_random(ng_choice);
 }
 
 static void _mark_fully_random(newgame_def& ng, newgame_def& ng_choice,
@@ -1142,37 +1154,6 @@ static void _construct_species_menu(const newgame_def& ng,
     }
 }
 
-static job_group jobs_order[] =
-{
-    {
-        "Warrior",
-        coord_def(0, 0), 20,
-        { JOB_FIGHTER, JOB_GLADIATOR, JOB_MONK, JOB_HUNTER, JOB_BRIGAND }
-    },
-    {
-        "Zealot",
-        coord_def(0, 6), 25,
-        { JOB_BERSERKER, JOB_CINDER_ACOLYTE, JOB_CHAOS_KNIGHT }
-    },
-    {
-        "Adventurer",
-        coord_def(1, 0), 20,
-        { JOB_ARTIFICER, JOB_SHAPESHIFTER, JOB_WANDERER, JOB_DELVER, }
-    },
-    {
-        "Warrior-mage",
-        coord_def(1, 5), 26,
-        { JOB_WARPER, JOB_HEXSLINGER, JOB_ENCHANTER, JOB_REAVER }
-    },
-    {
-        "Mage",
-        coord_def(2, 0), 22,
-        { JOB_HEDGE_WIZARD, JOB_CONJURER, JOB_SUMMONER, JOB_NECROMANCER,
-          JOB_FORGEWRIGHT, JOB_FIRE_ELEMENTALIST, JOB_ICE_ELEMENTALIST,
-          JOB_AIR_ELEMENTALIST, JOB_EARTH_ELEMENTALIST, JOB_ALCHEMIST }
-    }
-};
-
 /**
  * Helper for _choose_job
  * constructs the menu used and highlights the previous job if there is one
@@ -1183,7 +1164,7 @@ static void _construct_backgrounds_menu(const newgame_def& ng,
 {
     menu_letter letter = 'a';
     // Add entries for any job groups with at least one playable background.
-    for (job_group& group : jobs_order)
+    for (job_group& group : job_groups)
     {
         if (ng.species == SP_UNKNOWN
             || any_of(begin(group.jobs), end(group.jobs), [&ng](job_type job)

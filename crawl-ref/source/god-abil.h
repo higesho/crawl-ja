@@ -50,7 +50,7 @@ const char * const GOZAG_SHOP_COST_KEY       = "gozag_shop_cost_%d";
 
 #define GOZAG_GOLD_AURA_KEY "gozag_gold_aura_amount"
 #define GOZAG_GOLD_AURA_MAX 10
-#define GOZAG_POTION_PETITION_AMOUNT 400
+#define GOZAG_PURCHASE_BLESSING_COST 400
 #define GOZAG_SHOP_BASE_MULTIPLIER 100
 #define GOZAG_SHOP_MOD_MULTIPLIER 25
 #define GOZAG_BRIBE_AMOUNT 3000
@@ -116,9 +116,10 @@ spret zin_imprison(const coord_def& target, bool fail);
 void zin_sanctuary();
 
 void tso_divine_shield();
-void tso_expend_divine_shield_charge();
 
 void elyvilon_purification();
+bool elyvilon_divine_alms_eligible(const monster& target);
+void elyvilon_divine_alms(monster& target);
 void elyvilon_divine_vigour();
 void elyvilon_remove_divine_vigour();
 
@@ -126,6 +127,8 @@ bool vehumet_supports_spell(spell_type spell);
 
 void trog_do_trogs_hand(int power);
 void trog_remove_trogs_hand();
+monster_type trog_get_brother_type(int power);
+spret trog_brothers_in_arms(bool fail);
 
 string yred_cannot_light_torch_reason();
 bool yred_light_the_torch();
@@ -158,9 +161,9 @@ spret cheibriados_slouch(bool fail);
 void cheibriados_time_step(int pow);
 
 void ashenzari_offer_new_curse();
-bool ashenzari_curse_item();
-bool ashenzari_uncurse_item();
-string desc_curse_skills(const CrawlStoreValue& curse);
+bool ashenzari_bind_item();
+bool ashenzari_shatter_item();
+string desc_curse_skills(const CrawlVector& curse);
 string curse_abbr(const CrawlStoreValue& curse);
 string curse_name(const CrawlStoreValue& curse);
 const vector<skill_type>& curse_skills(const CrawlStoreValue& curse);
@@ -186,8 +189,8 @@ void dithmenos_cache_marionette_viability();
 string dithmenos_cannot_marionette_reason();
 spret dithmenos_marionette(monster& target, bool fail);
 
-bool gozag_setup_potion_petition(bool quiet = false);
-bool gozag_potion_petition();
+bool gozag_setup_purchase_blessing(bool quiet = false);
+bool gozag_purchase_blessing();
 int gozag_price_for_shop(bool max = false);
 bool gozag_setup_call_merchant(bool quiet = false);
 bool gozag_call_merchant();
@@ -231,7 +234,7 @@ spret uskayaw_grand_finale(bool fail);
 
 bool hepliaklqana_choose_ancestor_type(int ancestor_type);
 spret hepliaklqana_idealise(bool fail);
-spret hepliaklqana_transference(bool fail);
+spret hepliaklqana_transference(const coord_def& target, bool fail);
 void hepliaklqana_choose_identity();
 
 bool wu_jian_can_wall_jump_in_principle(const coord_def& target);
@@ -264,5 +267,8 @@ void makhleb_vessel_of_slaughter();
 void makhleb_enter_crucible_of_flesh(int debt);
 void makhleb_handle_crucible_of_flesh();
 void makhleb_crucible_kill(monster& victim);
+
+bool xom_duel_active();
+void xom_end_duel();
 
 void simulate_time_passing(int turns);

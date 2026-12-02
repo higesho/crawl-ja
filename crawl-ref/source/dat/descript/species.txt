@@ -1,9 +1,4 @@
 %%%%
-Armataur
-
-Scaled mammals the size of horses, Armataurs are fast-rolling and tenacious when
-pursuing enemies, but lack dexterity.
-%%%%
 Barachi
 
 Barachim are slow-moving, amphibious humanoids who can hop long distances.
@@ -47,6 +42,11 @@ strong and they live in a state of permanent stasis.
 Felid
 
 Felids are many-lived sentient cats. They cannot use armour or weapons.
+%%%%
+Gale Centaur
+
+Powerful equine hybrids who trace their ancestry to the four winds themselves,
+Gale Centaurs are at their strongest while galloping swiftly towards foes.
 %%%%
 Gargoyle
 
@@ -106,7 +106,7 @@ but almost no armour fits them.
 Oni
 
 Large, robust, and extremely fond of drinking, Oni make capable brawlers and
-spellcasters and gain extra benefits from healing potions.
+spellcasters and gain extra benefits from potions.
 %%%%
 Poltergeist
 

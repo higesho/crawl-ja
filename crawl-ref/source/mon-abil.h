@@ -20,6 +20,8 @@
 #define SLYMDRA_FAKE_HEADS_KEY "slymdra_fake_heads"
 #define SLYMDRA_SLIMES_EATEN_KEY "slymdra_slimes_eaten"
 
+#define SEISMOSAURUS_EGG_RADIUS 4
+
 class actor;
 class monster;
 struct bolt;
@@ -53,3 +55,6 @@ void activate_tesseracts();
 void tesseract_action(monster& mon);
 
 int slymdra_split(monster& slymdra, int count = -1, bool quiet = false);
+
+bool thorn_hunter_range_check(monster& mon);
+void thorn_hunter_raise_barrier(monster& mon, bool skip_proximity_check = false);

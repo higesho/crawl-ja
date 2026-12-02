@@ -220,6 +220,23 @@ void wizard_list_companions()
     }
 }
 
+// Returns true if all divine companions the player has are currently adjacent to them.
+bool companions_are_adjacent()
+{
+    for (auto &entry : companion_list)
+    {
+        if (const monster* mon = monster_by_mid(entry.first))
+        {
+            if (!adjacent(mon->pos(), you.pos()))
+                return false;
+        }
+        else if (companion_is_elsewhere(entry.first, true))
+            return false;
+    }
+
+    return true;
+}
+
 /**
  * Returns the mid of the current ancestor granted by Hepliaklqana, if any. If none
  * exists, returns MID_NOBODY.
@@ -302,7 +319,7 @@ bool maybe_bad_priest_monster(const monster &mons)
     // followers potentially getting cloned on level load, resulting in
     // duplicate mids or a corrupted mid cache depending on ordering. This is
     // now fixed up in tag_read_level_load.
-    return mons.alive() && mons.attitude == ATT_FRIENDLY
+    return mons.alive() && mons.base_attitude == ATT_FRIENDLY
                         && mons.god == GOD_NAMELESS;
 }
 
@@ -595,7 +612,7 @@ void flee_apostle_challenge()
     for (monster_iterator mi; mi; ++mi)
     {
         if (mi->flags & MF_APOSTLE_BAND)
-            monster_die(**mi, nullptr, true);
+            monster_die(**mi, KILL_RESET, NON_MONSTER);
     }
 
     you.duration[DUR_BEOGH_DIVINE_CHALLENGE] = 0;
@@ -611,15 +628,15 @@ void win_apostle_challenge(monster& apostle)
     apostle.del_ench(ENCH_TOUCH_OF_BEOGH);
 
     // Count as having gotten vengeance, even though the target isn't 'dead'
-    if (apostle.has_ench(ENCH_VENGEANCE_TARGET))
+    if (apostle.is_vengeance_target())
     {
         apostle.del_ench(ENCH_VENGEANCE_TARGET);
         beogh_progress_vengeance();
     }
 
     apostle.hit_points = apostle.max_hit_points;
-    apostle.timeout_enchantments();
-    apostle.attitude = ATT_GOOD_NEUTRAL;
+    apostle.timeout_enchantments(10000, true);
+    apostle.base_attitude = ATT_GOOD_NEUTRAL;
     mons_att_changed(&apostle);
     apostle.stop_constricting_all();
     apostle.stop_being_constricted();
@@ -663,6 +680,17 @@ void win_apostle_challenge(monster& apostle)
             simple_monster_message(**mi, jtransc(" is recalled by Beogh."));
             monster_die(**mi, KILL_RESET, -1, true);
         }
+    }
+
+    // In the rare case the apostle has died over lava, move it somewhere safe.
+    // XXX: This is technically not guaranteed to find anywhere to put it, in
+    //      which case we leave it where it is. This should be almost impossible
+    //      to encounter in practice.
+    if (!monster_habitable_grid(&apostle, apostle.pos()))
+    {
+        coord_def spot;
+        if (find_habitable_spot_near(apostle.pos(), MONS_ORC_APOSTLE, LOS_RADIUS, spot))
+            apostle.move_to(spot, MV_INTERNAL);
     }
 }
 
@@ -733,7 +761,7 @@ void beogh_recruit_apostle()
     real->hit_points = real->max_hit_points;
     real->timeout_enchantments();
     real->flags &= ~MF_APOSTLE_BAND;
-    real->attitude = ATT_FRIENDLY;
+    real->base_attitude = ATT_FRIENDLY;
     mons_make_god_gift(*real, GOD_BEOGH);
     mons_att_changed(real);
 
@@ -906,10 +934,6 @@ bool apostle_has_unique_name(const monster& apostle)
 
 void beogh_swear_vengeance(const monster& apostle)
 {
-    bool already_avenging = you.duration[DUR_BEOGH_SEEKING_VENGEANCE];
-    if (!already_avenging)
-        you.props[BEOGH_VENGEANCE_NUM_KEY].get_int() += 1;
-
     bool new_targets = false;
 
     // To keep track of which monsters correspond to which period of avenging
@@ -922,11 +946,12 @@ void beogh_swear_vengeance(const monster& apostle)
         if (mon && !mon->wont_attack() && !mon->is_firewood()
             // This isn't redundant with wont_attack here, but additionally
             // prevents marking frenzied apostles
-            && mon->attitude != ATT_FRIENDLY
+            && mon->base_attitude != ATT_FRIENDLY
             && !mon->is_summoned() && !mon->is_peripheral()
-            && !mon->has_ench(ENCH_VENGEANCE_TARGET))
+            && !mon->is_vengeance_target())
         {
             you.duration[DUR_BEOGH_SEEKING_VENGEANCE] += 1;
+            mon->del_ench(ENCH_VENGEANCE_TARGET);
             mon->add_ench(mon_enchant(ENCH_VENGEANCE_TARGET, &you, INFINITE_DURATION, vengeance_num));
             mon->patrol_point = apostle.pos();
             new_targets = true;
@@ -947,7 +972,7 @@ void beogh_swear_vengeance(const monster& apostle)
     // If an apostle dies with no visible enemy to mark, and you are not already
     // avenging a different dead, give the bonus progress immediately (otherwise
     // the player may never receive it)
-    if (new_targets || already_avenging)
+    if (you.duration[DUR_BEOGH_SEEKING_VENGEANCE])
         a.vengeance_bonus = cost * 2 / 3;
     else
         you.props[BEOGH_RES_PIETY_GAINED_KEY].get_int() += (cost * 2 / 3);
@@ -965,6 +990,16 @@ void beogh_follower_banished(monster& apostle)
     remove_companion(&apostle);
 }
 
+static void _beogh_end_vengeance()
+{
+    you.duration[DUR_BEOGH_SEEKING_VENGEANCE] = 0;
+    // Mark any current vengeance targets as invalid
+    you.props[BEOGH_VENGEANCE_NUM_KEY].get_int() += 1;
+    // Make sure any monsters that were seeking vengeance have their
+    // patrol_point reset
+    add_daction(DACT_BEOGH_VENGEANCE_CLEANUP);
+}
+
 void beogh_progress_vengeance()
 {
     ASSERT(you.duration[DUR_BEOGH_SEEKING_VENGEANCE]);
@@ -978,9 +1013,7 @@ void beogh_progress_vengeance()
         // splitting (and probably some other methods of cloning) can result in
         // more monsters being marked in total than were marked originally,
         // and subsequently killing one of them will assert.
-        for (monster_iterator mi; mi; ++mi)
-            mi->del_ench(ENCH_VENGEANCE_TARGET);
-        add_daction(DACT_BEOGH_VENGEANCE_CLEANUP);
+        _beogh_end_vengeance();
 
         // Calculate total vengeance bonus and apply it
         int bonus = 0;
@@ -1088,12 +1121,8 @@ void beogh_resurrect_followers(bool end_ostracism_only)
     you.props.erase(BEOGH_RES_PIETY_NEEDED_KEY);
 
     // End vengeance statuses (in case we revived companions without finishing them)
-    you.duration[DUR_BEOGH_SEEKING_VENGEANCE] = 0;
-    add_daction(DACT_BEOGH_VENGEANCE_CLEANUP);
-
-    // Increment how many times vengeance has been declared (so that the daction
-    // will only clean up past marks and not future ones)
-    you.props[BEOGH_VENGEANCE_NUM_KEY].get_int() += 1;
+    if (you.duration[DUR_BEOGH_SEEKING_VENGEANCE])
+        _beogh_end_vengeance();
 }
 
 bool tile_has_valid_bfb_corpse(const coord_def pos)
@@ -1181,4 +1210,96 @@ string apostle_short_description(int slot)
     apostle.reset();
 
     return str;
+}
+
+vector<xom_guardian_data> xom_guardians;
+
+xom_guardian_data::xom_guardian_data(const monster& m) : respawn_timer(0),
+    lives_remaining(7)
+{
+    guardian = follower(m);
+}
+
+monster* xom_guardian_data::restore()
+{
+    monster* ret = guardian.place(true);
+
+    if (ret)
+    {
+        add_companion(ret);
+
+        if (lives_remaining > 0)
+            --lives_remaining;
+
+        respawn_timer = 0;
+    }
+    return ret;
+}
+
+void xom_add_guardian(monster& guardian)
+{
+    add_companion(&guardian);
+    xom_guardian_data data(guardian);
+    xom_guardians.push_back(guardian);
+}
+
+void xom_check_guardian_revival()
+{
+    for (xom_guardian_data& data : xom_guardians)
+    {
+        if (data.respawn_timer > 0
+            && you.elapsed_time >= data.respawn_timer)
+        {
+            monster* guardian = data.restore();
+            if (!guardian)
+                continue;
+
+            if (data.lives_remaining <= 0)
+            {
+                const int drain = max(1, guardian->get_experience_level() / 3);
+                guardian->add_ench(mon_enchant(ENCH_DRAINED, guardian, INFINITE_DURATION, drain));
+                guardian->add_ench(mon_enchant(ENCH_WEAK, guardian, INFINITE_DURATION));
+                guardian->add_ench(mon_enchant(ENCH_DIMINISHED_SPELLS, guardian, INFINITE_DURATION));
+            }
+
+            string msg = getSpeakString("Xom guardian revive");
+            msg = replace_all(msg, "@guardian_name@", guardian->name(DESC_PLAIN).c_str());
+            god_speaks(GOD_XOM, msg.c_str());
+            god_speaks(GOD_XOM, make_stringf("Xom returns %s to life.", guardian->name(DESC_THE).c_str()).c_str());
+        }
+    }
+}
+
+void xom_guardian_died(monster& mons)
+{
+    for (xom_guardian_data& data : xom_guardians)
+    {
+        if (data.guardian.mons.mid == mons.mid)
+            data.respawn_timer = you.elapsed_time + random_range(300, 700);
+    }
+}
+
+void xom_remove_guardians()
+{
+    for (xom_guardian_data& data : xom_guardians)
+        if (data.respawn_timer == 0)
+            if (monster* mon = monster_by_mid(data.guardian.mons.mid))
+                monster_die(*mon, KILL_RESET, NON_MONSTER);
+
+    xom_guardians.clear();
+
+    remove_all_companions(GOD_XOM);
+}
+
+bool mons_is_xom_guardian(const monster& mon)
+{
+    return (mon.flags & MF_GUARDIAN) && mon.was_created_by(MON_SUMM_XOM_GUARDIAN);
+}
+
+monster_type xom_guardian_type()
+{
+    if (xom_guardians.empty())
+        return MONS_NO_MONSTER;
+
+    return xom_guardians[0].guardian.mons.type;
 }

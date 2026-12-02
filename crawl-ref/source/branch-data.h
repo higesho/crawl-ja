@@ -443,6 +443,27 @@ const Branch branches[NUM_BRANCHES] =
       '%', {}, branch_noise::normal, DEFAULT_MON_DIE_SIZE,
       {}
     },
+
+    { BRANCH_GULCH, NUM_BRANCHES, -1, -1, 1, 20,
+      brflag::no_x_level_travel | brflag::no_items,
+      DNGN_ENTER_GULCH, DNGN_EXIT_GULCH, NUM_FEATURES,
+      "Gulch", "a gutter gulch", "Gulch",
+      "You enter the Vaults' gutter gulch!",
+      GREEN, LIGHTBLUE,
+      '^', {}, branch_noise::normal, DEFAULT_MON_DIE_SIZE,
+      {}
+    },
+
+    { BRANCH_XOM_ARENA, NUM_BRANCHES, -1, -1, 1, 0,
+      brflag::no_x_level_travel | brflag::no_items | brflag::fully_map,
+      DNGN_ENTER_XOM_ARENA, DNGN_EXIT_XOM_ARENA, NUM_FEATURES,
+      "Arena?", "Xom's Arena of Wonders", "Arena?",
+      "You are whisked away to a strange place.",
+      BLACK, BLACK,
+      '?', {}, branch_noise::normal, DEFAULT_MON_DIE_SIZE,
+      {}
+    },
+
 };
 
 /*

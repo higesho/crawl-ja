@@ -117,9 +117,11 @@ function callback.xom_greatest_gift(data, triggerable, triggerer, marker, ev)
   elseif not dgn.persist.xom_gg_granted and you.god() == "Xom" then
     local pos = dgn.find_marker_positions_by_prop("gift", "altar")
     local gob = "generate_awake att:good_neutral goblin perm_ench:might " ..
-                "perm_ench:haste perm_ench:invis perm_ench:repel_missiles " ..
+                "perm_ench:haste perm_ench:deflect_missiles " ..
                 "perm_ench:resistant perm_ench:regen perm_ench:magic_res " ..
-                "perm_ench:doubled_vigour perm_ench:mirror_dam perm_ench:swift"
+                "perm_ench:doubled_vigour perm_ench:mirror_dam " ..
+                "perm_ench:warding perm_ench:chaos_laced " ..
+                "perm_ench:paradox-touched perm_ench:swift"
     dgn.create_monster(pos[1].x, pos[1].y, gob)
     crawl.god_speaks("Xom", crawl.jtrans('A goblin pops into existence! It looks at you'
                      .. ' with admiration.'))
@@ -140,8 +142,8 @@ function callback.five_deadly_venoms(data, triggerable, triggerer, marker, ev)
 end
 
 function species_mock(e)
-  if you.race() == "Armataur" then
-    return "rat"
+  if you.race() == "Gale Centaur" then
+    return "wind drake"
   elseif you.race() == "Barachi" then
     return "cane toad"
   elseif you.race() == "Coglin" then
@@ -463,8 +465,7 @@ NAME:   cheibriados_altar_2
 TAGS:   transparent decor buniq_s_overflow_glass
 WEIGHT: 1
 MONS:   torpor snail
-KPROP:  1 = no_tele_into
-KMASK:  1 = opaque
+: display_closet_setup(_G, "1")
 : standard_overflow_setup(_G, { { "cheibriados",  "_" } },  true)
 MAP
 .......
@@ -642,14 +643,18 @@ NAME:   nicolae_cheibriados_the_sands_of_time
 TAGS:   transparent decor
 COLOUR: ` = brown
 FTILE:  ` = floor_sand
+: if you.in_branch("Depths") then
+FTILE:  '_ = floor_pebble_lightcyan
+TILE:   c = dngn_stone_wall_white
+: end
 : standard_overflow_setup(_G, { { "cheibriados",  "_" } },  true)
 MAP
  ccc+ccc
 .n`````n.
 .nn```nn.
-..nn.nn..
+..nn'nn..
 @..n_n..@
-..nn.nn..
+..nn'nn..
 .nn```nn.
 .n`````n.
  ccc+ccc
@@ -658,6 +663,9 @@ ENDMAP
 NAME:  nicolae_cheibriados_time_spiral
 TAGS:  transparent decor
 SUBST: c : ccvvb
+: if you.in_branch("D") and you.depth() < 7 then
+SUBST: b = c
+: end
 : standard_overflow_setup(_G, { { "cheibriados",  "_" } },  true)
 MAP
    ......
@@ -1046,7 +1054,7 @@ ENDMAP
 NAME:   nicolae_elyvilon_little_fluffy_clouds
 TAGS:   transparent decor
 WEIGHT: 7
-KITEM:  _ = none w:100 / orb / orb ego:light w:1
+KITEM:  _ = nothing w:100 / orb / orb ego:light w:1
 MARKER: _ = lua:fog_machine{cloud_type = "white fluffiness", pow_min = 10, \
              pow_max = 15, delay_min = 20, delay_max = 30, size = 1, \
              walk_dist = 3, spread_rate = 0}
@@ -1150,14 +1158,15 @@ ENDMAP
 NAME:   fedhas_altar_3
 TAGS:   transparent decor lairdec
 DEPTH:  D:3-, Lair, Depths
-NSUBST: b = 1:. / *:1
+NSUBST: M = 2:M / *:.
 MONS:   plant w:5 / fungus / nothing w:3
+KFEAT:  M = mould_patch
 : standard_overflow_setup(_G, { { "fedhas", "_" } }, true)
 MAP
 @111@
-1b1b1
+1M1M1
 11_11
-1b1b1
+1M1M1
 @111@
 ENDMAP
 
@@ -1188,9 +1197,11 @@ DEPTH:   D:3-, Lair
 KPROP:   xzd3P = no_tele_into
 MONS:    plant, fungus, oklob plant, bush, toadstool
 KMONS:   S = sacred lotus
-KFEAT:   d = floor
+KFEAT:   f = cache_of_fruit
+KFEAT:   M = mould_patch
 KFEAT:   S = w
 KFEAT:   C = c
+NSUBST:  M = 2:M / *:x, m = 2:M / *:x
 SUBST:   x = TTPPPPP.
 # Only make "oklob behind bushes" situation possible a bit deeper.
 : if you.absdepth() > 5 then
@@ -1199,8 +1210,7 @@ SUBST:   Q = 114, R = 11124
 : end
 SUBST:   P = 112, z = ., S : Sww
 SHUFFLE: ...", TU
-SUBST:   T = xt, U = xx
-SUBST:   " = .....5
+SUBST:   T = xt, U = xx, " = .....5
 COLOUR:  . = green / none
 COLOUR:  ' = green
 TILE:    c = dngn_stone_wall_green
@@ -1210,11 +1220,11 @@ MAP
 cccccccccCcCcCccccccccc
 cxxxxxxxxxxxxxxxxxxxxxc
 cxxxxxxxxxxxxxxPxxd3xxc
-cxxxxxxxxxxxxxxPddddxxc
-cxxxxxxxxxxxxxxPPPxzdxc
-cxxxxxxx.......xxPPxxxc
-cxxxxxx..ww.ww..xxPPxxc
-cxxxxx..www.www..xxxPxc
+cxxxxxxMxxxxxxxP...fxxc
+cxxxxxMxxxxxxxxPPPxz.xc
+cxxxMMxx.......xxPPxxxc
+cxxxMxx..ww.ww..xxPPxxc
+cxxMxx..www.www..xxxPxc
 cxxxx..wwww.wwww..xxxxc
 Cxxxx.wwwww.wwwww.xxxxC
 cxxxx.wwww'''wwww.xxxxc
@@ -1222,10 +1232,10 @@ Cxxxx.wSww'_'wwSw.xxxxC
 cxxxx.wwww'''wwww.xxxxc
 Cxxxx.wwwwwwwwwww.xxxxC
 cxxxx..wwwwwwwww..xxxxc
-cxxxxx..wwwwwww..xxxxxc
-cxxxxxx..wwwww..xxxxxxc
-cxxxxxxx.......xxxxxxxc
-cxxxxxxxxxC.Cxxxxxxxxxc
+cxxxxx..wwwwwww..xxmxxc
+cxxxxxx..wwwww..xxmxxxc
+cxxxxxxx.......xxmmxxxc
+cxxxxxxxxxC.Cxxxmxxxxxc
 cxxxxxxxxxc.cxxxxxxxxxc
 ccccccccCcC@CcCcccccccc
 ENDMAP
@@ -1328,26 +1338,28 @@ xxxxx'xxxxx
    x2@2x
 ENDMAP
 
-NAME:   nicolae_fedhas_fungal_naptime
-TAGS:   transparent decor
-DEPTH:  D:4-8
-KMONS:  1_ = sleepcap
-KMONS:  p = fungus
-ITEM:   spore talisman
+NAME:    nicolae_fedhas_fungal_naptime
+TAGS:    transparent decor
+DEPTH:   D:4-8
+KMONS:   1_ = sleepcap
+KMONS:   Pp = fungus
+ITEM:    spore talisman
+KFEAT:   P = mould_patch
+SHUFFLE: OP / OP / PO
 : if you.depth() >= 6 then
-NSUBST: ` = 1 / `
+NSUBST:  ` = 1 / `
 : end
-NSUBST: ` = 1:d``` / * = ```p
-SUBST:  p = ppp'
-FTILE:  '`_1pd = floor_rough_brown
+NSUBST:  ` = 1:d``` / * = ```p
+SUBST:   Op = ppp'
+FTILE:   '`_1pPd = floor_rough_brown
 : standard_overflow_setup(_G, { { "fedhas", "_" } }, true)
 MAP
 .......
-.`p`p`.
-.p`p`p.
+.`p`O`.
+.p`P`p.
 .`p_p`.
-.p`p`p.
-.`p`p`.
+.p`P`p.
+.`O`p`.
 .......
 ENDMAP
 
@@ -1454,9 +1466,7 @@ TAGS:   buniq_s_overflow_glass
 DEPTH:  D:3-, Vaults, !Vaults:$, Depths
 WEIGHT: 2
 KITEM:  $ = gold
-KPROP:  $ = no_tele_into
-KMASK:  $ = opaque
-KMASK:  $ = no_monster_gen
+: display_closet_setup(_G, "$")
 TILE:   n = dngn_transparent_stone_yellow
 TILE:   m = dngn_transparent_wall_yellow
 FTILE:  ._Gmn$U = floor_limestone
@@ -1916,11 +1926,7 @@ TAGS:   transparent decor buniq_s_overflow_glass
 : end
 : kmons("1 = " .. mons)
 KMONS:  2 = ancestor
-KMASK:  12` = opaque
-KMASK:  12` = no_monster_gen
-KMASK:  12` = no_item_gen
-KMASK:  12` = no_trap_gen
-KPROP:  12` = no_tele_into
+: display_closet_setup(_G, "12`")
 MARKER: ` = lua:fog_machine {cloud_type = "thin mist", size = 1, pow_min = 5, \
   pow_max = 7, delay = 10, start_clouds = 1, walk_dist = 5, spread_rate = 10}
 : standard_overflow_setup(_G, { { "hepliaklqana", "_" } }, true)
@@ -1974,6 +1980,7 @@ MONS:   zombie, wight, burial acolyte
 :   else
 MONS:   zombie, phantom, shadow imp, draugr ; dagger
 :   end
+FTILE:  .+?1234_ = floor_necro_squares
 : end
 NSUBST: ? = 1:_ / *:1
 SUBST:  1 = 1:30 2 3 4:5
@@ -2043,7 +2050,7 @@ NAME:   kennysheep_vampire_church
 TAGS:   transparent no_monster_gen
 # This used to be a decorative vault, but nobody noticed the blood fountain
 # lua by default on a relatively uncommon vault, so now it gets some actual
-# depth-scaling monsters and a reward it in later on.
+# depth-scaling monsters and a reward in it later on.
 : if you.in_branch("Depths") then
 MONS:   vampire knight / jiangshi, vampire mage
 : elseif you.depth() > 11 then
@@ -2115,10 +2122,11 @@ MONS:    patrolling burial acolyte, patrolling shadow imp
 MONS:    kobold zombie / gnoll zombie, adder zombie / hound zombie
 SHUFFLE: ABCD
 NSUBST:  A = 1:2 / *:3, B = 1:2 / *:4
-SUBST:   C = $, D = .
+SUBST:   C = $, D = `
 SUBST:   X : x', Y : x', y : x., z : c.., G : Gxx
 : vault_metal_statue_setup(_G, "G", "soul conduit")
 CLEAR:   '
+FTILE:   `_$1234+ = floor_necro_squares
 : standard_overflow_setup(_G, { { "kikubaaqudgha", "_" } }, true)
 MAP
  Xxxxx.....xxxxY
@@ -2128,9 +2136,9 @@ xAxxxx.....xxxxxx
 xAAxGc..z..cxxxxx
 xx+xc.......xxxx
 ......cc+cc
-.y....c4.3c
-......+._.c
-.y....c3.1c
+.y....c4`3c
+......+`_`c
+.y....c3`1c
 ......ccccc
 xx+xc.
 xDDxxx
@@ -2234,11 +2242,9 @@ ENDMAP
 
 NAME:  makhleb_altar_promises_db
 TAGS:  transparent buniq_s_overflow_glass
-KPROP: 12 = no_tele_into
-KMASK: 12 = no_trap_gen
-KMASK: 12 = opaque
 MONS:  executioner / balrug / green death / cacodemon / blizzard demon
 MONS:  orange demon / ynoxinul / neqoxec / hellwing / smoke demon
+: display_closet_setup(_G, "12`")
 : standard_overflow_setup(_G, { { "makhleb", "_" } }, true)
 MAP
   ccc
@@ -2262,7 +2268,8 @@ KMONS:  2 = spectral hound
 : end
 KFEAT:  X = x
 KPROP:  y' = bloody
-TILE:   X = wall_hall
+TILE:   X = wall_baleful / wall_hall_darkgray
+TILE:   c = dngn_stone_wall_darkgray
 SUBST:  ' = ., y = x, G = GGx
 : vault_metal_statue_setup(_G, "G", "mystic cage")
 : standard_overflow_setup(_G, { { "makhleb", "_" } }, true)
@@ -2274,9 +2281,9 @@ MAP
  xxxxxx.'yx
  xxxGxxy'.x
 xxxx.'y'.xx
-xXX.12'.xx
+xcc.12'.xx
 xXA_'.xxx
-xXX..xxx
+xcc..xxx
 xxxxxx
 ENDMAP
 
@@ -2287,12 +2294,13 @@ DEPTH:  D:4-7
 KMONS:  _ = patrolling hound
 KFEAT:  X = x
 SUBST:  y = xx., G = GXXX
-TILE:   X = wall_hall
+TILE:   X : wall_baleful / wall_hall_darkgray
+TILE:   c = dngn_stone_wall_darkgray
 : vault_metal_statue_setup(_G, "G", "mystic cage")
 : standard_overflow_setup(_G, { { "makhleb", "_" } }, true)
 MAP
  xxxxx
-xxXGXxx
+xxcGcxx
 xyXAXyx
 x.._..x
 xy...yx
@@ -2448,11 +2456,11 @@ ENDMAP
 # Perhaps could have different parameters for the two types of clouds,
 # and different patterns.
 NAME:   nemelex_altar_shiori
-TAGS:   no_pool_fixup no_monster_gen no_item_gen decor no_rotate
-TAGS:   layout_rooms layout_city layout_open buniq_s_overflow_glass
+TAGS:   transparent no_pool_fixup decor no_rotate layout_rooms layout_city
+TAGS:   layout_open buniq_s_overflow_glass
 SUBST:  e : dd', d : n', g : f', f : nn', i : hh', h : nn', k : j' , j : n'
 SUBST:  G : GGTTUUbl
-KPROP:  'RS = no_tele_into
+: display_closet_setup(_G, "'RS")
 MARKER: R = lua:fog_machine { cloud_type="calcifying dust", walk_dist=1, \
             size=9, pow_max=20, delay=10, buildup_amnt=14, buildup_time=7, \
             spread_rate=3, start_clouds=1 }
@@ -2568,7 +2576,7 @@ ENDMAP
 NAME:   nemelex_spade_bored_becter
 TAGS:   transparent decor no_rotate no_vmirror no_monster_gen no_item_gen
 :  if you.depth() ~= dgn.br_depth(you.branch()) then
-KFEAT:  a = shaft trap
+KFEAT:  a = shaft
 :  end
 NSUBST: ' = 6:a / *:.
 COLOUR: x = darkgray
@@ -2590,15 +2598,14 @@ MAP
 ENDMAP
 
 NAME:    nemelex_goblin_sharper_dolorous
-TAGS:    transparent no_item_gen no_monster_gen no_trap_gen decor
+TAGS:    transparent no_item_gen no_monster_gen decor
 TAGS:    buniq_s_overflow_glass
 WEIGHT:  7
 MONS:    generate_awake goblin god:nemelex_xobeh name:sharper n_suf n_des n_noc
-KMASK:   1 = opaque
-KPROP:   1 = no_tele_into
 COLOUR:  b = lightmagenta
 FTILE:   'G_1m+ = floor_pebble_magenta
 TILE:    b = dngn_crystal_lightmagenta
+: display_closet_setup(_G, "1")
 : vault_granite_statue_setup(_G, "G", "scintillating statue")
 : standard_overflow_setup(_G, { { "nemelex_xobeh", "_" } }, true)
 MAP
@@ -2655,7 +2662,7 @@ KITEM:   ~ = damaged short sword ego:heavy / \
              damaged sling ego:flaming / damaged whip ego:freezing
 KITEM:   ! = any potion q:1 / any scroll q:1 w:5
 KFEAT:   % = cache_of_fruit
-KFEAT:   ^ = teleport trap
+KFEAT:   ^ = trap_teleport
 KFEAT:   HIJ = G
 SUBST:   s = $
 FTILE:   '!1 = floor_pebble_red
@@ -2772,7 +2779,7 @@ NAME:   okawaru_metal_pillars_3
 TAGS:   transparent decor vaults_empty
 DEPTH:  D:3-, Vaults, Orc
 WEIGHT: 3
-KFEAT:  ^ = tyrant's trap
+KFEAT:  ^ = trap_tyrant
 : if not you.in_branch("Vaults") then
 SUBST:  ^ = .
 : end
@@ -3028,7 +3035,7 @@ ENDMAP
 NAME:   grunt_qazlal_sundering
 TAGS:   no_monster_gen no_item_gen no_trap_gen
 : if you.depth() ~= dgn.br_depth(you.branch()) then
-KFEAT:  ^ = shaft trap
+KFEAT:  ^ = shaft
 : else
 KFEAT:  ^ = floor
 : end
@@ -3052,9 +3059,9 @@ MAP
 ENDMAP
 
 NAME:  nicolae_qazlal_eye_of_the_storm
-TAGS:  no_trap_gen no_item_gen no_monster_gen decor buniq_s_overflow_glass
-KPROP: 'd = no_tele_into
+TAGS:  no_trap_gen decor buniq_s_overflow_glass
 KMONS: d = diamond obelisk
+: display_closet_setup(_G, "'d")
 : standard_overflow_setup(_G, { { "qazlal", "_" } }, true)
 MAP
  ccccccccccccc
@@ -3074,11 +3081,9 @@ ENDMAP
 
 NAME:    nicolae_qazlal_style_of_elements
 # Doesn't count as a glass exhibit due to the escapees.
-TAGS:    no_trap_gen no_item_gen no_monster_gen transparent decor
+TAGS:    transparent decor
 SHUFFLE: Cf / Da / Ee / Fw
 DEPTH:   D:5-, Elf
-KPROP:   faew = no_tele_into
-KMASK:   faew = opaque
 # Deliberately let the earthen wallwalking monster leave,
 # to play on all the other vaults where they can't.
 : if you.in_branch("D") then
@@ -3095,7 +3100,7 @@ KMONS:   w = water elemental
 KFEAT:   f = lava
 KFEAT:   w = deep_water
 KFEAT:   CDEF = c
-KPROP:   e = no_tele_into
+: display_closet_setup(_G, "faew")
 : single_cloud(_G, "a", "thin mist", false)
 : single_cloud(_G, "e", "sparse dust", false)
 : standard_overflow_setup(_G, { { "qazlal", "_" } }, true)
@@ -3392,7 +3397,6 @@ ENDMAP
 
 NAME: nicolae_ru_awakened_eye
 TAGS: transparent decor no_pool_fixup
-KFEAT: _ = altar_ru
 : standard_overflow_setup(_G, { { "ru", "_" } }, true)
 MAP
     .......
@@ -3413,7 +3417,7 @@ DEPTH:  D:3-, Lair, Depths
 KMONS:  p = plant / fungus w:3
 NSUBST: r = 3=^ / ^p / 7=p / 2:p. / ., i = ^^p. / 2=p / .
 NSUBST: D = . / xxp / x, E = . / xxp / x, F = xxp / .
-KFEAT:  ^ = web trap
+KFEAT:  ^ = web
 : standard_overflow_setup(_G, { { "ru", "_" } }, true)
 MAP
 xxxxxxx
@@ -3586,7 +3590,7 @@ TAGS:   no_item_gen no_monster_gen no_pool_fixup
 : if you.absdepth() <= 4 then
 MONS:   Jessica
 : elseif you.absdepth() <= 6 then
-MONS:   orc wizard w:15 / Blorkula the orcula
+MONS:   orc wizard w:15 / Blorkula the Orcula
 : elseif you.in_branch("Depths") then
 MONS:   lich
 : else
@@ -3771,7 +3775,7 @@ NAME:   nicolae_sif_muna_archmage's_trap
 TAGS:   transparent no_pool_fixup
 DEPTH:  D:3-10
 KMONS:  1 = orc wizard
-KFEAT:  ~ = archmage's trap
+KFEAT:  ~ = trap_archmage
 COLOUR: @` = blue
 FTILE:  @`~_ = floor_mystic_chasm
 : standard_overflow_setup(_G, { { "sif_muna", "_" } }, true)
@@ -3936,7 +3940,7 @@ NSUBST: ' = 3:2 / *:.
 SUBST:  y = x, " = .
 KPROP:  1y" = bloody
 : if you.depth() ~= dgn.br_depth(you.branch()) then
-KFEAT:  ^ = shaft trap
+KFEAT:  ^ = shaft
 : end
 KFEAT:  m = iron_grate
 : standard_overflow_setup(_G, { { "trog", "_" } }, true)
@@ -4090,11 +4094,7 @@ NAME:   dancing_weapons_uskayaw
 TAGS:   transparent buniq_s_overflow_glass
 MONS:   generate_awake dancing weapon ; dagger | hand axe
 NSUBST: ' = 2:1 / *:'
-KMASK:  1' = no_monster_gen
-KMASK:  1' = no_item_gen
-KMASK:  1' = no_trap_gen
-KMASK:  1' = opaque
-KPROP:  1' = no_tele_into
+: display_closet_setup(_G, "1'")
 : standard_overflow_setup(_G, { { "uskayaw", "_" } }, true)
 MAP
 .......
@@ -4162,15 +4162,12 @@ ENDMAP
 
 NAME:   nicolae_uskayaw_en_pointe
 TAGS:   transparent no_trap_gen generate_awake decor buniq_s_overflow_glass
-KPROP:  'D = no_tele_into
 MONS:   dancing weapon ; mundane short sword
 MONS:   dancing weapon ; mundane falchion, dancing weapon ; mundane spear
 MONS:   dancing weapon ; mundane dagger
 NSUBST: D = 2=1 / 2=2 / 2=3 / 2=4
 KFEAT:  _ = altar_uskayaw
-KMASK:  '1234n = opaque
-KMASK:  '1234 = no_item_gen
-KMASK:  '1234 = no_monster_gen
+: display_closet_setup(_G, "1234'")
 TILE:   n = dngn_transparent_stone_red
 TILE:   c = dngn_stone_wall_lightred
 COLOUR: n = red
@@ -4278,16 +4275,12 @@ WEIGHT: 7
 :           "dwarf " .. a .. " / merfolk " .. a .. " / naga " .. " / oni ".. a)
 KFEAT:  ` = .
 NSUBST: ` = 5=1 / 4=1` / `
-KPROP:  1` = no_tele_into
-KMASK:  1` = opaque
-KMASK:  1` = no_trap_gen
-KMASK:  1` = no_item_gen
-KMASK:  1` = no_monster_gen
 # I've already used disco color for an Uskayaw vault, so instead use Uskayaw's
 # altar's elemental console color. Still looks pretty rave-y.
 COLOUR: 1m` = incarnadine
 FTILE:  1m` = floor_nerves
 FTILE:  -_ = floor_pebble
+: display_closet_setup(_G, "1`")
 : standard_overflow_setup(_G, { { "uskayaw", "_" } }, true)
 MAP
 .....
@@ -4444,9 +4437,9 @@ ENDMAP
 
 NAME:  nicolae_vehumet_first_one's_free
 TAGS:  transparent decor
-KITEM: p = parchment of freeze / parchment of foxfire / parchment of shock / \
-           parchment of poisonous vapours / parchment of magic dart / \
-           parchment of kiss of death / parchment of sandblast
+: kitem("p = parchment of " .. util.random_from {"Freeze", "Foxfire",
+:                             "Ice Thorns", "Kiss of Death", "Magic Dart",
+:                             "Poisonous Vapours", "Sandblast", "Shock"})
 : single_cloud(_G, "M", "flame", true)
 : single_cloud(_G, "N", "freezing vapour", true)
 : standard_overflow_setup(_G, { { "vehumet", "_" } }, true)
@@ -4545,7 +4538,7 @@ xxxxxx.xxxxxx
 ENDMAP
 
 NAME:   pdpol_wu_jian_five_deadly_venoms
-TAGS:   no_item_gen no_monster_gen decor buniq_s_overflow_glass
+TAGS:   no_monster_gen decor buniq_s_overflow_glass
 KPROP:  F = no_tele_into
 : single_cloud(_G, "F", "thin mist", false)
 {{
@@ -4554,10 +4547,10 @@ KPROP:  F = no_tele_into
     repeated=false,
     data={
       venoms={
-        "spectral demonic crawler name:centipede name_species name_replace name_descriptor",
+        "spectral assassin centipede",
         "spectral black mamba",
         "spectral scorpion",
-        "spectral frilled lizard",
+        "spectral wolf spider",
         "spectral cane toad"
       }
     }
@@ -4566,6 +4559,7 @@ KPROP:  F = no_tele_into
   lua_marker("_", trig_marker)
   lua_marker("F", portal_desc { positions = "five_deadly_venoms" })
 }}
+: display_closet_setup(_G, "F")
 : standard_overflow_setup(_G, { { "wu_jian", "_" } }, true)
 MAP
    ccc
@@ -4791,14 +4785,14 @@ MONS:   orc ; club ego:chaos | dagger ego:chaos | spear ego:chaos
 MONS:   gnoll ; club ego:chaos | dagger ego:chaos | spear ego:chaos
 MONS:   boggart ; flail ego:chaos | rapier ego:chaos | trident ego:chaos
 MONS:   tengu warrior ; flail ego:chaos | rapier ego:chaos | trident ego:chaos
-MONS:   occultist ; dire flail ego:chaos | scimitar ego:chaos | partisan ego:chaos
-MONS:   rakshasa ; dire flail ego:chaos | scimitar ego:chaos | partisan ego:chaos
+MONS:   occultist ; dire flail ego:chaos | athame ego:chaos | partisan ego:chaos
+MONS:   rakshasa ; dire flail ego:chaos | athame ego:chaos | partisan ego:chaos
 ITEM:   gold q:1 no_pickup
 KFEAT:  _ = altar_xom
 :  if you.depth() == dgn.br_depth(you.branch()) then
-KFEAT:  ~ = teleport trap w:20 / harlequin's trap w:3 / dispersal trap
+KFEAT:  ~ = trap_teleport w:20 / trap_harlequin w:3 / trap_dispersal
 :  else
-KFEAT:  ~ = shaft trap / teleport trap / harlequin's trap w:3 / dispersal trap
+KFEAT:  ~ = shaft / trap_teleport / trap_harlequin w:3 / trap_dispersal
 :  end
 NSUBST: " = 1:_ / 1:*% / 8:M / *:?, G = 1:G / 1:bvGGTU~ / 2 = vGl~???? / * = '?
 NSUBST: ' = 10 = W:60 w:50 x:20 n:80 v / 8:d / * = xxxxnv
@@ -4832,7 +4826,7 @@ ENDMAP
 NAME:    xom_teletrap_fun
 TAGS:    transparent decor
 NSUBST:  T = . / T
-KFEAT:   T = teleport trap
+KFEAT:   T = trap_teleport
 : standard_overflow_setup(_G, { { "xom", "_" } }, true)
 MAP
 .....
@@ -4908,13 +4902,13 @@ NAME:    xom_redecorated
 TAGS:    decor no_pool_fixup
 KMONS:   C = brain worm
 KFEAT:   C = altar_xom
-KFEAT:   ^ = teleport trap
+KFEAT:   ^ = trap_teleport
 : if you.in_branch("Depths") then
-KFEAT:   ~ = teleport trap / alarm trap / dispersal trap / harlequin's trap w:15
+KFEAT:   ~ = trap_teleport / trap_alarm / trap_dispersal / trap_harlequin w:15
 : elseif you.depth() == dgn.br_depth(you.branch()) then
-KFEAT:   ~ = teleport trap / alarm trap / dispersal trap
+KFEAT:   ~ = trap_teleport / trap_alarm / trap_dispersal
 : else
-KFEAT:   ~ = shaft trap / teleport trap / alarm trap / dispersal trap
+KFEAT:   ~ = shaft / trap_teleport / trap_alarm / trap_dispersal
 : end
 SUBST:   c = ccxxxv
 : if you.absdepth() > 3 and you.absdepth() < 7 then
@@ -4944,7 +4938,7 @@ DEPTH:  D:3-, Orc
 MONS:   crimson imp ; stone, crimson imp ; dagger ego:chaos
 KPROP:  1 = no_tele_into
 NSUBST: 1 = 1:2 / *:1
-KFEAT:  ^ = teleport trap / dispersal trap
+KFEAT:  ^ = trap_teleport / trap_dispersal
 : standard_overflow_setup(_G, { { "xom", "_" } }, true)
 MAP
 xxxx+xxxx
@@ -5022,7 +5016,7 @@ ENDMAP
 
 NAME:    regret_index_xom_buried_treasure
 TAGS:    transparent decor
-ITEM:    stone q:1 no_pickup
+KITEM:   d = stone q:1 no_pickup
 KMONS:   ! = pile of debris
 KITEM:   ! = plate armour randart plus:-12 pre_id / \
              kite shield randart plus:-12 pre_id / mundane club w:9980
@@ -5030,6 +5024,7 @@ KITEM:   ? = mundane club / gold q:1 w:9970, large rock q:1
 SHUFFLE: ?" / ?" / !!
 SUBST:   b : bcc, y : xx., z : xx., Y : xxd, Z : xxd, " = .
 : standard_overflow_setup(_G, { { "xom", "_" } }, true)
+: decorative_floor(_G, 'd', "assortment of trash")
 MAP
 xx@. ..xx
 xbx...zbx
@@ -5093,8 +5088,9 @@ SUBST:   y : x., z = ., - = +, " = ., ? : x..
 : if you.in_branch("D") then
 :   if you.depth() < 8 then
 MONS:    drude, ufetubus band / phantom
-:   elseif  you.depth() < 12 then
-MONS:    draugr, boggart / vampire
+:   elseif you.depth() < 12 then
+:     mons("place:D:" .. you.depth() - 2 .. " draugr")
+MONS:    boggart / vampire
 SUBST:   $ = $%
 :   else
 MONS:    draugr ; mace ego:chaos
@@ -5170,12 +5166,13 @@ ENDMAP
 NAME:   yredelemnul_altar_generic
 TAGS:   transparent decor
 KMONS:  f = withered plant
+FTILE:  '_ = floor_necro_squares
 : standard_overflow_setup(_G, { { "yredelemnul", "_" } }, true)
 MAP
 .....
-.f.f.
-.._..
-.f.f.
+.f'f.
+.'_'.
+.f'f.
 .....
 ENDMAP
 
@@ -5245,7 +5242,7 @@ SUBST:  1 = ?
 MONS:   spectral orc
 KMONS:  _ = weeping skull
 : end
-KFEAT:  . = web trap / .
+KFEAT:  . = web / .
 : decorative_floor(_G, '1?', "broken floral vase")
 : standard_overflow_setup(_G, { { "yredelemnul", "_" } }, true)
 MAP
@@ -5295,10 +5292,6 @@ NAME:   nicolae_yredelemnul_ghost_church
 TAGS:   transparent no_trap_gen
 WEIGHT: 5
 DEPTH:  D:3-
-KPROP:  dO' = no_tele_into
-KMASK:  dO' = no_monster_gen
-NSUBST: d = * / $ / %
-KFEAT:  _ = altar_yredelemnul
 : if you.depth() < 5 then
 KMONS:  O = spectral orc warrior
 : elseif you.depth() < 8 then
@@ -5309,6 +5302,10 @@ KMONS:  O = flayed ghost
 KMONS:  O = phantasmal warrior
 : end
 KMONS:  z = patrolling zombie
+NSUBST: d = * / $ / %
+KPROP:  'O$%* = no_tele_into
+KMASK:  'O$%* = no_monster_gen
+FTILE:  ='*O$%* = floor_necro_squares
 : standard_overflow_setup(_G, { { "yredelemnul", "_" } }, true)
 MAP
 xxxxxxxxxxx
@@ -5515,7 +5512,7 @@ NAME:   nicolae_yredelemnul_open_graves
 TAGS:   transparent no_wall_fixup
 DEPTH:  D:3-, !D:$, Depths, !Depths:$, Crypt, !Crypt:$
 KMONS:  1 = zombie
-KFEAT:  ^ = shaft trap
+KFEAT:  ^ = shaft
 SUBST:  - = t.
 COLOUR: t = brown
 TILE:   t = dngn_tree_dead
@@ -5538,10 +5535,7 @@ NAME:   nicolae_yredelemnul_rated_r_for_profanity
 TAGS:   transparent decor buniq_s_overflow_glass
 WEIGHT: 3
 KMONS:  1 = profane servitor
-KMASK:  1 = opaque
-KMASK:  1 = no_trap_gen
-KMASK:  1 = no_item_gen
-KPROP:  1 = no_tele_into
+: display_closet_setup(_G, "1")
 : standard_overflow_setup(_G, { { "yredelemnul", "_" } }, true)
 MAP
 xxxxxxxxxxx
@@ -5995,7 +5989,7 @@ MAP
 ENDMAP
 
 NAME:   nicolae_tso_fravashi_hole
-TAGS:   transparent decor no_monster_gen no_item_gen no_trap_gen
+TAGS:   transparent no_monster_gen decor
 TAGS:   buniq_s_overflow_holy_glass
 WEIGHT: 3
 KMONS:  1 = fravashi
@@ -6003,11 +5997,10 @@ KMONS:  2 = deep elf blademaster ; short sword ego:holy_wrath . \
               short sword ego:holy_wrath . pearl dragon scales
 KMONS:  3 = spriggan defender ; rapier ego:holy_wrath | flail ego:holy_wrath . \
               pearl dragon scales
-KMASK:  123 = opaque
-KPROP:  123 = no_tele_into
 COLOUR: c = white
 FTILE:  _n123`+ = floor_limestone
 TILE:   c = wall_church
+: display_closet_setup(_G, "123")
 : standard_overflow_setup(_G, { { "the_shining_one", "_" } }, true)
 MAP
  xxxxxxxxx
@@ -6022,12 +6015,11 @@ ENDMAP
 NAME:   nicolae_tso_holy_fire
 TAGS:   transparent decor no_item_gen no_monster_gen no_trap_gen
 TAGS:   buniq_s_overflow_holy_glass
-KMASK:  ` = opaque
-KPROP:  ` = no_tele_into
 COLOUR: `. = yellow
 COLOUR: cn = white
 FTILE:  c`n._ = floor_limestone
 TILE:   c = wall_church
+: display_closet_setup(_G, "`")
 : single_cloud(_G, "`", "blessed fire", false)
 : standard_overflow_setup(_G, { { "the_shining_one", "_" } }, true)
 MAP
@@ -6049,12 +6041,11 @@ TAGS:   buniq_s_overflow_holy_glass
 : kitem("d = hand axe " .. p .. " / mace " .. p .. " / falchion " .. p ..
 :           " / spear " .. p .. " / dagger " .. p .. " / whip " .. p ..
 :           " / short sword " .. p)
-KMASK:  d = opaque
-KPROP:  d = no_tele_into
 COLOUR: cn = white
 COLOUR: . = yellow
 FTILE:  ._nd+ = floor_limestone
 TILE:   c = wall_church
+: display_closet_setup(_G, "d")
 : standard_overflow_setup(_G, { { "the_shining_one", "_" } }, true)
 MAP
 xxxcc+ccxxx
@@ -6181,18 +6172,21 @@ ENDMAP
 
 NAME:  grunt_temple_overflow_growth_and_decay
 TAGS:  transparent decor
-MONS:  plant, withered plant
+KMONS: 1P = fungus
+KMONS: 2S = withered plant
+KFEAT: P = mould_patch
+KITEM: S = human skeleton / kobold skeleton w:5
 SUBST: 1 = 1., 2 = 2.
 : standard_overflow_setup(_G, { { "fedhas", "A" },
 :                               { "kikubaaqudgha", "B" } }, true)
 MAP
 xxxxx
-x111xx@@
+x11Pxx@@
 x1A111..xxx
-x11.....22xxxx
-xxxx11.....22x
+xP1.....22xxxx
+xxxx11.....2Sx
    xxx..222B2x
-      @@xx222x
+      @@xxS22x
          xxxxx
 ENDMAP
 
@@ -6207,8 +6201,7 @@ KFEAT:  C = rock_wall
 KFEAT:  KL = floor
 KFEAT:  - = closed_door
 KFEAT:  N = clear_stone_wall
-KPROP:  12 = no_tele_into
-KMASK:  12 = opaque
+: display_closet_setup(_G, "12")
 COLOUR: c = white
 COLOUR: C = magenta
 : single_cloud(_G, "K", "blessed fire", false)
@@ -6244,9 +6237,7 @@ TAGS:  transparent decor
 : mons("angel god:zin dbname:zin_angel generate_awake perm_ench:" ..
 :       util.random_choose_weighted{{"confusion", 10}, {"mute", 1},
 :                                    {"mad", 1}, {"dumb", 1}})
-KPROP: _1 = no_tele_into
-KMASK: _1 = opaque
-KMASK: _1 = no_trap_gen
+: display_closet_setup(_G, "_1")
 FTILE: n_1 = floor_limestone
 : standard_overflow_setup(_G, { { "xom", "A" }, { "zin", "B" } }, true)
 MAP
@@ -6271,11 +6262,10 @@ KFEAT:   N = clear_stone_wall
 SUBST:   ; = -_, - = --_, X = C-
 SHUFFLE: 12nN / 12nN / Gg''
 KPROP:   -1 = bloody / nothing w:5
-KPROP:   12gG = no_tele_into
-KMASK:   12gG = opaque
 COLOUR:  C = white
 FTILE:   _BN2 = floor_limestone
 TILE:    C = wall_church
+: display_closet_setup(_G, "12gG")
 : vault_granite_statue_setup(_G, "G", "scintillating statue")
 : vault_metal_statue_setup(_G, "g", "silver statue")
 : standard_overflow_setup(_G, { { "makhleb", "A" }, { "zin", "B" } }, true)
@@ -6300,7 +6290,7 @@ TILE:   b = dngn_crystal_lightmagenta
 FTILE:  ' = floor_limestone
 COLOUR: b = lightmagenta
 COLOUR: ' = brown
-KMASK:  12 = opaque
+: display_closet_setup(_G, "12")
 : standard_overflow_setup(_G, { { "nemelex_xobeh", "A" }, { "zin", "B" } }, true)
 MAP
  ....bbbb+vvvv....
@@ -6438,7 +6428,7 @@ SUBST:  2 = 1.
 KPROP:  12Ll = no_tele_into
 SUBST:  L = ll^., l = cll., c : cD
 : if you.depth() ~= dgn.br_depth(you.branch()) then
-KFEAT:  ^ = shaft trap
+KFEAT:  ^ = shaft
 : end
 : standard_overflow_setup(_G, { { "fedhas", "A" }, { "qazlal", "B" } }, true)
 MAP
@@ -6531,9 +6521,7 @@ NAME:    regret_index_temple_of_mockery
 KMONS:   1 = spectral ugly thing
 SHUFFLE: AB
 SUBST:   G = G...
-KPROP:   1D' = no_tele_into
-KMASK:   1D' = no_item_gen
-KMASK:   1D' = no_trap_gen
+: display_closet_setup(_G, "1D'")
 KMASK:   ' = no_monster_gen
 MARKER:  1 = lua:fog_machine { cloud_type = "thin mist", \
              pow_min = 20, pow_max = 50, delay = 1, size = 1, \
@@ -6691,16 +6679,18 @@ kitem("1 = " .. dgn.random_item_def(weapons, egos, "plus:0"))
 }}
 KITEM:   2 = randbook owner:Sif_Muna numspells:3 slevels:4
 : end
-: standard_overflow_setup(_G, { { "trog", "A" }, { "sif_muna", "B" } }, true)
+FTILE:   1B- = floor_pebble_red
+FTILE:   2C' = floor_pebble_blue
+: standard_overflow_setup(_G, { { "trog", "B" }, { "sif_muna", "C" } }, true)
 MAP
      xx@@@x
     xx...xx
    xx...xxxxx
-  xx...xx-A-x
+  xx...xx-B-x
  xx...xcx-1-x
 xx...xAx...xx
 x'2'xcx...xx
-x'B'xx...xx
+x'C'xx...xx
 xxxxx...xx
   xx...xx
   x@@@xx
@@ -6743,18 +6733,18 @@ xxc..cdc..cxx
 ENDMAP
 
 NAME:    dolorous_overflow_abandoned_chaos_spawn_temple
-TAGS:    transparent no_item_gen no_monster_gen no_trap_gen decor
+TAGS:    transparent decor
 SHUFFLE: DEF
 NSUBST:  G = 2:g / *:G
 NSUBST:  H = 1:+ / *:b
 NSUBST:  . = 1:i / *:.
-KPROP:   1 = no_tele_into
 MONS:    generate_awake chaos spawn
 KMONS:   g = pile of debris
 KITEM:   i = any damaged weapon ego:chaos pre_id
 COLOUR:  b = lightred
 TILE:    b = dngn_crystal_lightred
 KMASK:   1 = opaque
+: display_closet_setup(_G, "1")
 : vault_granite_statue_setup(_G, "G", "scintillating statue")
 : set_feature_name("crystal_wall", "wall of orange crystal")
 : standard_overflow_setup(_G, { { "xom", "D" }, { "makhleb", "E" },
@@ -6929,7 +6919,7 @@ ENDMAP
 NAME:  lemuel_tele_altar
 TAGS:  transparent decor no_descent
 SUBST: D = ^ x
-KFEAT: ^ = teleport trap
+KFEAT: ^ = trap_teleport
 KMASK: 'B = opaque
 : standard_overflow_setup(_G, { { "generic", "B" } }, true)
 MAP
