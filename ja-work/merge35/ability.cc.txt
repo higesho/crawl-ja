@@ -1,0 +1,48 @@
+=== crawl-ref/source/ability.cc 付近の行 1145
+--- 日本語版
+            ret << make_stringf(tagged_jtransc("[ability cost]", "%d gold"), gold_amount);
+        else if (ability == ABIL_GOZAG_POTION_PETITION)
+            ret << jtrans("free");
+--- 本家の旧版
+            ret << gold_amount;
+        else if (ability == ABIL_GOZAG_POTION_PETITION)
+            ret << "free";
+--- 本家の新版(採用)
+            ret << gold_amount;
+
+=== crawl-ref/source/ability.cc 付近の行 1516
+--- 日本語版
+    return jtrans_notrim("\nIf you bind an item with this curse Ashenzari will enhance "
+                         "the following skills:\n")
+           + comma_separated_fn(curses.begin(), curses.end(), desc_curse_skills,
+                                "。\n", "。\n") + "。";
+--- 本家の旧版
+    return "\nIf you bind an item with this curse Ashenzari will enhance "
+           "the following skills:\n"
+           + comma_separated_fn(curses.begin(), curses.end(), desc_curse_skills,
+                                ".\n", ".\n") + ".";
+--- 本家の新版(採用)
+    return "\nIf you bind an item with this ritual Ashenzari will enhance "
+           "the following skills:\n"
+           +  desc_curse_skills(curses) + ".";
+
+=== crawl-ref/source/ability.cc 付近の行 1537
+--- 日本語版
+    const mutation_type mut = static_cast<mutation_type>(mut_store.get_int());
+    if (mut_upgrade_summary(mut).empty())
+        return "";
+    return jtrans(mutation_desc(mut, you.mutation[mut] + 1));
+--- 本家の旧版
+    return mut_upgrade_summary(static_cast<mutation_type>(mut_store.get_int()));
+--- 本家の新版(採用)
+    return innate_mut_upgrade_summary(static_cast<mutation_type>(mut_store.get_int()));
+
+=== crawl-ref/source/ability.cc 付近の行 4731
+--- 日本語版
+         << chop_string(ability_name_j(tal.which), 32)
+--- 本家の旧版
+         << chop_string(ability_name(tal.which), 32)
+--- 本家の新版(採用)
+         << chop_string(ability_name(tal.which), 31)
+         << " "
+

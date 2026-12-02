@@ -1,0 +1,451 @@
+=== crawl-ref/source/xom.cc 付近の行 355
+--- 日本語版
+    if (was_stimulated || force_message)
+    {
+        // メッセージは _xom_message_arrays の英文か、呼び出し側から渡された
+        // 英文。ここで訳す(辞書は jtrans/xom.txt)。
+        god_speaks(GOD_XOM,
+                   jtransc((interestingness > 160) ? message_array[5] :
+                           (interestingness >  80) ? message_array[4] :
+                           (interestingness >  60) ? message_array[3] :
+                           (interestingness >  40) ? message_array[2] :
+                           (interestingness >  20) ? message_array[1]
+                                                   : message_array[0]));
+        //updating piety status line
+        you.redraw_title = true;
+    }
+--- 本家の旧版
+    if (was_stimulated || force_message)
+    {
+        god_speaks(GOD_XOM,
+                   ((interestingness > 160) ? message_array[5] :
+                    (interestingness >  80) ? message_array[4] :
+                    (interestingness >  60) ? message_array[3] :
+                    (interestingness >  40) ? message_array[2] :
+                    (interestingness >  20) ? message_array[1]
+                                            : message_array[0]));
+        //updating piety status line
+        you.redraw_title = true;
+    }
+--- 本家の新版(採用)
+    god_speaks(GOD_XOM,
+               ((interestingness > 160) ? message_array[5] :
+                (interestingness >  80) ? message_array[4] :
+                (interestingness >  60) ? message_array[3] :
+                (interestingness >  40) ? message_array[2] :
+                (interestingness >  20) ? message_array[1]
+                                        : message_array[0]));
+
+=== crawl-ref/source/xom.cc 付近の行 645
+--- 日本語版
+    const string note = make_stringf(jtransc("cast spell '%s'"),
+                                     spell_title_jc(spell));
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+    const string note = make_stringf("cast spell '%s'", spell_title(spell));
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+    const string note = make_stringf("cast spell '%s'", spell_title(spell));
+    take_note(Note(NOTE_XOM_EFFECT, -1, tension, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 726
+--- 日本語版
+static void _xom_make_item(object_class_type base, int subtype, int power)
+{
+    god_acting gdact(GOD_XOM);
+
+    int thing_created = items(true, base, subtype, power, 0, GOD_XOM);
+
+    if (thing_created == NON_ITEM)
+    {
+        god_speaks(GOD_XOM, jtransc("\"No, never mind.\""));
+        return;
+    }
+    else if (base == OBJ_ARMOUR && subtype == ARM_ORB && one_chance_in(4))
+        god_speaks(GOD_XOM, _get_xom_speech("orb gift").c_str());
+
+    _try_brand_switch(thing_created);
+
+    const string gift_buf = make_stringf(jtransc("god gift: %s"),
+                     env.item[thing_created].name(DESC_PLAIN).c_str());
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, gift_buf), true);
+
+    canned_msg(MSG_SOMETHING_APPEARS);
+    move_item_to_grid(&thing_created, you.pos());
+
+    if (thing_created == NON_ITEM) // if it fell into lava
+        simple_god_message(jtransc(" snickers."), false, GOD_XOM);
+
+    stop_running();
+}
+
+--- 本家の旧版
+static void _xom_make_item(object_class_type base, int subtype, int power)
+{
+    god_acting gdact(GOD_XOM);
+
+    int thing_created = items(true, base, subtype, power, 0, GOD_XOM);
+
+    if (thing_created == NON_ITEM)
+    {
+        god_speaks(GOD_XOM, "\"No, never mind.\"");
+        return;
+    }
+    else if (base == OBJ_ARMOUR && subtype == ARM_ORB && one_chance_in(4))
+        god_speaks(GOD_XOM, _get_xom_speech("orb gift").c_str());
+
+    _try_brand_switch(thing_created);
+
+    static char gift_buf[100];
+    snprintf(gift_buf, sizeof(gift_buf), "god gift: %s",
+             env.item[thing_created].name(DESC_PLAIN).c_str());
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, gift_buf), true);
+
+    canned_msg(MSG_SOMETHING_APPEARS);
+    move_item_to_grid(&thing_created, you.pos());
+
+    if (thing_created == NON_ITEM) // if it fell into lava
+        simple_god_message(" snickers.", false, GOD_XOM);
+
+    stop_running();
+}
+
+--- 本家の新版(採用)
+
+=== crawl-ref/source/xom.cc 付近の行 1455
+--- 日本語版
+        const string note = make_stringf(jtransc("summons %d friend(s)"),
+                                         num_actually_summoned);
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+        const string note = make_stringf("summons %d friend%s",
+                                         num_actually_summoned,
+                                         num_actually_summoned > 1 ? "s" : "");
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+        const string note = make_stringf("summons %d friend%s",
+                                         num_actually_summoned,
+                                         num_actually_summoned > 1 ? "s" : "");
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 1820
+--- 日本語版
+        mprf(jtransc(webs_count == 1 ? "%d web bursts into flame!"
+                                     : "%d webs burst into flame!"),
+             webs_count);
+        string note = make_stringf(jtransc("lit up %d webs"), webs_count);
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+        mprf("%s %s into flame!", number_in_words(webs_count).c_str(),
+              webs_count == 1 ? "web bursts" : "webs burst");
+        string note = make_stringf("lit up %d webs", webs_count);
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+        mprf("%s %s into flame!", number_in_words(webs_count).c_str(),
+              webs_count == 1 ? "web bursts" : "webs burst");
+        string note = make_stringf("lit up %d webs", webs_count);
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 1956
+--- 日本語版
+        const string note = jtrans("made a garden");
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+        const string note = make_stringf("made a garden");
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+        const string note = make_stringf("made a garden");
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 2752
+--- 日本語版
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1,
+            make_stringf(jtransc("scenery: %s"),
+                comma_separated_line(terse.begin(), terse.end(), "、", "、").c_str())),
+--- 本家の旧版
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, ("scenery: "
+            + comma_separated_line(terse.begin(), terse.end(), ", ", ", ")).c_str()),
+--- 本家の新版(採用)
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, ("scenery: "
+            + comma_separated_line(terse.begin(), terse.end(), ", ", ", ")).c_str()),
+
+=== crawl-ref/source/xom.cc 付近の行 2835
+--- 日本語版
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1,
+            make_stringf(jtransc("scenery: %s"),
+                comma_separated_line(terse.begin(), terse.end(), "、", "、").c_str())),
+--- 本家の旧版
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, ("scenery: "
+            + comma_separated_line(terse.begin(), terse.end(), ", ", ", ")).c_str()),
+--- 本家の新版(採用)
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, ("scenery: "
+            + comma_separated_line(terse.begin(), terse.end(), ", ", ", ")).c_str()),
+
+=== crawl-ref/source/xom.cc 付近の行 3176
+--- 日本語版
+            if (!ench_name.empty())
+                parts.push_back(ench_name);
+--- 本家の旧版
+            if (apply == ENCH_DEFLECT_MISSILES || apply == ENCH_REGENERATION
+                || apply == ENCH_TOXIC_RADIANCE || apply == ENCH_MIRROR_DAMAGE
+                || apply == ENCH_SWIFT)
+            {
+                lines += make_stringf("starts %s, ", ench_name.c_str());
+            }
+            else if (apply == ENCH_EMPOWERED_SPELLS)
+                lines += make_stringf("has its spells empowered, ");
+            else
+                lines += make_stringf("looks %s, ", ench_name.c_str());
+--- 本家の新版(採用)
+            if (apply == ENCH_DEFLECT_MISSILES || apply == ENCH_REGENERATION
+                || apply == ENCH_TOXIC_RADIANCE || apply == ENCH_MIRROR_DAMAGE
+                || apply == ENCH_SWIFT)
+            {
+                lines += make_stringf("starts %s, ", ench_name.c_str());
+            }
+            else if (apply == ENCH_DOUBLED_VIGOUR || apply == ENCH_CHAOS_LACE
+                || apply == ENCH_WARDING || apply == ENCH_PARADOX_TOUCHED)
+            {
+                lines += make_stringf("becomes %s, ", ench_name.c_str());
+            }
+            else if (apply == ENCH_EMPOWERED_SPELLS)
+                lines += make_stringf("has its spells empowered, ");
+            else
+                lines += make_stringf("looks %s, ", ench_name.c_str());
+
+=== crawl-ref/source/xom.cc 付近の行 3238
+--- 日本語版
+                                     buff_count);
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+                                     buff_count, buff_count == 1 ? "time" : "times" );
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+                                     buff_count, buff_count == 1 ? "time" : "times" );
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 3291
+--- 日本語版
+    const string note = make_stringf(jtransc("charmed %d monster(s)"),
+                                     affected);
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+    const string note = make_stringf("charmed %d monster%s",
+                                     affected,  affected != 1 ? "s" : "");
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+    const string note = make_stringf("charmed %d monster%s",
+                                     affected,  affected != 1 ? "s" : "");
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 3358
+--- 日本語版
+    const string note = jtrans("spooky wave of despair");
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+    const string note = make_stringf("spooky wave of despair");
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+    const string note = make_stringf("spooky wave of despair");
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+}
+
+// Xom shifts both sight and space, inflicting both blind and blinkitis on
+// every nearby enemy, so they're forced away from the player each turn and
+// are much less accurate at hitting the player from range. Also produces a
+// bunch of clouds from both blinking and one immediately beneath the player.
+static void _xom_blinding_blinkitis(int)
+{
+    vector<monster*> target;
+    const int dur = random_range(70, 130);
+    god_speaks(GOD_XOM, _get_xom_speech("shifts sight and space").c_str());
+
+    draw_ring_animation(you.pos(), you.current_vision, BLUE, MAGENTA,
+                        true, 25, TILE_BOLT_CORRUPTION);
+
+    // Gather the list separately from the action for the sake of messaging.
+    for (monster_near_iterator mi(you.pos(), LOS_NO_TRANS); mi; ++mi)
+        if (!mi->wont_attack() && !mi->is_peripheral() && !mi->stasis())
+            target.push_back(*mi);
+
+    mprf(MSGCH_MONSTER_ENCHANT, "%s %s blinded and untethered in space!",
+         multimonster_name_string(target).c_str(), target.size() > 1 ? "are" : "is");
+
+    for (monster *mon : target)
+    {
+        // Animate both where they were and where they land.
+        // As with darts of disjunction, give a free blink immediately.
+        flash_tile(mon->pos(), LIGHTMAGENTA, 45,
+                   coinflip() ? TILE_BOLT_MYSTIC_BLAST : TILE_BOLT_WARP_SPACE);
+        mon->add_ench(mon_enchant(ENCH_BLIND, &you, dur));
+        mon->add_ench(mon_enchant(ENCH_BLINKITIS, &you, dur));
+        blink_away(mon, &you, false, false, 3);
+        mon->hurt(NULL, roll_dice(2, 2));
+
+        if (you.see_cell(mon->pos()))
+        {
+            flash_tile(mon->pos(), LIGHTMAGENTA, 45,
+                       coinflip() ? TILE_BOLT_MYSTIC_BLAST : TILE_BOLT_WARP_SPACE);
+        }
+    }
+
+    place_cloud(CLOUD_TLOC_ENERGY, you.pos(), 12, nullptr, 0);
+    draw_ring_animation(you.pos(), you.current_vision, BLUE, MAGENTA,
+                        false, 50, TILE_BOLT_CORRUPTION);
+
+    const string note = make_stringf("warped sight and space for %d monster%s",
+                                     (int) target.size(),
+                                     target.size() > 1 ? "s" : "");
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+}
+
+// Another short reusable logic check list for valid Vex targets.
+static bool _valid_vex_target(monster* mon)
+{
+    return mon->alive() && !mon->wont_attack() && !mon->is_peripheral()
+           && !mon->clarity() && !mons_invuln_will(*mon) && !mon->helpless();
+}
+
+// Xom hands out both chaos lace and vex buffs to all enemies, with at least
+// one next to another enemy. Unlikely to be a direct full kill for its short
+// duration (monster versus monster damage isn't that high), but can make you
+// back off or maybe help you leave.
+static void _xom_chaos_vex(int)
+{
+    vector<monster*> target;
+    const int dur = random_range(40, 80);
+    god_speaks(GOD_XOM, _get_xom_speech("chaos vex").c_str());
+
+    // Flash on non-occupied tiles first.
+    for (radius_iterator ri(you.pos(), LOS_NO_TRANS); ri; ++ri)
+        if (!monster_at(*ri) && one_chance_in(3))
+            flash_tile(*ri, BLUE, 1, TILE_BOLT_CHAOS_BUFF);
+
+    for (monster_near_iterator mi(you.pos(), LOS_NO_TRANS); mi; ++mi)
+    {
+        if (!_valid_vex_target(*mi))
+            continue;
+
+        if (mi->asleep())
+            behaviour_event(*mi, ME_DISTURB, 0, mi->pos());
+
+        flash_tile(mi->pos(), BLUE, 40, TILE_BOLT_CHAOS_BUFF);
+        mi->add_ench(mon_enchant(ENCH_CHAOS_LACE, &you, dur));
+        mi->add_ench(mon_enchant(ENCH_VEXED, &you, dur));
+        target.push_back(*mi);
+    }
+
+    mprf(MSGCH_MONSTER_ENCHANT, "%s %s interlaced with infuriating chaos!",
+         multimonster_name_string(target).c_str(),
+         target.size() > 1 ? "are" : "is");
+
+    const string note = make_stringf("chaos laced + vexed %d monster%s",
+                                     (int) target.size(),
+                                     target.size() > 1 ? "s" : "");
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 4446
+--- 日本語版
+    const string note = make_stringf(jtransc(_xom_feels_nasty()
+                                             ? "torment all (player %d/%d hp)"
+                                             : "torment (%d/%d hp)"),
+--- 本家の旧版
+    const string note = make_stringf("torment%s(%d/%d hp)",
+                                      _xom_feels_nasty() ? " all (player " : " (",
+--- 本家の新版(採用)
+    const string note = make_stringf("torment%s(%d/%d hp)",
+                                      you.penance[GOD_XOM] ? " all (player " : " (",
+
+=== crawl-ref/source/xom.cc 付近の行 4559
+--- 日本語版
+        const string note = make_stringf(jtransc(shadow_creatures
+                                    ? "summons %d hostile shadow creature(s)"
+                                    : "summons %d hostile chaos creature(s)"),
+                                         num_summoned);
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+        const string note = make_stringf("summons %d hostile %s%s",
+                                         num_summoned,
+                                         shadow_creatures ? "shadow creature"
+                                                          : "chaos creature",
+                                         num_summoned > 1 ? "s" : "");
+        take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+        const string note = make_stringf("summons %d hostile %s%s",
+                                         num_summoned,
+                                         shadow_creatures ? "shadow creature"
+                                                          : "chaos creature",
+                                         num_summoned > 1 ? "s" : "");
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 4635
+--- 日本語版
+                                     friendly_summon_count);
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+                                     hostiles_summon_count == 1 ? "illusion"
+                                                                : "illusions",
+                                     friendly_summon_count,
+                                     friendly_summon_count == 1 ? "illusion"
+                                                                : "illusions");
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+                                     hostiles_summon_count == 1 ? "illusion"
+                                                                : "illusions",
+                                     friendly_summon_count,
+                                     friendly_summon_count == 1 ? "illusion"
+                                                                : "illusions");
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 4739
+--- 日本語版
+            mprf(MSGCH_WARN, jtransc("You feel nearly all of your power leaking away!"));
+            const string note = jtrans("drained mp");
+            take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+            mprf(MSGCH_WARN, "You feel nearly all of your power leaking away!");
+            const string note = make_stringf("drained mp");
+            take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+            mprf(MSGCH_WARN, "You feel nearly all of your power leaking away!");
+            const string note = make_stringf("drained mp");
+            take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+
+=== crawl-ref/source/xom.cc 付近の行 5060
+--- 日本語版
+        const bool axe = item_attack_skill(*weapon) == SK_AXES;
+        mprf(MSGCH_DURATION,
+             jtransc(axe ? "%s looks sharp (like it always does)."
+                         : "%s looks sharp."),
+             weapon->name(DESC_YOUR).c_str());
+--- 本家の旧版
+        const bool axe = item_attack_skill(*weapon) == SK_AXES;
+        mprf(MSGCH_DURATION,
+             "%s %s sharp%s", weapon->name(DESC_YOUR).c_str(),
+             conjugate_verb("look", weapon->quantity > 1).c_str(),
+             (axe) ? " (like it always does)." : ".");
+--- 本家の新版(採用)
+        shuffle_array(skill_list);
+        for (size_t i = 0; i < skill_list.size() && (int)given_skills.size() < num_wanted; ++i)
+        {
+            if (skill_list[i].first < 270)
+            {
+                given_skills.push_back(skill_list[i].second);
+
+                // Invocations is useless, but funny; allow giving it, but also
+                // give a 4th skill, too.
+                if (skill_list[i].second == SK_INVOCATIONS)
+                    num_wanted++;
+            }
+        }
+
+=== crawl-ref/source/xom.cc 付近の行 6423
+--- 日本語版
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の旧版
+             "");
+    take_note(Note(NOTE_XOM_EFFECT, you.raw_piety, -1, note), true);
+--- 本家の新版(採用)
+             "");
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
+

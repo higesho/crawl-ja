@@ -1,0 +1,20 @@
+=== crawl-ref/source/mon-behv.cc 付近の行 1181
+--- 日本語版
+                mprf(jtransc("%s attack snaps %s out of fear."),
+                        src ? src->name(DESC_ITS).c_str() : "",
+                        mon->name(DESC_THE).c_str());
+--- 本家の旧版
+                mprf("%s attack snaps %s out of %s fear.",
+                        src ? src->name(DESC_ITS).c_str() : "the",
+                        mon->name(DESC_THE).c_str(),
+                        mon->pronoun(PRONOUN_POSSESSIVE).c_str());
+--- 本家の新版(採用)
+                const actor* attacker = src;
+                if (attacker && attacker->mindex() == YOU_FAULTLESS)
+                    attacker = nullptr;
+
+                mprf("%s attack snaps %s out of %s fear.",
+                        attacker ? attacker->name(DESC_ITS).c_str() : "the",
+                        mon->name(DESC_THE).c_str(),
+                        mon->pronoun(PRONOUN_POSSESSIVE).c_str());
+

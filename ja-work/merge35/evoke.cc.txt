@@ -1,0 +1,14 @@
+=== crawl-ref/source/evoke.cc 付近の行 296
+--- 日本語版
+    mprf(mons->airborne() ? jtransc("...and %s flies out!")
+                          : jtransc("...and %s leaps out!"),
+         mons->name(DESC_A).c_str());
+    did_god_conduct(DID_CHAOS, random_range(5,10));
+--- 本家の旧版
+    mprf("...and %s %s out!",
+         mons->name(DESC_A).c_str(), mons->airborne() ? "flies" : "leaps");
+    did_god_conduct(DID_CHAOS, random_range(5,10));
+--- 本家の新版(採用)
+    mprf("...and %s %s out!",
+         mons->name(DESC_A).c_str(), mons->airborne() ? "flies" : "leaps");
+

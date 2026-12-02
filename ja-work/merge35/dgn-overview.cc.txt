@@ -1,0 +1,14 @@
+=== crawl-ref/source/dgn-overview.cc 付近の行 358
+--- 日本語版
+                    "<yellow>%s</yellow> <darkgrey>(%d/%d)</darkgrey>%s",
+                    brname.c_str(), lid.depth, brdepth[branch],
+--- 本家の旧版
+                    "<yellow>%*s</yellow> <darkgrey>(%d/%d)</darkgrey>%s",
+                    7,
+                    brname, lid.depth, brdepth[branch],
+--- 本家の新版(採用)
+                    "<yellow>%*s</yellow> <darkgrey>(%d/%d)%s</darkgrey>%s",
+                    7,
+                    brname, lid.depth, brdepth[branch],
+                    shafted ? "*" : "",
+

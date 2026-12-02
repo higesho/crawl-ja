@@ -1,0 +1,121 @@
+=== crawl-ref/source/directn.cc 付近の行 1923
+--- 日本語版
+        _append_status(suffixes, _cell_description_suffixes(pos));
+    if (visible)
+    {
+        monster_info mi(mon);
+        // Only describe the monster if you can actually see it.
+        _append_status(suffixes, _monster_description_suffixes(mi, behavior));
+        text = get_monster_equipment_desc(mi);
+    }
+    else
+        text = jtrans("Disturbance");
+--- 本家の旧版
+        _append_container(suffixes, _cell_description_suffixes(pos));
+    if (visible)
+    {
+        monster_info mi(mon);
+        // Only describe the monster if you can actually see it.
+        _append_container(suffixes, _monster_description_suffixes(mi, behavior));
+        text = get_monster_equipment_desc(mi);
+    }
+    else
+        text = "Disturbance";
+--- 本家の新版(採用)
+        _append_container(suffixes, _cell_description_suffixes(pos));
+
+    const bool can_see = (!mi->is(MB_KNOWN_INVIS) && !mi->is(MB_REMEMBERED_INVIS));
+
+    // Only describe the monster if you can actually see it.
+    _append_container(suffixes, _monster_description_suffixes(*mi, behavior));
+    text = get_monster_equipment_desc(*mi, can_see ? DESC_FULL : DESC_NO_EQUIPMENT);
+
+=== crawl-ref/source/directn.cc 付近の行 3737
+--- 日本語版
+        descs.emplace_back(
+            "fire blocked by " // FIXME, renamed features
+                + feature_description(mi.fire_blocker, NUM_TRAPS, "", DESC_A),
+            make_stringf(jtransc("fire blocked by %s"),
+                         feature_description_j(mi.fire_blocker).c_str()));
+--- 本家の旧版
+        descs.push_back("fire blocked by " // FIXME, renamed features
+                        + feature_description(mi.fire_blocker, NUM_TRAPS, "",
+                                              DESC_A));
+--- 本家の新版(採用)
+        descs.push_back("fire blocked by " // FIXME, renamed features
+                        + feature_description(mi.fire_blocker, "", DESC_A));
+
+=== crawl-ref/source/directn.cc 付近の行 3803
+--- 日本語版
+    // DESC_WEAPON の結果は player-notices.cc で「そこには%sがある。」に入る
+    // (踊る武器のみ)ので、踊る武器などは名詞、それ以外は述語で返す。
+    if (level == DESC_WEAPON)
+    {
+        if (weap.empty())
+            return desc;
+        if (!mons_class_is_animated_weapon(mi.type))
+            weap += "ている";
+        return desc.empty() ? weap : desc + "、" + weap;
+    }
+--- 本家の旧版
+    if (level == DESC_WEAPON)
+        return desc + weap;
+--- 本家の新版(採用)
+    if (level == DESC_NO_EQUIPMENT)
+        return desc;
+    else if (level == DESC_WEAPON)
+        return desc + weap;
+
+=== crawl-ref/source/directn.cc 付近の行 3873
+--- 日本語版
+        worn.push_back(mon_arm->name(DESC_A));
+--- 本家の旧版
+    {
+        const string armour_desc = make_stringf("wearing %s",
+                                                mon_arm->name(DESC_A).c_str());
+        item_descriptions.push_back(armour_desc);
+    }
+--- 本家の新版(採用)
+        wearing_descriptions.push_back(mon_arm->name(DESC_A).c_str());
+
+=== crawl-ref/source/directn.cc 付近の行 3886
+--- 日本語版
+        worn.push_back(mon_shd->name(DESC_A));
+--- 本家の旧版
+    {
+        const string shield_desc = make_stringf("wearing %s",
+                                                mon_shd->name(DESC_A).c_str());
+        item_descriptions.push_back(shield_desc);
+    }
+--- 本家の新版(採用)
+        wearing_descriptions.push_back(mon_shd->name(DESC_A).c_str());
+
+    if (mon_aux)
+        wearing_descriptions.push_back(mon_aux->name(DESC_A).c_str());
+
+=== crawl-ref/source/directn.cc 付近の行 3902
+--- 日本語版
+        worn.push_back(mon_rng->name(DESC_A));
+
+    if (!worn.empty())
+--- 本家の旧版
+--- 本家の新版(採用)
+        wearing_descriptions.push_back(mon_rng->name(DESC_A).c_str());
+
+    // Merge all of these together to avoid "It is wearing X and wearing Y and wearing Y"
+    if (!wearing_descriptions.empty())
+
+=== crawl-ref/source/directn.cc 付近の行 3914
+--- 日本語版
+        const string worn_desc = join_strings(worn.begin(), worn.end(), "と");
+        item_descriptions.push_back(make_stringf(jtransc("[equip]wearing %s"),
+                                                 worn_desc.c_str()));
+--- 本家の旧版
+        const string rng_desc = make_stringf("wearing %s",
+                                             mon_rng->name(DESC_A).c_str());
+        item_descriptions.push_back(rng_desc);
+--- 本家の新版(採用)
+        item_descriptions.push_back(make_stringf("wearing %s",
+                comma_separated_line(wearing_descriptions.begin(),
+                                     wearing_descriptions.end()).c_str()));
+

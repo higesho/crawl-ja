@@ -1,0 +1,70 @@
+=== crawl-ref/source/mon-cast.cc 付近の行 440
+--- 日本語版
+            const string god = god_name_j(caster.god);
+            const string msg = make_stringf(jtransc(" invokes %s protection!"),
+--- 本家の旧版
+            const string god = apostrophise(god_name(caster.god));
+            const string msg = make_stringf(" invokes %s protection!",
+--- 本家の新版(採用)
+            const string god = apostrophise(
+                                   god_has_name(caster.god) ? god_name(caster.god)
+                                                            : "something");
+            const string msg = make_stringf(" invokes %s protection!",
+
+=== crawl-ref/source/mon-cast.cc 付近の行 472
+--- 日本語版
+                mprf(jtransc("%s liquefies the ground around itself!"),
+                     caster.name(DESC_THE).c_str());
+                flash_view_delay(UA_MONSTER, BROWN, 80);
+--- 本家の旧版
+                mprf("%s liquefies the ground around %s!",
+                     caster.name(DESC_THE).c_str(),
+                     caster.pronoun(PRONOUN_REFLEXIVE).c_str());
+                flash_view_delay(UA_MONSTER, BROWN, 80);
+--- 本家の新版(採用)
+                mprf("%s liquefies the ground around %s!",
+                     caster.name(DESC_THE).c_str(),
+                     caster.pronoun(PRONOUN_REFLEXIVE).c_str());
+
+                for (radius_iterator ri(caster.pos(), 5, C_SQUARE, LOS_NO_TRANS); ri; ++ri)
+                {
+                    if (you.see_cell(*ri) && (*ri == caster.pos()
+                        || feat_has_solid_floor(env.grid(*ri))
+                        && !feat_is_shallow_water((env.grid(*ri)))))
+                    {
+                        flash_tile(*ri, BROWN, 0, TILE_BOLT_LIQUEFY_BROWN);
+                    }
+                }
+                animation_delay(140, true);
+
+=== crawl-ref/source/mon-cast.cc 付近の行 941
+--- 日本語版
+                flash_view_delay(UA_MONSTER, DARKGREY, 200, &hitfunc);
+                mprf(jtransc("%s draws nearby shadows into itself."),
+                    caster.name(DESC_THE).c_str());
+--- 本家の旧版
+                flash_view_delay(UA_MONSTER, DARKGREY, 200, &hitfunc);
+                mprf("%s draws nearby shadows into %s.",
+                    caster.name(DESC_THE).c_str(),
+                    caster.pronoun(PRONOUN_REFLEXIVE).c_str());
+--- 本家の新版(採用)
+                flash_view_delay(UA_MONSTER, DARKGREY, 200, 0, &hitfunc);
+                mprf("%s draws nearby shadows into %s.",
+                    caster.name(DESC_THE).c_str(),
+                    caster.pronoun(PRONOUN_REFLEXIVE).c_str());
+
+=== crawl-ref/source/mon-cast.cc 付近の行 9281
+--- 日本語版
+                {
+                    target = tagged_jtrans("[feature]",
+                                 feature_description(env.grid(pbolt.target),
+                                                     NUM_TRAPS, "", DESC_PLAIN));
+                }
+--- 本家の旧版
+                {
+                    target = feature_description(env.grid(pbolt.target),
+                                                 NUM_TRAPS, "", DESC_THE);
+                }
+--- 本家の新版(採用)
+                    target = feature_description(env.grid(pbolt.target), "", DESC_THE);
+

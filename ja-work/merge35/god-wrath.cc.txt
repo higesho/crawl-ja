@@ -1,0 +1,11 @@
+=== crawl-ref/source/god-wrath.cc 付近の行 1367
+--- 日本語版
+            simple_god_message(jtransc(shadow ? " turns your shadow against you."
+                                              : " fails to turn your shadows against you."),
+--- 本家の旧版
+            simple_god_message(shadow ? " turns your shadow against you."
+                                      : " fails to turn your shadows against you.",
+--- 本家の新版(採用)
+            simple_god_message(shadow ? " turns your own shadow against you."
+                                      : " fails to turn your shadow against you.",
+

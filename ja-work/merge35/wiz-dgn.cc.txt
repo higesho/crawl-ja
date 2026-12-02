@@ -1,0 +1,88 @@
+=== crawl-ref/source/wiz-dgn.cc 付近の行 457
+--- 日本語版
+bool debug_make_trap(const coord_def& pos, trap_type trap)
+{
+    if (env.grid(pos) != DNGN_FLOOR)
+    {
+        if (trap == TRAP_UNASSIGNED)
+            mpr(jtrans("You can only make a trap on a floor square."));
+        else
+        {
+            mprf(jtransc("You can only make a %s on a floor square."),
+                 tagged_jtransc("[feature]", full_trap_name(trap)));
+        }
+        return false;
+    }
+
+    if (trap == TRAP_UNASSIGNED)
+    {
+        vector<WizardEntry> options;
+        for (int i = TRAP_FIRST_TRAP; i < NUM_TRAPS; ++i)
+        {
+            auto name = trap_name(static_cast<trap_type>(i));
+            options.emplace_back(WizardEntry(name, i));
+        }
+        sort(options.begin(), options.end());
+        options.emplace_back(WizardEntry('*', "any", TRAP_RANDOM));
+
+        auto menu = WizardMenu(jtrans("Make which kind of trap?"), options);
+        if (!menu.run(true))
+            return false;
+
+        trap = static_cast<trap_type>(menu.result());
+    }
+    place_specific_trap(pos, trap);
+
+    mprf(jtransc("Created %s."),
+         ((trap == TRAP_RANDOM)
+            ? jtrans("a random trap")
+            : trap_at(pos)->name(DESC_A)).c_str());
+
+    if (trap == TRAP_SHAFT && !is_valid_shaft_level())
+        mpr(jtrans("NOTE: Shaft traps aren't valid on this level."));
+
+    return true;
+}
+
+--- 本家の旧版
+bool debug_make_trap(const coord_def& pos, trap_type trap)
+{
+    if (env.grid(pos) != DNGN_FLOOR)
+    {
+        mprf("You can only make a %s on a floor square.",
+             trap == TRAP_UNASSIGNED ? "trap" : full_trap_name(trap).c_str());
+        return false;
+    }
+
+    if (trap == TRAP_UNASSIGNED)
+    {
+        vector<WizardEntry> options;
+        for (int i = TRAP_FIRST_TRAP; i < NUM_TRAPS; ++i)
+        {
+            auto name = trap_name(static_cast<trap_type>(i));
+            options.emplace_back(WizardEntry(name, i));
+        }
+        sort(options.begin(), options.end());
+        options.emplace_back(WizardEntry('*', "any", TRAP_RANDOM));
+
+        auto menu = WizardMenu("Make which kind of trap?", options);
+        if (!menu.run(true))
+            return false;
+
+        trap = static_cast<trap_type>(menu.result());
+    }
+    place_specific_trap(pos, trap);
+
+    mprf("Created %s.",
+         (trap == TRAP_RANDOM)
+            ? "a random trap"
+            : trap_at(pos)->name(DESC_A).c_str());
+
+    if (trap == TRAP_SHAFT && !is_valid_shaft_level())
+        mpr("NOTE: Shaft traps aren't valid on this level.");
+
+    return true;
+}
+
+--- 本家の新版(採用)
+

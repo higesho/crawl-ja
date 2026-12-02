@@ -1,0 +1,11 @@
+=== crawl-ref/source/known-items.cc 付近の行 237
+--- 日本語版
+            name = jtrans(item->name(DESC_DBNAME))
+                   + " (" + describe_item_rarity(*item) + ")";
+--- 本家の旧版
+            name = pluralise(item->name(DESC_DBNAME))
+                   + " (" + describe_item_rarity(*item) + ")";
+--- 本家の新版(採用)
+            name = pluralise(item->name(DESC_DBNAME))
+                   + " (" + describe_item_rarity(*item, true) + ")";
+

@@ -1,0 +1,142 @@
+=== crawl-ref/source/attack.cc 付近の行 318
+--- 日本語版
+string attack::actor_name(const actor *a, description_level_type desc,
+                          bool actor_visible)
+{
+    return actor_visible ? a->name(desc) : anon_name(desc);
+}
+
+/* Returns an actor's pronoun
+ *
+ * Takes into account actor visibility
+ */
+string attack::actor_pronoun(const actor *a, pronoun_type pron,
+                             bool actor_visible)
+{
+    // 日本語では性別で訳し分けない。再帰代名詞は「自分自身」
+    if (pron == PRONOUN_REFLEXIVE)
+        return jtrans("[reflexive]itself");
+    return actor_visible ? a->pronoun(pron) : anon_pronoun(pron);
+}
+
+/* Returns an anonymous actor's name
+ *
+ * Given the actor visible or invisible, returns the
+ * appropriate possessive pronoun.
+ */
+string attack::anon_name(description_level_type desc)
+{
+    switch (desc)
+    {
+    case DESC_NONE:
+        return "";
+    case DESC_YOUR:
+    case DESC_ITS:
+        return tagged_jtrans("[mon name]", "something") + "の";
+    case DESC_THE:
+    case DESC_A:
+    case DESC_PLAIN:
+    default:
+        return tagged_jtrans("[mon name]", "something");
+    }
+}
+
+/* Returns an anonymous actor's pronoun
+ *
+ * Given invisibility (whether out of LOS or just invisible), returns the
+ * appropriate possessive, inflexive, capitalised pronoun.
+ */
+string attack::anon_pronoun(pronoun_type pron)
+--- 本家の旧版
+string attack::actor_name(const actor *a, description_level_type desc,
+                          bool actor_visible)
+{
+    return actor_visible ? a->name(desc) : anon_name(desc);
+}
+
+/* Returns an actor's pronoun
+ *
+ * Takes into account actor visibility
+ */
+string attack::actor_pronoun(const actor *a, pronoun_type pron,
+                             bool actor_visible)
+{
+    return actor_visible ? a->pronoun(pron) : anon_pronoun(pron);
+}
+
+/* Returns an anonymous actor's name
+ *
+ * Given the actor visible or invisible, returns the
+ * appropriate possessive pronoun.
+ */
+string attack::anon_name(description_level_type desc)
+{
+    switch (desc)
+    {
+    case DESC_NONE:
+        return "";
+    case DESC_YOUR:
+    case DESC_ITS:
+        return "something's";
+    case DESC_THE:
+    case DESC_A:
+    case DESC_PLAIN:
+    default:
+        return "something";
+    }
+}
+
+/* Returns an anonymous actor's pronoun
+ *
+ * Given invisibility (whether out of LOS or just invisible), returns the
+ * appropriate possessive, inflexive, capitalised pronoun.
+ */
+string attack::anon_pronoun(pronoun_type pron)
+--- 本家の新版(採用)
+string attack::actor_name(const actor *a, description_level_type desc)
+
+=== crawl-ref/source/attack.cc 付近の行 730
+--- 日本語版
+                    jtransc("{attacker} {verb} {defender}{!}"),
+                    atk_name(DESC_THE).c_str(),
+--- 本家の旧版
+                    "%s %s %s%s",
+                    atk_name(DESC_THE).c_str(),
+                    attacker->conj_verb("drain").c_str(),
+--- 本家の新版(採用)
+                    "%s %s %s%s",
+                    attacker->name(DESC_THE).c_str(),
+                    attacker->conj_verb("drain").c_str(),
+
+=== crawl-ref/source/attack.cc 付近の行 753
+--- 日本語版
+        mprf(jtransc("{attacker} {verb} {defender's} vigour!"),
+             atk_name(DESC_THE).c_str(),
+             def_name(DESC_ITS).c_str(),
+             verb_jc("drain"));
+--- 本家の旧版
+        mprf("%s %s %s vigour!",
+             atk_name(DESC_THE).c_str(),
+             attacker->conj_verb("drain").c_str(),
+             def_name(DESC_ITS).c_str());
+--- 本家の新版(採用)
+        mprf("%s %s %s vigour!",
+             attacker->name(DESC_THE).c_str(),
+             attacker->conj_verb("drain").c_str(),
+             defender->name(DESC_ITS).c_str());
+
+=== crawl-ref/source/attack.cc 付近の行 1536
+--- 日本語版
+            jtransc("{attacker} {verb} {defender}{terribly}{!}"),
+            what ? what : atk_name(DESC_THE).c_str(),
+--- 本家の旧版
+            "%s %s %s%s%s",
+            what ? what : atk_name(DESC_THE).c_str(),
+            what ? conjugate_verb(verb, false).c_str()
+                 : attacker->conj_verb(verb).c_str(),
+--- 本家の新版(採用)
+            "%s %s %s%s%s",
+            what ? what : attacker->name(DESC_THE).c_str(),
+            what ? conjugate_verb(verb, false).c_str()
+                 : attacker->conj_verb(verb).c_str(),
+

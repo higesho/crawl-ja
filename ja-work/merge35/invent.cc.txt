@@ -1,0 +1,56 @@
+=== crawl-ref/source/invent.cc 付近の行 1698
+--- 日本語版
+    prompt = make_stringf(jtransc(fmt), item.name(DESC_INVENTORY).c_str());
+    if (penance)
+        prompt += jtrans_notrim(" This could place you under penance!");
+--- 本家の旧版
+    if (item.cursed())
+        prompt += "and destroy ";
+    prompt += item.name(DESC_INVENTORY);
+    prompt += "?";
+    if (penance)
+        prompt += " This could place you under penance!";
+--- 本家の新版(採用)
+    if (item.cursed() || (item.summoned())
+        || (is_artefact(item) && artefact_property(item, ARTP_FRAGILE)))
+    {
+        prompt += "and destroy ";
+    }
+    prompt += item.name(DESC_INVENTORY);
+    prompt += "?";
+
+=== crawl-ref/source/invent.cc 付近の行 1831
+--- 日本語版
+        // 動詞ごとに文全体を辞書で引く("Really wield %s?" など。
+        // 日本語は「本当に%sを手に持ちますか？」)
+        const string fmt = "Really " + _operation_verb(oper) + " %s"
+                           + (needs_notele_warning(item, oper)
+                              ? " while about to teleport" : "")
+                           + "?";
+        string prompt = make_stringf(jtransc(fmt),
+                                     (in_inventory(item)
+                                      ? item.name(DESC_INVENTORY)
+                                      : item.name(DESC_A)).c_str());
+        if (god_despises_item(item, you.religion))
+            prompt += jtrans_notrim(" You'd be excommunicated if you did!");
+        else if (penance)
+            prompt += jtrans_notrim(" This could place you under penance!");
+--- 本家の旧版
+        string prompt = "Really " + _operation_verb(oper) + " ";
+        prompt += (in_inventory(item) ? item.name(DESC_INVENTORY)
+                                      : item.name(DESC_A));
+        if (needs_notele_warning(item, oper))
+            prompt += " while about to teleport";
+        prompt += "?";
+        if (god_despises_item(item, you.religion))
+            prompt += " You'd be excommunicated if you did!";
+        else if (penance)
+            prompt += " This could place you under penance!";
+--- 本家の新版(採用)
+        string prompt = "Really " + _operation_verb(oper) + " ";
+        prompt += (in_inventory(item) ? item.name(DESC_INVENTORY)
+                                      : item.name(DESC_A));
+        if (needs_notele_warning(item, oper))
+            prompt += " while about to teleport";
+        prompt += "?";
+

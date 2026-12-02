@@ -1,0 +1,43 @@
+=== crawl-ref/source/fight.cc 付近の行 62
+--- 日本語版
+#include "unicode.h"
+--- 本家の旧版
+--- 本家の新版(採用)
+#include "xom.h"
+
+=== crawl-ref/source/fight.cc 付近の行 1104
+--- 日本語版
+    if (!weapon && !offhand)
+    {
+        prompt = make_stringf(jtransc("Really %s while wielding nothing?"),
+                              verb.c_str());
+    }
+    else
+    {
+        prompt = make_stringf(jtransc("Really %s while wielding %s?"),
+                              wpn_desc.c_str(), verb.c_str());
+    }
+    if (penance)
+        prompt += jtrans(" This could place you under penance!");
+--- 本家の旧版
+    prompt = make_stringf("Really %s while wielding %s?",
+        attack_verb.size() ? attack_verb.c_str() : "attack",
+        wpn_desc.c_str());
+    if (penance)
+        prompt += " This could place you under penance!";
+--- 本家の新版(採用)
+    prompt = make_stringf("Really %s while wielding %s?",
+        attack_verb.size() ? attack_verb.c_str() : "attack",
+        wpn_desc.c_str());
+
+=== crawl-ref/source/fight.cc 付近の行 1779
+--- 日本語版
+                                       jtransc(msg));
+--- 本家の旧版
+                                       msg);
+--- 本家の新版(採用)
+                                       any_penance
+                                       ? " This would place you under penance!"
+                                       : "",
+                                       msg);
+

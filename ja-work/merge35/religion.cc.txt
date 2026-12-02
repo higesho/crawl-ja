@@ -1,0 +1,63 @@
+=== crawl-ref/source/religion.cc 付近の行 1882
+--- 日本語版
+        mprf(jtransc("%s remembers more of %s old skill."),
+             ancestor->name(DESC_YOUR, true).c_str());
+--- 本家の旧版
+        mprf("%s remembers more of %s old skill.",
+             ancestor->name(DESC_YOUR, true).c_str(),
+             ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+--- 本家の新版(採用)
+        mprf("%s remembers more of %s old skill.",
+             ancestor->name(DESC_YOUR, true).c_str(),
+             ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+
+        if (ancestor->type == MONS_ANCESTOR_ELEMENTALIST && old_hd < 13 && hd >= 13)
+        {
+            mprf("%s remembers how to cast %s spells more powerfully.",
+                    ancestor->name(DESC_YOUR, true).c_str(),
+                    ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+        }
+
+        if (ancestor->type == MONS_ANCESTOR_KNIGHT && old_hd < 10 && hd >= 10)
+        {
+            mprf("%s remembers how to pin enemies in place with %s attacks.",
+                    ancestor->name(DESC_YOUR, true).c_str(),
+                    ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+        }
+
+        if (ancestor->type == MONS_ANCESTOR_KNIGHT && old_hd < 16 && hd >= 16)
+        {
+            mprf("%s remembers the full extent of %s fortitude.",
+                ancestor->name(DESC_YOUR, true).c_str(),
+                ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+        }
+
+=== crawl-ref/source/religion.cc 付近の行 3505
+--- 日本語版
+    // Give a reminder to remove any disallowed equipment.
+    vector<item_def*> all_eq = you.equipment.get_slot_items(SLOT_ALL_EQUIPMENT, true);
+    for (item_def* item : all_eq)
+    {
+        if (god_hates_item(*item))
+        {
+            mprf(MSGCH_GOD, jtransc("%s warns you to remove %s."),
+                 god_name_jc(you.religion),
+                 item->name(DESC_YOUR, false, false, false).c_str());
+        }
+    }
+
+--- 本家の旧版
+    // Give a reminder to remove any disallowed equipment.
+    vector<item_def*> all_eq = you.equipment.get_slot_items(SLOT_ALL_EQUIPMENT, true);
+    for (item_def* item : all_eq)
+    {
+        if (god_hates_item(*item))
+        {
+            mprf(MSGCH_GOD, "%s warns you to remove %s.",
+                 uppercase_first(god_name(you.religion)).c_str(),
+                 item->name(DESC_YOUR, false, false, false).c_str());
+        }
+    }
+
+--- 本家の新版(採用)
+

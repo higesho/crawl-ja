@@ -1,0 +1,135 @@
+=== crawl-ref/source/mon-info.cc 付近の行 445
+--- 日本語版
+// 英語の名前(Lua 用の constrictor_name などに使う)
+static string _actor_name_en(const actor* a, description_level_type desc)
+{
+    if (const monster * const m = a->as_monster())
+        return m->name_en(desc, true);
+    return "you";
+}
+
+--- 本家の旧版
+--- 本家の新版(採用)
+void monster_info::_add_constriction_info(const monster* m)
+{
+    // Name of what this monster is directly constricted by, if any
+    constrictor_name = "";
+    if (m->constricted_type == CONSTRICT_MELEE || m->constricted_type == CONSTRICT_ENTANGLE)
+    {
+        const actor * const constrictor = actor_by_mid(m->constricted_by);
+        ASSERT(constrictor);
+        constrictor_name = "constricted by "
+                           + constrictor->name(_article_for(constrictor),
+                                               true);
+    }
+    else if (m->constricted_type == CONSTRICT_BVC)
+        mb.set(MB_VILE_CLUTCH);
+    else if (m->constricted_type == CONSTRICT_ROOTS)
+        mb.set(MB_GRASPING_ROOTS);
+}
+
+void monster_info::_add_name_info(const monster* m, int milev)
+{
+    if (mons_is_unique(type) || mons_is_unique(base_type))
+    {
+        if (mons_is_the(type) || mons_is_the(base_type))
+            mb.set(MB_NAME_THE);
+        else
+        {
+            mb.set(MB_NAME_UNQUALIFIED);
+            mb.set(MB_NAME_THE);
+        }
+    }
+
+    mname = m->mname;
+
+    const auto name_flags = m->flags & MF_NAME_MASK;
+
+    if (name_flags == MF_NAME_SUFFIX)
+        mb.set(MB_NAME_SUFFIX);
+    else if (name_flags == MF_NAME_ADJECTIVE)
+        mb.set(MB_NAME_ADJECTIVE);
+    else if (name_flags == MF_NAME_REPLACE)
+        mb.set(MB_NAME_REPLACE);
+
+    const bool need_name_desc =
+        name_flags == MF_NAME_SUFFIX
+            || name_flags == MF_NAME_ADJECTIVE
+            || (m->flags & MF_NAME_DEFINITE);
+
+    if (!mname.empty()
+        && !(m->flags & MF_NAME_DESCRIPTOR)
+        && !need_name_desc)
+    {
+        mb.set(MB_NAME_UNQUALIFIED);
+        mb.set(MB_NAME_THE);
+    }
+    else if (m->flags & MF_NAME_DEFINITE)
+        mb.set(MB_NAME_THE);
+    if (m->flags & MF_NAME_ZOMBIE)
+        mb.set(MB_NAME_ZOMBIE);
+    if (m->flags & MF_NAME_SPECIES)
+        mb.set(MB_NO_NAME_TAG);
+
+    if (milev <= MILEV_NAME)
+    {
+        if (mons_class_is_animated_weapon(type))
+        {
+            if (m->get_defining_object())
+                inv[MSLOT_WEAPON].reset(new item_def(*m->get_defining_object()));
+            // animated launchers may have a missile too
+            if (m->inv[MSLOT_MISSILE] != NON_ITEM)
+            {
+                inv[MSLOT_MISSILE].reset(new item_def(
+                    env.item[m->inv[MSLOT_MISSILE]]));
+            }
+        }
+        else if ((type == MONS_ARMOUR_ECHO || type == MONS_HAUNTED_ARMOUR)
+                 && m->get_defining_object())
+        {
+            inv[MSLOT_ARMOUR].reset(new item_def(*m->get_defining_object()));
+        }
+    }
+}
+
+
+=== crawl-ref/source/mon-info.cc 付近の行 891
+--- 日本語版
+    // Name of what this monster is directly constricted by, if any
+    if (m->constricted_type == CONSTRICT_MELEE || m->constricted_type == CONSTRICT_ENTANGLE)
+    {
+        const actor * const constrictor = actor_by_mid(m->constricted_by);
+        ASSERT(constrictor);
+        constrictor_name = "constricted by "
+                           + _actor_name_en(constrictor,
+                                            _article_for(constrictor));
+        constrictor_name_j = make_stringf(jtransc("constricted by %s"),
+                                          constrictor->name(
+                                              _article_for(constrictor),
+                                              true).c_str());
+    }
+
+--- 本家の旧版
+    // Name of what this monster is directly constricted by, if any
+    if (m->constricted_type == CONSTRICT_MELEE || m->constricted_type == CONSTRICT_ENTANGLE)
+    {
+        const actor * const constrictor = actor_by_mid(m->constricted_by);
+        ASSERT(constrictor);
+        constrictor_name = "constricted by "
+                           + constrictor->name(_article_for(constrictor),
+                                               true);
+    }
+
+--- 本家の新版(採用)
+
+=== crawl-ref/source/mon-info.cc 付近の行 1264
+--- 日本語版
+    const string core = _core_name_en();
+    const bool nocore = mons_class_is_zombified(type)
+--- 本家の旧版
+    const string core = _core_name();
+    const bool nocore = mons_class_is_zombified(type)
+--- 本家の新版(採用)
+    const string core = _core_name();
+    const bool nocore = mons_class_is_derived(type)
+

@@ -1,0 +1,134 @@
+=== crawl-ref/source/output.cc 付近の行 1454
+--- 日本語版
+                else if ((int)lights.size() > crawl_view.hudsz.x / 2)
+                    CPRINTF("%s", _first_char(lights[i_light].text).c_str());
+--- 本家の旧版
+                else if ((int)lights.size() > crawl_view.hudsz.x / 2)
+                    CPRINTF("%.1s",lights[i_light].text.c_str());
+--- 本家の新版(採用)
+
+=== crawl-ref/source/output.cc 付近の行 1463
+--- 日本語版
+                    CPRINTF("%s ", _first_char(lights[i_light].text).c_str());
+--- 本家の旧版
+                    CPRINTF("%.1s ",lights[i_light].text.c_str());
+--- 本家の新版(採用)
+                {
+                    // Print the colour tag and then the first character.
+                    lights[i_light].text.display(0, 0);
+                    CPRINTF("%c ",lights[i_light].text[0]);
+                }
+
+=== crawl-ref/source/output.cc 付近の行 1498
+--- 日本語版
+    // 日本語の形は「称号『名前』」(player_title() は冠詞なし)
+    const string jtitle = filtered_lang(player_title());
+    string title = make_stringf("%s『%s』", jtitle.c_str(),
+                                you.your_name.c_str());
+--- 本家の旧版
+    string title = filtered_lang(player_title());
+    title = you.your_name + (title[0] == ',' ? "" : " ") + title;
+--- 本家の新版(採用)
+    string title = filtered_lang(player_title());
+    title = you.your_name + title;
+
+=== crawl-ref/source/output.cc 付近の行 1907
+--- 日本語版
+    {
+        return jtrans(past ? "There were no monsters in sight!"
+                           : "There are no monsters in sight!");
+    }
+--- 本家の旧版
+    {
+        msg  = "There ";
+        msg += (past ? "were" : "are");
+        msg += " no monsters in sight!";
+
+        return msg;
+    }
+--- 本家の新版(採用)
+        return "";
+
+=== crawl-ref/source/output.cc 付近の行 1937
+--- 日本語版
+    describe.push_back(_get_monster_name(mons[mons.size()-1], count, true).c_str());
+
+    string list;
+--- 本家の旧版
+    describe.push_back(_get_monster_name(mons[mons.size()-1], count, true).c_str());
+
+    msg = "You ";
+    msg += (past ? "could" : "can");
+    msg += " see ";
+
+--- 本家の新版(採用)
+    describe.push_back(_monster_list_entry(mons[mons.size()-1], count, show_glyphs));
+
+
+=== crawl-ref/source/output.cc 付近の行 1955
+--- 日本語版
+        list = comma_separated_line(describe.begin(), describe.end(), "、", "、");
+
+    msg = make_stringf(jtransc(past ? "You could see %s." : "You can see %s."),
+                       list.c_str());
+--- 本家の旧版
+        msg += comma_separated_line(describe.begin(), describe.end());
+    msg += ".";
+--- 本家の新版(採用)
+        msg += comma_separated_line(describe.begin(), describe.end());
+
+=== crawl-ref/source/output.cc 付近の行 2078
+--- 日本語版
+            // 日本語の名前があるので、バイト数ではなく表示幅で切る・埋める
+            if (strwidth(desc) > crawl_view.mlistsz.x - printed)
+--- 本家の旧版
+            if (static_cast<int>(desc.length()) > crawl_view.mlistsz.x - printed)
+--- 本家の新版(採用)
+            if (strwidth(desc) > available && available > 1)
+
+=== crawl-ref/source/output.cc 付近の行 2087
+--- 日本語版
+                ASSERT(crawl_view.mlistsz.x - 2 - printed >= 0);
+                desc = chop_string(desc, crawl_view.mlistsz.x - 2 - printed);
+--- 本家の旧版
+                ASSERT(crawl_view.mlistsz.x - 2 - printed >= 0);
+                desc.resize(crawl_view.mlistsz.x - 2 - printed, ' ');
+--- 本家の新版(採用)
+                desc = chop_string(desc, available - 2);
+
+=== crawl-ref/source/output.cc 付近の行 2099
+--- 日本語版
+                desc = chop_string(desc, crawl_view.mlistsz.x - printed);
+--- 本家の旧版
+                desc.resize(crawl_view.mlistsz.x - printed, ' ');
+--- 本家の新版(採用)
+                desc = chop_string(desc, available);
+
+=== crawl-ref/source/output.cc 付近の行 2378
+--- 日本語版
+    // 日本語の形は「称号『名前』(種族の職業)」(player_title() は冠詞なし)
+    string title = player_title();
+--- 本家の旧版
+    string title = player_title();
+    title = (title[0] == ',' ? "" : " ") + title + " ";
+--- 本家の新版(採用)
+    string title = player_title() + " ";
+
+=== crawl-ref/source/output.cc 付近の行 2822
+--- 日本語版
+    const int regen = player_regen(); // round up
+    out += chop_string(tagged_jtrans("[overview]", "HPRegen"), cwidth);
+    out += make_stringf(jtransc("%d.%02d/turn"), regen/100, regen%100);
+    out += "\n";
+--- 本家の旧版
+    const int regen = player_regen(); // round up
+    out += chop_string("HPRegen", cwidth);
+    out += make_stringf("%d.%02d/turn\n", regen/100, regen%100);
+--- 本家の新版(採用)
+    const int regen = player_regen() + (player_indomitable_regen_rate() * 10); // round up
+    out += chop_string("HPRegen", cwidth);
+    out += make_stringf("%s%d.%02d%s/turn\n",
+                            you.duration[DUR_INDOMITABLE] ? "<lightblue>" : "",
+                            regen/100, regen%100,
+                            you.duration[DUR_INDOMITABLE] ? "</lightblue>" : "");
+

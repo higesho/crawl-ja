@@ -1,0 +1,11 @@
+=== crawl-ref/source/fineff.cc 付近の行 1263
+--- 日本語版
+        mprf(jtransc("The dying Royal Jelly spits out %s more jellies."),
+             to_string(spawned).c_str());
+--- 本家の旧版
+        mprf("The dying Royal Jelly spits out %s more jellies.",
+             number_in_words(spawned).c_str());
+--- 本家の新版(採用)
+        mprf("%s of the Royal Jelly's fragments survive.",
+             number_in_words(spawned).c_str());
+

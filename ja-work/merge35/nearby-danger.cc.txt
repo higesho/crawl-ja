@@ -1,0 +1,73 @@
+=== crawl-ref/source/nearby-danger.cc 付近の行 150
+--- 日本語版
+    // Announce the presence of monsters (Eidolos).
+    if (visible.size() == 1)
+    {
+        const monster& m = *visible[0];
+        return make_stringf(jtransc("%s is nearby"), m.name(DESC_A).c_str());
+    }
+    if (visible.size() > 1)
+        return jtrans("there are monsters nearby");
+    if (sensed_monster)
+        return jtrans("there is a strange disturbance nearby");
+    return "";
+}
+
+static void _announce_monsters(string announcement, vector<monster*> &visible)
+{
+    // 日本語版: 理由の文(「近くに〜がいる」)に全角の「！」を付ける。
+    mprf(MSGCH_WARN, "%s！", announcement.c_str());
+--- 本家の旧版
+    // Announce the presence of monsters (Eidolos).
+    if (visible.size() == 1)
+    {
+        const monster& m = *visible[0];
+        return make_stringf("%s is nearby", m.name(DESC_A).c_str());
+    }
+    if (visible.size() > 1)
+        return "there are monsters nearby";
+    if (sensed_monster)
+        return "there is a strange disturbance nearby";
+    return "";
+}
+
+static void _announce_monsters(string announcement, vector<monster*> &visible)
+{
+    mprf(MSGCH_WARN, "%s!", announcement.c_str());
+--- 本家の新版(採用)
+    mprf(MSGCH_WARN, "%s!%s", announcement.c_str(),
+         none_visible
+#ifdef USE_TILE_WEB
+            ? " (Press *t to temporarily disregard this.)"
+#else
+            ? " (Press Ctrl+T to temporarily disregard this.)"
+#endif
+            : "");
+
+=== crawl-ref/source/nearby-danger.cc 付近の行 260
+--- 日本語版
+    if (announce || reason)                         \
+    {                                               \
+        if (announce)                               \
+            mprf(MSGCH_WARN, "%s！", msg);          \
+        if (reason)                                 \
+            *reason = msg;                          \
+        return false;                               \
+    }}
+--- 本家の旧版
+    if (announce || reason)                         \
+    {                                               \
+        if (announce)                               \
+            mprf(MSGCH_WARN, "%s!", msg);           \
+        if (reason)                                 \
+            *reason = msg;                          \
+        return false;                               \
+    }}
+--- 本家の新版(採用)
+    if (announce)                                   \
+        mprf(MSGCH_WARN, "%s!", msg);               \
+    if (reason)                                     \
+        *reason = msg;                              \
+    return false;                                   \
+    }
+

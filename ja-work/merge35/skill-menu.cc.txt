@@ -1,0 +1,31 @@
+=== crawl-ref/source/skill-menu.cc 付近の行 625
+--- 日本語版
+                causes.push_back(tagged_jtrans("[skill menu cause]", "scribal knowledge"));
+            result = make_stringf(jtransc("Skills enhanced by %s are in <green>green</green>."),
+                                  comma_separated_line(causes.begin(), causes.end(),
+                                                       "、", "、").c_str());
+--- 本家の旧版
+                causes.push_back("scribal knowledge");
+            result = "Skills enhanced by "
+                     + comma_separated_line(causes.begin(), causes.end())
+                     + " are in <green>green</green>.";
+--- 本家の新版(採用)
+                causes.push_back("scribal knowledge");
+            if (you.form == transformation::jademantle)
+                causes.push_back("jademantle form");
+            result = "Skills enhanced by "
+                     + comma_separated_line(causes.begin(), causes.end())
+                     + " are in <green>green</green>.";
+
+=== crawl-ref/source/skill-menu.cc 付近の行 985
+--- 日本語版
+    progress->set_prompt(make_stringf(jtrans_notrimc("Enter a skill target for %s: "),
+                                            skill_name_jc(sk)));
+--- 本家の旧版
+    progress->set_prompt(make_stringf("Enter a skill target for %s: ",
+                                            skill_name(sk)));
+--- 本家の新版(採用)
+    progress->set_prompt(make_stringf("Enter a %sskill target for %s: ",
+                                            base ? "base " : "",
+                                            skill_name(sk)));
+

@@ -1,0 +1,18 @@
+=== crawl-ref/source/main.cc 付近の行 2247
+--- 日本語版
+        if (Options.autopickup_on < 1)
+            Options.autopickup_on = 1;
+        else
+            Options.autopickup_on = 0;
+        mpr(Options.autopickup_on > 0 ? jtrans("Autopickup is now on.")
+                                      : jtrans("Autopickup is now off."));
+--- 本家の旧版
+        if (Options.autopickup_on < 1)
+            Options.autopickup_on = 1;
+        else
+            Options.autopickup_on = 0;
+        mprf("Autopickup is now %s.", Options.autopickup_on > 0 ? "on" : "off");
+--- 本家の新版(採用)
+        Options.autopickup_on = !Options.autopickup_on;
+        mprf("Autopickup is now %s.", Options.autopickup_on ? "on" : "off");
+

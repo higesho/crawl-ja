@@ -1,0 +1,195 @@
+=== crawl-ref/source/traps.cc 付近の行 81
+--- 日本語版
+void trap_def::destroy(bool known)
+{
+    if (!in_bounds(pos))
+        die("Trap position out of bounds!");
+
+    env.grid(pos) = DNGN_FLOOR;
+    if (known)
+    {
+        env.map_knowledge(pos).set_feature(DNGN_FLOOR);
+        StashTrack.update_stash(pos);
+    }
+    env.trap.erase(pos);
+}
+
+void trap_def::prepare_ammo(int charges)
+{
+    if (charges)
+    {
+        ammo_qty = charges;
+        return;
+    }
+    switch (type)
+    {
+    case TRAP_GOLUBRIA:
+        // really, time until it vanishes
+        ammo_qty = 10 + random2(10);
+        break;
+    case TRAP_TELEPORT:
+        ammo_qty = 1;
+        break;
+    default:
+        ammo_qty = 0;
+        break;
+    }
+}
+
+void trap_def::reveal()
+{
+    env.grid(pos) = feature();
+}
+
+// 日本語版: 表示用の日本語名を返す(冠詞は付けない)。traps.cc の中でしか
+// 使われていない。英語名は full_trap_name() / trap_name()。
+string trap_def::name(description_level_type /*desc*/) const
+{
+    if (type >= NUM_TRAPS)
+        return "buggy";
+
+    return tagged_jtrans("[feature]", full_trap_name(type));
+}
+
+bool trap_def::is_bad_for_player() const
+{
+    return type == TRAP_ALARM
+           || type == TRAP_DISPERSAL
+           || type == TRAP_ZOT
+           || type == TRAP_NET
+           || type == TRAP_PLATE
+           || type == TRAP_TYRANT
+           || type == TRAP_ARCHMAGE
+           || type == TRAP_HARLEQUIN
+           || type == TRAP_DEVOURER;
+}
+
+bool trap_def::is_safe(actor* act) const
+--- 本家の旧版
+void trap_def::destroy(bool known)
+{
+    if (!in_bounds(pos))
+        die("Trap position out of bounds!");
+
+    env.grid(pos) = DNGN_FLOOR;
+    if (known)
+    {
+        env.map_knowledge(pos).set_feature(DNGN_FLOOR);
+        StashTrack.update_stash(pos);
+    }
+    env.trap.erase(pos);
+}
+
+void trap_def::prepare_ammo(int charges)
+{
+    if (charges)
+    {
+        ammo_qty = charges;
+        return;
+    }
+    switch (type)
+    {
+    case TRAP_GOLUBRIA:
+        // really, time until it vanishes
+        ammo_qty = 10 + random2(10);
+        break;
+    case TRAP_TELEPORT:
+        ammo_qty = 1;
+        break;
+    default:
+        ammo_qty = 0;
+        break;
+    }
+}
+
+void trap_def::reveal()
+{
+    env.grid(pos) = feature();
+}
+
+string trap_def::name(description_level_type desc) const
+{
+    if (type >= NUM_TRAPS)
+        return "buggy";
+
+    string basename = full_trap_name(type);
+    if (desc == DESC_A)
+    {
+        string prefix = "a";
+        if (is_vowel(basename[0]))
+            prefix += 'n';
+        prefix += ' ';
+        return prefix + basename;
+    }
+    else if (desc == DESC_THE)
+        return string("the ") + basename;
+    else                        // everything else
+        return basename;
+}
+
+bool trap_def::is_bad_for_player() const
+{
+    return type == TRAP_ALARM
+           || type == TRAP_DISPERSAL
+           || type == TRAP_ZOT
+           || type == TRAP_NET
+           || type == TRAP_PLATE
+           || type == TRAP_TYRANT
+           || type == TRAP_ARCHMAGE
+           || type == TRAP_HARLEQUIN
+           || type == TRAP_DEVOURER;
+}
+
+bool trap_def::is_safe(actor* act) const
+--- 本家の新版(採用)
+bool trap_is_safe(dungeon_feature_type type, const actor* act)
+
+=== crawl-ref/source/traps.cc 付近の行 667
+--- 日本語版
+                mprf(mons_intel(*m) >= I_HUMAN
+                         ? jtransc("%s invokes a devourer's trap upon you!")
+                         : jtransc("%s sets off a devourer's trap!"),
+                     triggerer.name(DESC_THE).c_str());
+--- 本家の旧版
+                mprf("%s %s!", triggerer.name(DESC_THE).c_str(),
+                mons_intel(*m) >= I_HUMAN ? "invokes an devourer's trap upon you" :
+                                            "sets off an devourer's trap");
+--- 本家の新版(採用)
+                mprf("%s %s!", triggerer.name(DESC_THE).c_str(),
+                mons_intel(*m) >= I_HUMAN ? "invokes a devourer's trap upon you" :
+                                            "sets off a devourer's trap");
+
+=== crawl-ref/source/traps.cc 付近の行 877
+--- 日本語版
+            mpr(triggerer_seen ? jtrans("The shaft crumbles and collapses.")
+                               : jtrans("A shaft crumbles and collapses."));
+            know_trap_destroyed = true;
+            trap_destroyed = true;
+
+            // If we shaft an invisible monster reactivate autopickup.
+            // We need to check for actual invisibility rather than
+            // whether we can see the monster. There are several edge
+            // cases where a monster is visible to the player but we
+            // still need to turn autopickup back on, such as
+            // TSO's halo or sticky flame.
+            if (triggerer_was_invisible_monster)
+                autotoggle_autopickup(false);
+--- 本家の旧版
+            mprf("%s shaft crumbles and collapses.",
+                 triggerer_seen ? "The" : "A");
+            know_trap_destroyed = true;
+            trap_destroyed = true;
+
+            // If we shaft an invisible monster reactivate autopickup.
+            // We need to check for actual invisibility rather than
+            // whether we can see the monster. There are several edge
+            // cases where a monster is visible to the player but we
+            // still need to turn autopickup back on, such as
+            // TSO's halo or sticky flame.
+            if (triggerer_was_invisible_monster)
+                autotoggle_autopickup(false);
+--- 本家の新版(採用)
+            mprf("%s shaft crumbles and collapses.",
+                 triggerer_seen ? "The" : "A");
+            destroy_trap(pos);
+

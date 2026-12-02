@@ -1,0 +1,27 @@
+=== crawl-ref/source/spl-book.cc 付近の行 453
+--- 日本語版
+        vector<string> spellnames(new_spells.size());
+        transform(new_spells.begin(), new_spells.end(), spellnames.begin(),
+                  spell_title_j);
+        mprf(jtransc("You add the spells %s to your library."),
+             comma_separated_line(spellnames.begin(), spellnames.end(),
+                                  "と", "、").c_str());
+--- 本家の旧版
+        vector<string> spellnames(new_spells.size());
+        transform(new_spells.begin(), new_spells.end(), spellnames.begin(), spell_title);
+        mprf("You add the spell%s %s to your library.",
+             spellnames.size() > 1 ? "s" : "",
+             comma_separated_line(spellnames.begin(),
+                                  spellnames.end()).c_str());
+--- 本家の新版(採用)
+        if (!quiet)
+        {
+            vector<string> spellnames(new_spells.size());
+            transform(new_spells.begin(), new_spells.end(), spellnames.begin(), spell_title);
+            mprf("You add the spell%s %s to your library.",
+                spellnames.size() > 1 ? "s" : "",
+                comma_separated_line(spellnames.begin(),
+                                    spellnames.end()).c_str());
+        }
+        shopping_list.spells_added_to_library(new_spells, quiet);
+

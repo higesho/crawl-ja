@@ -1,0 +1,7 @@
+=== crawl-ref/source/wiz-fsim.cc 付近の行 20
+--- 日本語版
+#include "item-name.h"
+--- 本家の旧版
+--- 本家の新版(採用)
+#include "fineff.h"
+

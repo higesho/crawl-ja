@@ -1,0 +1,19 @@
+=== crawl-ref/source/wiz-you.cc 付近の行 554
+--- 日本語版
+    mprf(old_amount < amount ? jtransc("Increased %s to skill level %.1f.") :
+         old_amount > amount ? jtransc("Lowered %s to skill level %.1f.")
+                             : jtransc("Reset %s to skill level %.1f."),
+         skill_name_jc(skill), amount);
+--- 本家の旧版
+    mprf("%s %s to skill level %.1f.", (old_amount < amount ? "Increased" :
+                                      old_amount > amount ? "Lowered"
+                                                          : "Reset"),
+         skill_name(skill), amount);
+--- 本家の新版(採用)
+    mprf("%s %s to skill level %.1f.", (old_amount < amount ? "Increased" :
+                                      old_amount > amount ? "Lowered"
+                                                          : "Reset"),
+         skill_name(skill), amount);
+
+    update_four_winds(true);
+

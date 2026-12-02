@@ -1,0 +1,94 @@
+=== crawl-ref/source/movement.cc 付近の行 325
+--- 日本語版
+        // 日本語の語順に合わせて、動作・状況ごとに文を分けている
+        string prompt;
+        if (dangerous != DNGN_FLOOR)
+        {
+            // 危険な地形は !stationary のときだけ
+            const string feat = tagged_jtrans("[moveto grid]",
+                dangerous == DNGN_LAVA ? "lava" : "deep water");
+            prompt = make_stringf(flight
+                ? jtransc("Are you sure you want to stumble around while confused "
+                          "and next to %s while you are losing your buoyancy?")
+                : jtransc("Are you sure you want to stumble around while confused "
+                          "and next to %s while your transformation is expiring?"),
+                feat.c_str());
+        }
+        else
+        {
+            // bad_adj は日本語の連体修飾(「あなたの従者である」など)
+            const string name = bad_adj + bad_mons->name(DESC_PLAIN) + bad_suff;
+            prompt = make_stringf(!stationary
+                ? jtransc("Are you sure you want to stumble around while confused "
+                          "and next to %s?")
+                : jtransc("Are you sure you want to swing wildly while confused "
+                          "and next to %s?"),
+                name.c_str());
+        }
+--- 本家の旧版
+        string prompt = "";
+        prompt += "Are you sure you want to ";
+        prompt += !stationary ? "stumble around" : "swing wildly";
+        prompt += " while confused and next to ";
+
+        if (dangerous != DNGN_FLOOR)
+        {
+            prompt += (dangerous == DNGN_LAVA ? "lava" : "deep water");
+            prompt += flight ? " while you are losing your buoyancy"
+                             : " while your transformation is expiring";
+        }
+        else
+        {
+            string name = remove_prepended_the(bad_mons->name(DESC_PLAIN));
+            if (!starts_with(bad_adj, "your"))
+               bad_adj = "the " + bad_adj;
+            prompt += bad_adj + name + bad_suff;
+        }
+        prompt += "?";
+--- 本家の新版(採用)
+        string prompt = "";
+        prompt += "Are you sure you want to ";
+        prompt += !stationary ? "stumble around" : "swing wildly";
+        prompt += " while confused and next to ";
+
+        string name = remove_prepended_the(bad_mons->name(DESC_PLAIN));
+        if (!starts_with(bad_adj, "your"))
+            bad_adj = "the " + bad_adj;
+        prompt += bad_adj + name + bad_suff;
+        prompt += "?";
+
+=== crawl-ref/source/movement.cc 付近の行 1212
+--- 日本語版
+                // 移動の動詞は「歩いて移動」などの名詞形([move verb]、player.txt)
+                const string verb = tagged_jtrans("[move verb]",
+                                                  _get_move_verb(rampaging));
+                if (mons_genus(mon->type) == MONS_FUNGUS)
+                    mprf(jtransc("You %s carefully through the fungus."), verb.c_str());
+                else
+                    mprf(jtransc("You %s carefully through the plants."), verb.c_str());
+--- 本家の旧版
+                mprf("You %s carefully through the %s.",
+                        _get_move_verb(rampaging).c_str(),
+                    mons_genus(mon->type) == MONS_FUNGUS ? "fungus"
+                                                         : "plants");
+--- 本家の新版(採用)
+                mprf("You %s slowly and carefully through the %s.",
+                        _get_move_verb(rampaging).c_str(),
+                    mons_genus(mon->type) == MONS_FUNGUS ? "fungus"
+                                                         : "plants");
+
+=== crawl-ref/source/movement.cc 付近の行 1376
+--- 日本語版
+        // 日本語の語順に合わせて引数を入れ替えている(相手、移動の動詞)。
+        // move_verb は check_moveto() に渡すので英語のまま
+        mprf(jtransc("You %s towards %s!"),
+             mon_target->name(DESC_THE, true).c_str(),
+             tagged_jtrans("[move verb]", move_verb).c_str());
+--- 本家の旧版
+        mprf("You %s towards %s!", move_verb.c_str(), mon_target->name(DESC_THE, true).c_str());
+--- 本家の新版(採用)
+        mprf("You %s towards %s%s!",
+                move_verb.c_str(),
+                mon_target->name(DESC_THE, true).c_str(),
+                did_tailwind ? " with incredible speed" : "");
+

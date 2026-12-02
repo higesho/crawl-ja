@@ -1,0 +1,13 @@
+=== crawl-ref/source/spl-monench.cc 付近の行 500
+--- 日本語版
+                            && coinflip()) ? jtrans("the ceiling")
+                            : tagged_jtrans("[feature]",
+                                  feature_description_at(pos, false, DESC_PLAIN));
+--- 本家の旧版
+                            && coinflip()) ? "the ceiling"
+                            : feature_description_at(pos, false, DESC_THE);
+--- 本家の新版(採用)
+                            && coinflip()) ? "the ceiling"
+                            : !env.map_knowledge(pos).feat_known() ? "something"
+                            : feature_description_at(pos, false, DESC_THE);
+

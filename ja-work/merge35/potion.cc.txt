@@ -1,0 +1,25 @@
+=== crawl-ref/source/potion.cc 付近の行 902
+--- 日本語版
+        string msg = jtrans(you.rmut_from_item()
+            ? "Really drink that potion of mutation while resistant to mutation?"
+            : "Really drink that potion of mutation?");
+        const bool zin_check = you_worship(GOD_ZIN)
+                            && !have_passive(passive_t::cleanse_mut_potions);
+        // 日本語では確認の問いを最後に置く
+        if (zin_check)
+            msg = jtrans("Zin will disapprove.") + msg;
+        if (was_known && (zin_check || you.rmut_from_item())
+                      && !yesno(msg.c_str(), false, 'n'))
+--- 本家の旧版
+        string msg = "Really drink that potion of mutation";
+        msg += you.rmut_from_item() ? " while resistant to mutation?" : "?";
+        const bool zin_check = you_worship(GOD_ZIN)
+                            && !have_passive(passive_t::cleanse_mut_potions);
+        if (zin_check)
+            msg += " Zin will disapprove.";
+        if (was_known && (zin_check || you.rmut_from_item())
+                      && !yesno(msg.c_str(), false, 'n'))
+--- 本家の新版(採用)
+        if (was_known && you.rmut_from_item()
+            && !yesno("Really drink that potion of mutation while resistant to mutation?", false, 'n'))
+

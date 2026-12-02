@@ -1,0 +1,17 @@
+=== crawl-ref/source/throw.cc 付近の行 867
+--- 日本語版
+    // 日本語の語順に合わせて引数を入れ替えている(暗闇へ、投射物)
+    mprf(jtransc(is_thrown ? "You throw %s%s." : "You shoot %s%s."),
+          you.current_vision == 0 ? jtransc(" into the darkness") : "",
+          zap_name_jc(pbolt.atk.projectile_name()));
+--- 本家の旧版
+    mprf("You %s %s%s.",
+          is_thrown ? "throw" : "shoot" ,
+          article_a(pbolt.atk.projectile_name()).c_str(),
+          you.current_vision == 0 ? " into the darkness" : "");
+--- 本家の新版(採用)
+    mprf("You %s %s%s.",
+          is_thrown ? "throw" : "shoot" ,
+          proj_name.c_str(),
+          you.current_vision == 0 ? " into the darkness" : "");
+

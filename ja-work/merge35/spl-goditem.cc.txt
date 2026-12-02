@@ -1,0 +1,132 @@
+=== crawl-ref/source/spl-goditem.cc 付近の行 76
+--- 日本語版
+ * Is it possible for the player to pacify this monster, independent of their
+ * total 'heal power'? If not, why not?
+ *
+ * @param mon   The monster to be checked for pacifiability.
+ * @return      A description of why the monster can't be pacified, if it can't;
+ *              e.g. "You cannot pacify this monster while she is sleeping!"
+ *              If the monster *can* be pacified, returns the empty string.
+ */
+string unpacifiable_reason(const monster_info& mi)
+{
+    // I was thinking of jellies when I wrote this, but maybe we shouldn't
+    // exclude zombies and such... (jpeg)
+    if (mi.intel() <= I_BRAINLESS // no self-awareness
+        || mons_is_tentacle_or_tentacle_segment(mi.type)) // body part
+    {
+        return jtrans("You cannot pacify mindless monsters!");
+    }
+
+    const mon_holy_type holiness = mi.holi;
+
+    if (holiness & MH_NONLIVING)
+        return jtrans("You cannot pacify nonliving monsters!");
+
+    if (mons_class_is_stationary(mi.type)) // not able to leave the level
+        return jtrans("You cannot pacify immobile monsters!");
+
+    if (mi.is(MB_SLEEPING) || mi.is(MB_DORMANT)) // unaware of what's happening
+    {
+        if (mi.is(MB_SLEEPING))
+            return jtrans("You cannot pacify this monster while it is asleep!");
+        else
+            return jtrans("You cannot pacify this monster while it is dormant!");
+    }
+
+    // pacifiable, maybe!
+    return "";
+}
+
+/**
+--- 本家の旧版
+ * Is it possible for the player to pacify this monster, independent of their
+ * total 'heal power'? If not, why not?
+ *
+ * @param mon   The monster to be checked for pacifiability.
+ * @return      A description of why the monster can't be pacified, if it can't;
+ *              e.g. "You cannot pacify this monster while she is sleeping!"
+ *              If the monster *can* be pacified, returns the empty string.
+ */
+string unpacifiable_reason(const monster_info& mi)
+{
+    // I was thinking of jellies when I wrote this, but maybe we shouldn't
+    // exclude zombies and such... (jpeg)
+    if (mi.intel() <= I_BRAINLESS // no self-awareness
+        || mons_is_tentacle_or_tentacle_segment(mi.type)) // body part
+    {
+        return "You cannot pacify mindless monsters!";
+    }
+
+    const mon_holy_type holiness = mi.holi;
+
+    if (holiness & MH_NONLIVING)
+        return "You cannot pacify nonliving monsters!";
+
+    if (mons_class_is_stationary(mi.type)) // not able to leave the level
+        return "You cannot pacify immobile monsters!";
+
+    if (mi.is(MB_SLEEPING) || mi.is(MB_DORMANT)) // unaware of what's happening
+    {
+        return make_stringf("You cannot pacify this monster while %s %s %s!",
+                            mi.pronoun(PRONOUN_SUBJECTIVE),
+                            conjugate_verb("are",
+                                           mi.pronoun_plurality()).c_str(),
+                            mi.is(MB_SLEEPING) ? "asleep" : "dormant");
+    }
+
+    // pacifiable, maybe!
+    return "";
+}
+
+/**
+--- 本家の新版(採用)
+
+=== crawl-ref/source/spl-goditem.cc 付近の行 456
+--- 日本語版
+    // This arithmetic is to make the healing amount match Greater Healing
+    const int base = div_rand_round(pow, 3);
+    const int healed = base + roll_dice(2, base) - 2;
+    ASSERT(healed >= 1);
+
+    dist spd;
+
+    direction_chooser_args args;
+    args.restricts = DIR_TARGET;
+    args.mode = TARG_INJURED_FRIEND;
+    args.needs_path = false;
+    args.self = confirm_prompt_type::cancel;
+    const string heal_prefix = jtrans("Heal");
+    args.target_prefix = heal_prefix.c_str();
+    args.get_desc_func = bind(_desc_pacify_chance, placeholders::_1, pow);
+    direction(spd, args);
+
+    if (!spd.isValid)
+        return spret::abort;
+    if (cell_is_invalid_target(spd.target))
+--- 本家の旧版
+    // This arithmetic is to make the healing amount match Greater Healing
+    const int base = div_rand_round(pow, 3);
+    const int healed = base + roll_dice(2, base) - 2;
+    ASSERT(healed >= 1);
+
+    dist spd;
+
+    direction_chooser_args args;
+    args.restricts = DIR_TARGET;
+    args.mode = TARG_INJURED_FRIEND;
+    args.needs_path = false;
+    args.self = confirm_prompt_type::cancel;
+    args.target_prefix = "Heal";
+    args.get_desc_func = bind(_desc_pacify_chance, placeholders::_1, pow);
+    direction(spd, args);
+
+    if (!spd.isValid)
+        return spret::abort;
+    if (cell_is_invalid_target(spd.target))
+--- 本家の新版(採用)
+    monster* mon = monster_at(pos);
+
+    // Fishing for an invisible monster and failed to find one.
+    if (!mon)
+

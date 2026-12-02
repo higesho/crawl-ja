@@ -1,0 +1,14 @@
+=== crawl-ref/source/spl-damage.cc 付近の行 698
+--- 日本語版
+    string player_msg, global_msg, mons_vis_msg, mons_invis_msg;
+    const char *prompt_verb = nullptr;
+--- 本家の旧版
+    const char *player_msg = nullptr, *global_msg = nullptr,
+               *mons_vis_msg = nullptr, *mons_invis_msg = nullptr,
+               *prompt_verb = nullptr;
+--- 本家の新版(採用)
+    const char *player_msg = nullptr, *global_msg = nullptr,
+               *mons_vis_msg = nullptr, *mons_invis_msg = nullptr,
+               *prompt_verb = nullptr;
+    tileidx_t tile = TILE_BOLT_DEFAULT_WHITE;
+

@@ -1,0 +1,291 @@
+=== crawl-ref/source/randbook.cc 付近の行 369
+--- 日本語版
+/**
+ * Choose an owner for a randomly-generated single-level spellbook.
+ *
+ * @param god       The god responsible for the book, if any.
+ *                  If set, will be the book's owner.
+ * @return          An owner for the book; may be the empty string.
+ */
+static string _gen_randlevel_owner(god_type god)
+{
+    if (god != GOD_NO_GOD)
+        return god_name(god, false);
+    if (one_chance_in(30))
+        return god_name(GOD_SIF_MUNA, false);
+    if (one_chance_in(3))
+        return make_name();
+    return "";
+}
+
+/**
+ * 呪文書の名前の頭に付ける所有者名(「〜の」)。
+ *
+ * 所有者名は判定(_maybe_gen_book_subject の "Xom" など)に使うので英語のまま
+ * 持ち回り、名前を組み立てるときにだけ日本語にする。神やユニークの名前は
+ * 辞書(data-gods.txt, data-monsters.txt)で引き、ない名前(プレイヤー名や
+ * make_name() の名前など)はそのまま使う。
+ *
+ * ランダム呪文書の名前は 0.19-ja と同じく生成時に日本語の語順で組み立てて
+ * props に保存する。語彙は dat/database/ja/randbook.txt から引く。
+ */
+static string _owner_prefix_j(const string &owner)
+{
+    if (owner.empty())
+        return "";
+
+    string name = jtrans(owner);
+    name = replace_all(name, "『", "");
+    name = replace_all(name, "』", "");
+    return name + "の";
+}
+
+/// What's the DB lookup string for a given randbook spell level?
+static string _randlevel_difficulty_name(int level)
+{
+    if (level == 1)
+        return "starting";
+    if (level <= 3 || level == 4 && coinflip())
+        return "easy";
+    if (level <= 6)
+        return "moderate";
+    return "difficult";
+}
+
+/**
+ * Generate a name for a randomly-generated single-level spellbook.
+ *
+ * @param level     The level of the spells in the book.
+ * @param god       The god responsible for the book, if any.
+ * @return          A spellbook name. May contain placeholders (@foo@).
+ */
+static string _gen_randlevel_name(int level, god_type god)
+{
+    const string owner_name = _gen_randlevel_owner(god);
+    const bool has_owner = !owner_name.empty();
+    const string apostrophised_owner = _owner_prefix_j(owner_name);
+
+    if (god == GOD_XOM && coinflip())
+    {
+        // 「<題>の<書>」
+        const string xomname = getRandNameString("Xom_book_title") + "の"
+                               + getRandNameString("book_noun");
+        return apostrophised_owner + xomname;
+    }
+
+    const string lookup = _randlevel_difficulty_name(level) + " level book";
+
+    // First try for names respecting the book's previous owner/author
+    // (if one exists), then check for general difficulty.
+    string bookname;
+    if (has_owner)
+        bookname = getRandNameString(lookup + " owner");
+
+    if (bookname.empty())
+        bookname = getRandNameString(lookup);
+
+    bookname = uppercase_first(bookname);
+    if (has_owner)
+    {
+        if (bookname.substr(0, 4) == "The ")
+            bookname = bookname.substr(4);
+        else if (bookname.substr(0, 2) == "A ")
+            bookname = bookname.substr(2);
+        else if (bookname.substr(0, 3) == "An ")
+            bookname = bookname.substr(3);
+    }
+
+    if (bookname.find("@level@", 0) != string::npos)
+    {
+        static const char * const level_names_j[] =
+        {
+            "零", "一", "二", "三", "四", "五", "六", "七", "八", "九",
+        };
+        const string level_name = level >= 0 && level <= 9
+                                  ? level_names_j[level] : to_string(level);
+        bookname = replace_all(bookname, "@level@", level_name);
+    }
+
+    if (bookname.empty())
+        bookname = getRandNameString("book");
+
+    return apostrophised_owner + bookname;
+}
+
+--- 本家の旧版
+/**
+ * Choose an owner for a randomly-generated single-level spellbook.
+ *
+ * @param god       The god responsible for the book, if any.
+ *                  If set, will be the book's owner.
+ * @return          An owner for the book; may be the empty string.
+ */
+static string _gen_randlevel_owner(god_type god)
+{
+    if (god != GOD_NO_GOD)
+        return god_name(god, false);
+    if (one_chance_in(30))
+        return god_name(GOD_SIF_MUNA, false);
+    if (one_chance_in(3))
+        return make_name();
+    return "";
+}
+
+/// What's the DB lookup string for a given randbook spell level?
+static string _randlevel_difficulty_name(int level)
+{
+    if (level == 1)
+        return "starting";
+    if (level <= 3 || level == 4 && coinflip())
+        return "easy";
+    if (level <= 6)
+        return "moderate";
+    return "difficult";
+}
+
+/**
+ * Generate a name for a randomly-generated single-level spellbook.
+ *
+ * @param level     The level of the spells in the book.
+ * @param god       The god responsible for the book, if any.
+ * @return          A spellbook name. May contain placeholders (@foo@).
+ */
+static string _gen_randlevel_name(int level, god_type god)
+{
+    const string owner_name = _gen_randlevel_owner(god);
+    const bool has_owner = !owner_name.empty();
+    const string apostrophised_owner = owner_name.empty() ? "" :
+    apostrophise(owner_name) + " ";
+
+    if (god == GOD_XOM && coinflip())
+    {
+        const string xomname = getRandNameString("book_noun") + " of "
+        + getRandNameString("Xom_book_title");
+        return apostrophised_owner + xomname;
+    }
+
+    const string lookup = _randlevel_difficulty_name(level) + " level book";
+
+    // First try for names respecting the book's previous owner/author
+    // (if one exists), then check for general difficulty.
+    string bookname;
+    if (has_owner)
+        bookname = getRandNameString(lookup + " owner");
+
+    if (bookname.empty())
+        bookname = getRandNameString(lookup);
+
+    bookname = uppercase_first(bookname);
+    if (has_owner)
+    {
+        if (bookname.substr(0, 4) == "The ")
+            bookname = bookname.substr(4);
+        else if (bookname.substr(0, 2) == "A ")
+            bookname = bookname.substr(2);
+        else if (bookname.substr(0, 3) == "An ")
+            bookname = bookname.substr(3);
+    }
+
+    if (bookname.find("@level@", 0) != string::npos)
+    {
+        const string level_name = uppercase_first(number_in_words(level));
+        bookname = replace_all(bookname, "@level@", level_name);
+    }
+
+    if (bookname.empty())
+        bookname = getRandNameString("book");
+
+    return apostrophised_owner + bookname;
+}
+
+--- 本家の新版(採用)
+
+=== crawl-ref/source/randbook.cc 付近の行 773
+--- 日本語版
+--- 本家の旧版
+    // Give a name that reflects the primary and secondary
+    // spell disciplines of the spells contained in the book.
+    name += getRandNameString("book_name") + " ";
+
+--- 本家の新版(採用)
+    // Books whose spells are all similar in difficulty can get a title reflecting this.
+    bool level_book = false;
+    if (!difficulty.empty() && !one_chance_in(4))
+    {
+        name += getRandNameString(difficulty + " level book");
+        level_book = true;
+        has_title = true;
+    }
+    else
+        name += getRandNameString("book_name") + " ";
+
+    string type_name;
+    // If the schools of a book are very mixed, give a chance of using a generic
+    // spellcasting term instead of school-specific ones.
+
+
+=== crawl-ref/source/randbook.cc 付近の行 810
+--- 日本語版
+            name += spelltype_long_name_j(disc1);
+        else
+            name += type_name;
+--- 本家の旧版
+            name += spelltype_long_name(disc1);
+        else
+            name += type_name;
+--- 本家の新版(採用)
+            type_name = spelltype_long_name(disc1);
+
+=== crawl-ref/source/randbook.cc 付近の行 824
+--- 日本語版
+            name += "と";
+            type_name = getRandNameString(spelltype_long_name(disc2));
+--- 本家の旧版
+            name += " and ";
+            type_name = getRandNameString(spelltype_long_name(disc2));
+--- 本家の新版(採用)
+            type_name += " and ";
+            string type_name2 = getRandNameString(spelltype_long_name(disc2));
+
+=== crawl-ref/source/randbook.cc 付近の行 835
+--- 日本語版
+            if (type_name.empty())
+                name += spelltype_long_name_j(disc2);
+--- 本家の旧版
+            if (type_name.empty())
+                name += spelltype_long_name(disc2);
+--- 本家の新版(採用)
+            if (type_name2.empty())
+                type_name += spelltype_long_name(disc2);
+
+=== crawl-ref/source/randbook.cc 付近の行 851
+--- 日本語版
+        string bookname = type_name;
+--- 本家の旧版
+        string bookname = type_name + " ";
+--- 本家の新版(採用)
+        type_name += " ";
+
+=== crawl-ref/source/randbook.cc 付近の行 860
+--- 日本語版
+        type_name = getRandNameString(spelltype_long_name(disc1));
+        if (type_name.empty())
+            bookname += spelltype_long_name_j(disc1);
+--- 本家の旧版
+        type_name = getRandNameString(spelltype_long_name(disc1));
+        if (type_name.empty())
+            bookname += spelltype_long_name(disc1);
+--- 本家の新版(採用)
+        string type_name2 = getRandNameString(spelltype_long_name(disc1));
+        if (type_name2.empty())
+            type_name += spelltype_long_name(disc1);
+
+=== crawl-ref/source/randbook.cc 付近の行 910
+--- 日本語版
+    // 「の魔導書」など
+    name += getRandNameString("book_name");
+
+--- 本家の旧版
+--- 本家の新版(採用)
+    name = apostrophised_owner + name;
+

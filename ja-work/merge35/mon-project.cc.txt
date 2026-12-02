@@ -1,0 +1,108 @@
+=== crawl-ref/source/mon-project.cc 付近の行 629
+--- 日本語版
+                if (victim->is_player())
+                    mprf(jtransc("You block %s."), mon.name(DESC_THE, true).c_str());
+                else
+                {
+                    simple_monster_message(*mons,
+                        make_stringf(jtransc(" blocks %s."),
+                                     mon.name(DESC_THE, true).c_str()).c_str());
+                }
+--- 本家の旧版
+                if (victim->is_player())
+                    mprf("You block %s.", mon.name(DESC_THE, true).c_str());
+                else
+                {
+                    simple_monster_message(*mons, (" blocks "
+                        + mon.name(DESC_THE, true) + ".").c_str());
+                }
+--- 本家の新版(採用)
+                if (you.see_cell(pos))
+                    mpr(block_event_string(victim, mon.name(DESC_THE, true)));
+
+=== crawl-ref/source/mon-project.cc 付近の行 655
+--- 日本語版
+            item_def *shield = victim->shield();
+            if (victim->is_player())
+            {
+                if (shield && shield_reflects(*shield))
+                {
+                    mprf(jtransc("Your %s blocks %s... and reflects it back!"),
+                         shield->name(DESC_PLAIN).c_str(),
+                         mon.name(DESC_THE, true).c_str());
+                }
+                else // has reflection property not from shield
+                {
+                    mprf(jtransc("You block %s... and reflect it back!"),
+                         mon.name(DESC_THE, true).c_str());
+                }
+            }
+            else if (you.see_cell(pos))
+            {
+                if (victim->observable())
+                {
+                    if (shield && shield_reflects(*shield))
+                    {
+                        mprf(jtransc("%s blocks %s with %s... and reflects it back!"),
+                             victim->name(DESC_THE, true).c_str(),
+                             mon.name(DESC_THE, true).c_str(),
+                             shield->name(DESC_PLAIN).c_str());
+                    }
+                    else
+                    {
+                        mprf(jtransc("%s reflects off an invisible shield around %s!"),
+                             mon.name(DESC_THE, true).c_str(),
+                             victim->name(DESC_THE, true).c_str());
+                    }
+                }
+                else
+                {
+                    mprf(jtransc("%s bounces off of thin air!"),
+                         mon.name(DESC_THE, true).c_str());
+                }
+            }
+--- 本家の旧版
+            item_def *shield = victim->shield();
+            if (victim->is_player())
+            {
+                if (shield && shield_reflects(*shield))
+                {
+                    mprf("Your %s blocks %s... and reflects it back!",
+                         shield->name(DESC_PLAIN).c_str(),
+                         mon.name(DESC_THE, true).c_str());
+                }
+                else // has reflection property not from shield
+                {
+                    mprf("You block %s... and reflect it back!",
+                         mon.name(DESC_THE, true).c_str());
+                }
+            }
+            else if (you.see_cell(pos))
+            {
+                if (victim->observable())
+                {
+                    if (shield && shield_reflects(*shield))
+                    {
+                        mprf("%s blocks %s with %s %s... and reflects it back!",
+                             victim->name(DESC_THE, true).c_str(),
+                             mon.name(DESC_THE, true).c_str(),
+                             victim->pronoun(PRONOUN_POSSESSIVE).c_str(),
+                             shield->name(DESC_PLAIN).c_str());
+                    }
+                    else
+                    {
+                        mprf("%s reflects off an invisible shield around %s!",
+                             mon.name(DESC_THE, true).c_str(),
+                             victim->name(DESC_THE, true).c_str());
+                    }
+                }
+                else
+                {
+                    mprf("%s bounces off of thin air!",
+                         mon.name(DESC_THE, true).c_str());
+                }
+            }
+--- 本家の新版(採用)
+            if (you.see_cell(pos))
+                mpr(block_event_string(victim, mon.name(DESC_THE, true), true));
+

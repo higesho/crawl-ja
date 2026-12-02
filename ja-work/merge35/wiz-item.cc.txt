@@ -1,0 +1,40 @@
+=== crawl-ref/source/wiz-item.cc 付近の行 455
+--- 日本語版
+static bool _make_book_randart(item_def &book)
+{
+    int type;
+
+    do
+    {
+        mprf(MSGCH_PROMPT, "%s",
+             jtrans_notrimc("Make book fixed [t]heme or fixed [l]evel? "));
+        type = toalower(getch_ck());
+    }
+    while (type != 't' && type != 'l');
+
+    if (type == 'l')
+        return make_book_level_randart(book);
+    build_themed_book(book);
+    return true;
+}
+
+--- 本家の旧版
+static bool _make_book_randart(item_def &book)
+{
+    int type;
+
+    do
+    {
+        mprf(MSGCH_PROMPT, "Make book fixed [t]heme or fixed [l]evel? ");
+        type = toalower(getch_ck());
+    }
+    while (type != 't' && type != 'l');
+
+    if (type == 'l')
+        return make_book_level_randart(book);
+    build_themed_book(book);
+    return true;
+}
+
+--- 本家の新版(採用)
+

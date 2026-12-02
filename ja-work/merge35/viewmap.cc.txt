@@ -1,0 +1,31 @@
+=== crawl-ref/source/viewmap.cc 付近の行 480
+--- 日本語版
+// level_id::describe(true, true) の日本語版(表示用)
+static string _level_name_j(const level_id &id)
+{
+    const string br = branch_name_j(branches[id.branch].longname);
+    if (brdepth[id.branch] == 1)
+        return br;
+    return make_stringf(jtransc("%s, level %d"), br.c_str(), id.depth);
+}
+
+static void _draw_title(const coord_def& cpos, const feature_list& feats, const int columns)
+--- 本家の旧版
+static void _draw_title(const coord_def& cpos, const feature_list& feats, const int columns)
+--- 本家の新版(採用)
+// Describe the symbol displayed for a cell, unless it's boring terrain.
+// Return a description, and also (…) if there is something underneath it.
+static pair<string, string> _describe_top_thing_in_cell(const coord_def &cpos)
+
+=== crawl-ref/source/viewmap.cc 付近の行 582
+--- 日本語版
+    cprintf("%s", chop_string(
+                    _level_name_j(level_id::current())
+                      + pstr, columns - helplen).c_str());
+--- 本家の旧版
+    cprintf("%s", chop_string(
+                    uppercase_first(level_id::current().describe(true, true))
+                      + pstr, columns - helplen).c_str());
+--- 本家の新版(採用)
+    cprintf("%s", uppercase_first(pstr).c_str());
+

@@ -1,0 +1,77 @@
+=== crawl-ref/source/monster.cc 付近の行 857
+--- 日本語版
+    if (msg)
+    {
+        const string str = make_stringf(jtransc(" unwields %s."),
+                           item.name(DESC_A, false, false, true, false).c_str());
+        msg = simple_monster_message(*this, str.c_str());
+    }
+--- 本家の旧版
+    if (msg)
+    {
+        const string str = " unwields " +
+                           item.name(DESC_A, false, false, true, false) + ".";
+        msg = simple_monster_message(*this, str.c_str());
+    }
+--- 本家の新版(採用)
+    const string str = " unwields " +
+                        item.name(DESC_A, false, false, true, false) + ".";
+    const bool need_msg = simple_monster_message(*this, str.c_str());
+
+=== crawl-ref/source/monster.cc 付近の行 907
+--- 日本語版
+
+    monster *spectral_weapon = find_spectral_weapon(item);
+    if (spectral_weapon)
+        end_spectral_weapon(spectral_weapon, false);
+}
+
+void monster::unequip_armour(item_def &item, bool msg)
+{
+    if (msg)
+    {
+        const string str = make_stringf(jtransc(" takes off %s."),
+                                        item.name(DESC_A).c_str());
+        simple_monster_message(*this, str.c_str());
+    }
+--- 本家の旧版
+
+    monster *spectral_weapon = find_spectral_weapon(item);
+    if (spectral_weapon)
+        end_spectral_weapon(spectral_weapon, false);
+}
+
+void monster::unequip_armour(item_def &item, bool msg)
+{
+    if (msg)
+    {
+        const string str = " takes off " +
+                           item.name(DESC_A) + ".";
+        simple_monster_message(*this, str.c_str());
+    }
+--- 本家の新版(採用)
+
+=== crawl-ref/source/monster.cc 付近の行 943
+--- 日本語版
+    ASSERT(item.base_type == OBJ_JEWELLERY);
+
+    if (msg)
+    {
+        const string str = make_stringf(jtransc(" takes off %s."),
+                                        item.name(DESC_A).c_str());
+        simple_monster_message(*this, str.c_str());
+    }
+--- 本家の旧版
+    ASSERT(item.base_type == OBJ_JEWELLERY);
+
+    if (msg)
+    {
+        const string str = " takes off " +
+                           item.name(DESC_A) + ".";
+        simple_monster_message(*this, str.c_str());
+    }
+--- 本家の新版(採用)
+    const string str = " takes off " +
+                        item.name(DESC_A) + ".";
+    simple_monster_message(*this, str.c_str());
+

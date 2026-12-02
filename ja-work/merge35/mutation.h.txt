@@ -1,0 +1,9 @@
+=== crawl-ref/source/mutation.h 付近の行 81
+--- 日本語版
+string mut_upgrade_summary(mutation_type mut);    // 日本語(表示用)
+string mut_upgrade_summary_en(mutation_type mut); // 英語(マイルストーン用)
+--- 本家の旧版
+string mut_upgrade_summary(mutation_type mut);
+--- 本家の新版(採用)
+string innate_mut_upgrade_summary(mutation_type mut);
+

@@ -1,0 +1,15 @@
+=== crawl-ref/source/shopping.cc 付近の行 1050
+--- 日本語版
+            colour_to_str(menu_colour(item_name_en(*item, DESC_A),
+                                      item_prefix(*item, false), tag, false));
+        return make_stringf(jtrans_notrimc(" <%s>%c %c </%s><%s>%4d gold   %s%s</%s>"),
+--- 本家の旧版
+            colour_to_str(menu_colour(text, item_prefix(*item, false), tag, false));
+        return make_stringf(" <%s>%c %c </%s><%s>%4d gold   %s%s</%s>",
+--- 本家の新版(採用)
+            colour_to_str(menu_colour(text, item_prefix(*item, false), tag, false));
+        const int owned = shop_owned_consumable_count(*item);
+        const string ownedstr =
+            owned > 0 ? make_stringf(" (owned: %d)", owned) : "";
+        return make_stringf(" <%s>%c %c </%s><%s>%4d gold   %s%s%s</%s>",
+

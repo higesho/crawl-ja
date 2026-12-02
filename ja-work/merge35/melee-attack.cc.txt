@@ -1,0 +1,228 @@
+=== crawl-ref/source/melee-attack.cc 付近の行 395
+--- 日本語版
+        mprf(jtransc("{defender} {verb} {itself} attack."),
+                 defender_name(false).c_str(),
+                 attacker == defender ? jtransc("its own")
+                                      : atk_name(DESC_ITS).c_str(),
+                 verb_jc("block"));
+--- 本家の旧版
+        mprf("%s %s %s attack.",
+                 defender_name(false).c_str(),
+                 defender->conj_verb("block").c_str(),
+                 attacker == defender ? "its own"
+                                      : atk_name(DESC_ITS).c_str());
+--- 本家の新版(採用)
+        string atk_name = make_stringf("%s attack",
+            attacker == defender ? "its own"
+                                 : attacker->name(DESC_ITS).c_str());
+        mpr(block_event_string(defender, atk_name));
+
+=== crawl-ref/source/melee-attack.cc 付近の行 464
+--- 日本語版
+            mprf(jtransc("%s%s misses %s."),
+                 atk_name(DESC_THE).c_str(),
+                 defender_name(true).c_str(),
+                 evasion_margin_adverb().c_str());
+--- 本家の旧版
+            mprf("%s%s misses %s.",
+                 atk_name(DESC_THE).c_str(),
+                 evasion_margin_adverb().c_str(),
+                 defender_name(true).c_str());
+--- 本家の新版(採用)
+            mprf("%s%s misses %s.",
+                 attacker->name(DESC_THE).c_str(),
+                 evasion_margin_adverb().c_str(),
+                 defender_name(true).c_str());
+
+=== crawl-ref/source/melee-attack.cc 付近の行 2873
+--- 日本語版
+                    _melee_attack_particle(aux_verb).c_str(),
+                    verb_jc(aux_verb),
+                    you.can_see(*defender) ? jtransc(", but do no damage")
+                                           : "");
+--- 本家の旧版
+                    you.can_see(*defender) ? ", but do no damage" : "");
+--- 本家の新版(採用)
+                    you.can_see(*defender) ? " but do no damage" : "");
+
+=== crawl-ref/source/melee-attack.cc 付近の行 3543
+--- 日本語版
+            mprf(jtransc("%s %s %s last head off!"),
+                 atk_name(DESC_THE).c_str(),
+                 defender_name(true).c_str(),
+                 verb.c_str());
+--- 本家の旧版
+            mprf("%s %s %s last head off!",
+                 atk_name(DESC_THE).c_str(),
+                 attacker->conj_verb(verb).c_str(),
+                 apostrophise(defender_name(true)).c_str());
+--- 本家の新版(採用)
+            mprf("%s %s %s last head off!",
+                 attacker->name(DESC_THE).c_str(),
+                 attacker->conj_verb(verb).c_str(),
+                 apostrophise(defender_name(true)).c_str());
+
+=== crawl-ref/source/melee-attack.cc 付近の行 3575
+--- 日本語版
+        mprf(jtransc("%s %s one of %s heads off!"),
+             atk_name(DESC_THE).c_str(),
+             defender_name(true).c_str(),
+             verb.c_str());
+--- 本家の旧版
+        mprf("%s %s one of %s heads off!",
+             atk_name(DESC_THE).c_str(),
+             attacker->conj_verb(verb).c_str(),
+             apostrophise(defender_name(true)).c_str());
+--- 本家の新版(採用)
+        mprf("%s %s one of %s heads off!",
+             attacker->name(DESC_THE).c_str(),
+             attacker->conj_verb(verb).c_str(),
+             apostrophise(defender_name(true)).c_str());
+
+=== crawl-ref/source/melee-attack.cc 付近の行 3922
+--- 日本語版
+        const string verb = mons_attack_verb();
+        // 「<攻撃者>は<遠くから・武器で><こっそりと><相手><助詞><動詞>
+        //   <感電>!」の順
+        mprf(jtransc("{attacker} {stealthily}{verb} {defender}{charge}{debug}{desc}{!}"),
+             atk_name(DESC_THE).c_str(),
+             mons_attack_desc().c_str(),
+--- 本家の旧版
+        mprf("%s %s%s %s%s%s%s%s",
+             atk_name(DESC_THE).c_str(),
+--- 本家の新版(採用)
+        mprf("%s %s%s %s%s%s%s%s",
+             attacker->name(DESC_THE).c_str(),
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4198
+--- 日本語版
+            mprf(jtransc("{attacker} {verb} {defender}{!}"),
+                 atk_name(DESC_THE).c_str(),
+--- 本家の旧版
+            mprf("%s %s %s%s",
+                 atk_name(DESC_THE).c_str(),
+                 attacker->conj_verb("freeze").c_str(),
+--- 本家の新版(採用)
+            mprf("%s %s %s%s",
+                 attacker->name(DESC_THE).c_str(),
+                 attacker->conj_verb("freeze").c_str(),
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4229
+--- 日本語版
+            mprf(jtransc("{attacker} {verb} {defender} (to){!}"),
+                 atk_name(DESC_THE).c_str(),
+--- 本家の旧版
+            mprf("%s %s %s%s",
+                 atk_name(DESC_THE).c_str(),
+                 attacker->conj_verb("shock").c_str(),
+--- 本家の新版(採用)
+            mprf("%s %s %s%s",
+                 attacker->name(DESC_THE).c_str(),
+                 attacker->conj_verb("shock").c_str(),
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4271
+--- 日本語版
+                    mprf(jtransc("%s draws vitality from %s injuries!"),
+                         atk_name(DESC_THE).c_str(),
+                         def_name(DESC_ITS).c_str());
+--- 本家の旧版
+                    mprf("%s %s vitality from %s injuries!",
+                         atk_name(DESC_THE).c_str(),
+                         attacker->conj_verb("draw").c_str(),
+                         def_name(DESC_ITS).c_str());
+--- 本家の新版(採用)
+                    mprf("%s %s vitality from %s injuries!",
+                         attacker->name(DESC_THE).c_str(),
+                         attacker->conj_verb("draw").c_str(),
+                         defender->name(DESC_ITS).c_str());
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4421
+--- 日本語版
+            mprf(jtransc("{attacker} {verb} {defender}!"),
+                 atk_name(DESC_THE).c_str(),
+                 defender_name(true).c_str(),
+                 verb_jc("infuriate"));
+--- 本家の旧版
+            mprf("%s %s %s!",
+                 atk_name(DESC_THE).c_str(),
+                 attacker->conj_verb("infuriate").c_str(),
+                 defender_name(true).c_str());
+--- 本家の新版(採用)
+            mprf("%s %s %s!",
+                 attacker->name(DESC_THE).c_str(),
+                 attacker->conj_verb("infuriate").c_str(),
+                 defender_name(true).c_str());
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4460
+--- 日本語版
+            mprf(jtransc("{attacker} {verb} {defender}'s body{!}"),
+                 atk_name(DESC_THE).c_str(),
+--- 本家の旧版
+            mprf("%s %s %s%s",
+                 atk_name(DESC_THE).c_str(),
+                 attacker->conj_verb("sear").c_str(),
+--- 本家の新版(採用)
+            mprf("%s %s %s%s",
+                 attacker->name(DESC_THE).c_str(),
+                 attacker->conj_verb("sear").c_str(),
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4488
+--- 日本語版
+            mprf(jtransc("{attacker} {verb} {defender}'s body{!}"),
+                 atk_name(DESC_THE).c_str(),
+--- 本家の旧版
+            mprf("%s %s %s%s",
+                 atk_name(DESC_THE).c_str(),
+                 attacker->conj_verb("sear").c_str(),
+--- 本家の新版(採用)
+            mprf("%s %s %s%s",
+                 attacker->name(DESC_THE).c_str(),
+                 attacker->conj_verb("sear").c_str(),
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4561
+--- 日本語版
+            mprf(jtransc("{attacker} {verb} {defender}."),
+                 atk_name(DESC_THE).c_str(),
+                 defender_name(true).c_str(),
+                 verb_jc("grab"));
+--- 本家の旧版
+            mprf("%s %s %s.",
+                 atk_name(DESC_THE).c_str(),
+                 attacker->conj_verb("grab").c_str(),
+                 defender_name(true).c_str());
+--- 本家の新版(採用)
+            mprf("%s %s %s.",
+                 attacker->name(DESC_THE).c_str(),
+                 attacker->conj_verb("grab").c_str(),
+                 defender_name(true).c_str());
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4642
+--- 日本語版
+            mprf(jtransc("{attacker} {verb} {defender}!"),
+                    atk_name(DESC_THE).c_str(),
+                    defender_name(true).c_str(),
+                    verb_jc("burn"));
+--- 本家の旧版
+            mprf("%s %s %s!",
+                    atk_name(DESC_THE).c_str(),
+                    attacker->conj_verb("burn").c_str(),
+                    defender_name(true).c_str());
+--- 本家の新版(採用)
+            mprf("%s %s %s!",
+                    attacker->name(DESC_THE).c_str(),
+                    attacker->conj_verb("burn").c_str(),
+                    defender_name(true).c_str());
+
+=== crawl-ref/source/melee-attack.cc 付近の行 4691
+--- 日本語版
+                mprf(jtransc("{attacker} {verb} {defender}{!}"),
+                    atk_name(DESC_THE).c_str(),
+--- 本家の旧版
+                mprf("%s %s %s%s",
+                    atk_name(DESC_THE).c_str(),
+                    attacker->conj_verb("drown").c_str(),
+--- 本家の新版(採用)
+                mprf("%s %s %s%s",
+                    attacker->name(DESC_THE).c_str(),
+                    attacker->conj_verb("drown").c_str(),
+

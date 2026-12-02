@@ -1,0 +1,55 @@
+=== crawl-ref/source/mon-death.cc 付近の行 1976
+--- 日本語版
+    beh_type beh;
+
+    if (killer.is_player())
+        beh     = BEH_FRIENDLY;
+    else
+    {
+        monster* mon = killer.as_monster();
+        beh = SAME_ATTITUDE(mon);
+    }
+
+    string msg = make_stringf(jtransc("%s spirit is torn from its body!"),
+                              victim.name(DESC_ITS).c_str());
+    string fail_msg = make_stringf(
+        jtransc("%s spirit is momentarily torn from its body, then fades!"),
+        victim.name(DESC_ITS).c_str());
+    _make_derived_undead(&victim, !you.can_see(victim), MONS_SPECTRAL_THING, beh,
+                         MON_SUMM_WPN_REAP, GOD_NO_GOD, msg, fail_msg);
+--- 本家の旧版
+    beh_type beh;
+
+    if (killer.is_player())
+        beh     = BEH_FRIENDLY;
+    else
+    {
+        monster* mon = killer.as_monster();
+        beh = SAME_ATTITUDE(mon);
+    }
+
+    string msg = victim.name(DESC_ITS) + " spirit is torn from " +
+                     victim.pronoun(PRONOUN_POSSESSIVE) + " body!";
+    string fail_msg = victim.name(DESC_ITS) + " spirit is momentarily torn from " +
+                          victim.pronoun(PRONOUN_POSSESSIVE) + " body, then fades!";
+    _make_derived_undead(&victim, !you.can_see(victim), MONS_SPECTRAL_THING, beh,
+                         MON_SUMM_WPN_REAP, GOD_NO_GOD, msg, fail_msg);
+--- 本家の新版(採用)
+    beh_type beh = SAME_ATTITUDE(&killer);
+    string msg = victim.name(DESC_ITS) + " spirit is torn from " +
+                     victim.pronoun(PRONOUN_POSSESSIVE) + " body!";
+    _make_derived_monster(&victim, !you.can_see(victim), MONS_SPECTRAL_THING, beh,
+                         MON_SUMM_WPN_REAP, GOD_NO_GOD, msg);
+
+=== crawl-ref/source/mon-death.cc 付近の行 2784
+--- 日本語版
+        string msg = make_stringf(jtransc("Your %s simulacrum begins to move."),
+                                  name.c_str());
+        schedule_make_derived_undead_fineff(simu.pos, simu,
+--- 本家の旧版
+        string msg = "Your " + name + " simulacrum begins to move.";
+        schedule_make_derived_undead_fineff(simu.pos, simu,
+--- 本家の新版(採用)
+        string msg = "Your " + name + " simulacrum begins to move.";
+        schedule_make_derived_mon_fineff(simu.pos, simu,
+

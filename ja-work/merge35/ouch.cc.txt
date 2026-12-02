@@ -1,0 +1,26 @@
+=== crawl-ref/source/ouch.cc 付近の行 1614
+--- 日本語版
+            // for note taking
+            string damage_desc;
+            if (!see_source)
+                damage_desc = make_stringf(jtransc("something (%d)"), dam);
+            else
+            {
+                damage_desc = scorefile_entry(dam, source,
+                                              death_type, aux, true)
+                    .death_description_j(scorefile_entry::DDV_TERSE);
+            }
+--- 本家の旧版
+            // for note taking
+            string damage_desc;
+            if (!see_source)
+                damage_desc = make_stringf("something (%d)", dam);
+            else
+            {
+                damage_desc = scorefile_entry(dam, source,
+                                              death_type, aux, true)
+                    .death_description(scorefile_entry::DDV_TERSE);
+            }
+--- 本家の新版(採用)
+        _xom_checks_damage(death_type, dam, source);
+

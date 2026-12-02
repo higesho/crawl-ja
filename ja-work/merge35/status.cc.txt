@@ -1,0 +1,43 @@
+=== crawl-ref/source/status.cc 付近の行 36
+--- 日本語版
+#include "unwind.h"
+--- 本家の旧版
+--- 本家の新版(採用)
+#include "xom.h"
+
+=== crawl-ref/source/status.cc 付近の行 1214
+--- 日本語版
+bool fill_status_info_en(int status, status_info& inf)
+{
+    // jtrans() は language = ja 以外では英文をそのまま返すので、
+    // 一時的に英語に切り替えて同じ処理で埋める
+    unwind_var<lang_t> en(Options.language, lang_t::EN);
+    return fill_status_info(status, inf);
+}
+
+--- 本家の旧版
+--- 本家の新版(採用)
+string status_light_description(const status_info& inf)
+{
+    // Split off any extra info, e.g. counts for things like Zot and Flay.
+    // (Status db descriptions never have spaces. Except Trog's Hand.)
+    string dbname = split_string(" ", inf.light_text, true, true, 1)[0];
+    // unsplit Trog's Hand so it uses the correct entry
+    if (inf.light_text == "Regen Will++")
+        dbname = inf.light_text;
+    // Don't claim Zot is impending when it's not near.
+    if (dbname == "Zot" && inf.light_colour == WHITE)
+        dbname = "Zot count";
+    string dbdesc = getLongDescription(dbname + " status");
+    trim_string_right(dbdesc);
+
+    if (dbdesc.empty())
+        dbdesc = "No description found";
+
+    if (inf.short_text.find(" (expiring)") != string::npos)
+        dbdesc += " (expiring)";
+
+    return dbdesc;
+}
+
+

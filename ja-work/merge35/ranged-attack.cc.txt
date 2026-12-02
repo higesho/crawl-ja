@@ -1,0 +1,60 @@
+=== crawl-ref/source/ranged-attack.cc 付近の行 207
+--- 日本語版
+        fmt = "%s blocks the %s... and reflects it back!";
+        if (defender->observable())
+        {
+            if (defender_shield && shield_reflects(*defender_shield))
+            {
+                shield_name = defender_shield->name(DESC_PLAIN);
+                fmt = "%s blocks the %s with %s... and reflects it back!";
+            }
+            else
+                fmt = "%s blocks the %s with an invisible shield... and reflects it back!";
+        }
+    }
+--- 本家の旧版
+        if (defender->observable())
+        {
+            if (defender_shield && shield_reflects(*defender_shield))
+            {
+                punctuation = " with " + defender->pronoun(PRONOUN_POSSESSIVE)
+                              + " " + defender_shield->name(DESC_PLAIN).c_str();
+            }
+            else
+                punctuation = " with an invisible shield";
+        }
+
+        punctuation += make_stringf("... and %s it back!",
+                                    defender->conj_verb("reflect").c_str());
+    }
+--- 本家の新版(採用)
+
+=== crawl-ref/source/ranged-attack.cc 付近の行 241
+--- 日本語版
+    {
+        mprf(jtransc(fmt),
+             defender_name(false).c_str(),
+             _proj_name_jc(proj_name),
+             shield_name.c_str());
+    }
+--- 本家の旧版
+    {
+        mprf("%s %s the %s%s",
+             defender_name(false).c_str(),
+             defender->conj_verb("block").c_str(),
+             proj_name.c_str(),
+             punctuation.c_str());
+    }
+--- 本家の新版(採用)
+        mpr(block_event_string(defender, make_stringf("the %s", proj_name.c_str()), reflected));
+
+=== crawl-ref/source/ranged-attack.cc 付近の行 742
+--- 日本語版
+                                      attacker_visible
+                                          ? _attacker_name_en(attacker)
+                                          : string("something"));
+--- 本家の旧版
+                                      atk_name(DESC_A));
+--- 本家の新版(採用)
+                                      attacker->name(DESC_A));
+

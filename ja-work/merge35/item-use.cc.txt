@@ -1,0 +1,124 @@
+=== crawl-ref/source/item-use.cc 付近の行 1682
+--- 日本語版
+                // 動詞ごとに書式ごと訳す(例:「あなたは%sを外した。」)
+                mprf(tagged_jtransc("[unequip msg]", item_unequip_verb(*item)),
+                     item->name(DESC_YOUR).c_str());
+--- 本家の旧版
+                mprf("You %s %s.", item_unequip_verb(*item).c_str(),
+                                   item->name(DESC_YOUR).c_str());
+--- 本家の新版(採用)
+                if (item->is_type(OBJ_WEAPONS, WPN_CENTIPEDE))
+                {
+                    mprf("You rip the centipede off your %s and it falls limp.",
+                         you.arm_name(false).c_str());
+                }
+                else
+                {
+                    mprf("You %s %s.", item_unequip_verb(*item).c_str(),
+                                    item->name(DESC_YOUR).c_str());
+                }
+
+=== crawl-ref/source/item-use.cc 付近の行 2080
+--- 日本語版
+    bool penance = god_hates_item(*potion);
+    string prompt = make_stringf(penance
+                                 ? jtransc("Really quaff the %s? This action "
+                                           "would place you under penance!")
+                                 : jtransc("Really quaff the %s?"),
+                                 jtransc(potion->name(DESC_DBNAME)));
+    if (alreadyknown && (is_dangerous_item(*potion, true) || penance)
+--- 本家の旧版
+    bool penance = god_hates_item(*potion);
+    string prompt = make_stringf("Really quaff the %s?%s",
+                                 potion->name(DESC_DBNAME).c_str(),
+                                 penance ? " This action would place"
+                                           " you under penance!" : "");
+    if (alreadyknown && (is_dangerous_item(*potion, true) || penance)
+--- 本家の新版(採用)
+    string prompt = make_stringf("Really quaff the %s?",
+                                 potion->name(DESC_DBNAME).c_str());
+    if (alreadyknown && is_dangerous_item(*potion, true)
+
+=== crawl-ref/source/item-use.cc 付近の行 2528
+--- 日本語版
+        wpn.plus++;
+        success = true;
+        if (!quiet)
+        {
+            mprf(wpn.plus < MAX_WPN_ENCHANT ? jtransc("%s glows red for a moment.")
+                                            : jtransc("%s glows red for a while."),
+                 iname.c_str());
+        }
+--- 本家の旧版
+        wpn.plus++;
+        success = true;
+        if (!quiet)
+        {
+            const char* dur = wpn.plus < MAX_WPN_ENCHANT ? "moment" : "while";
+            mprf("%s glows red for a %s.", iname.c_str(), dur);
+        }
+--- 本家の新版(採用)
+        const char* dur = wpn.plus < MAX_WPN_ENCHANT ? "moment" : "while";
+        mprf("%s glows red for a %s.", iname.c_str(), dur);
+
+=== crawl-ref/source/item-use.cc 付近の行 2719
+--- 日本語版
+        mprf(is_enchantable_armour(arm) ? jtransc("%s glows green for a moment.")
+                                        : jtransc("%s glows green for a while."),
+             name.c_str());
+--- 本家の旧版
+        const bool plural = armour_is_hide(arm)
+                            && arm.sub_type != ARM_TROLL_LEATHER_ARMOUR;
+        string glow = conjugate_verb("glow", plural);
+        const char* dur = is_enchantable_armour(arm) ? "moment" : "while";
+        mprf("%s %s green for a %s.", name.c_str(), glow.c_str(), dur);
+--- 本家の新版(採用)
+        const bool plural = armour_is_hide(arm)
+                            && arm.sub_type != ARM_TROLL_LEATHER_ARMOUR;
+        string glow = conjugate_verb("glow", plural);
+        const char* dur = is_enchantable_armour(arm) ? "moment" : "while";
+        mprf("%s %s green for a %s.", iname.c_str(), glow.c_str(), dur);
+
+=== crawl-ref/source/item-use.cc 付近の行 3200
+--- 日本語版
+        bool penance = god_hates_item(*scroll);
+        // stop_attack_prompt にも渡すので日本語の動詞句(「〜を読む」)にする
+        string verb_object = make_stringf(jtransc("read the %s"),
+                                          jtransc(scroll->name(DESC_DBNAME)));
+--- 本家の旧版
+        bool penance = god_hates_item(*scroll);
+        string verb_object = "read the " + scroll->name(DESC_DBNAME);
+--- 本家の新版(採用)
+        string verb_object = "read the " + scroll->name(DESC_DBNAME);
+
+=== crawl-ref/source/item-use.cc 付近の行 3212
+--- 日本語版
+        string penance_prompt = make_stringf(hostile_check
+            ? jtransc("Really %s? This action would place you under penance!")
+            : jtransc("Really %s? This action would place you under penance "
+                      "and you can't even see any enemies this would affect!"),
+                                             verb_object.c_str());
+
+--- 本家の旧版
+        string penance_prompt = make_stringf("Really %s? This action would"
+                                             " place you under penance%s!",
+                                             verb_object.c_str(),
+                                             hostile_check ? ""
+                    : " and you can't even see any enemies this would affect");
+
+--- 本家の新版(採用)
+
+=== crawl-ref/source/item-use.cc 付近の行 3653
+--- 日本語版
+        mprf(scroll->quantity < prev_quantity ? jtransc("It was %s.")
+                                              : jtransc("It is %s."),
+             scroll_name.c_str());
+--- 本家の旧版
+        mprf("It %s %s.",
+             scroll->quantity < prev_quantity ? "was" : "is",
+             article_a(scroll_name).c_str());
+--- 本家の新版(採用)
+        mprf("It %s %s.",
+             read_result == spret::abort ? "is" : "was",
+             article_a(scroll_name).c_str());
+

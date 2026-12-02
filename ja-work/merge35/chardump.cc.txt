@@ -1,0 +1,22 @@
+=== crawl-ref/source/chardump.cc 付近の行 614
+--- 日本語版
+        make_stringf(" %s | %1d | %7d | %3d | %3d | %3d | %3d | %3d | %3d | %3d \n",
+--- 本家の旧版
+        make_stringf(" %16s | %1d | %7d | %3d | %3d | %3d | %3d | %3d | %3d | %3d \n",
+--- 本家の新版(採用)
+        make_stringf(" %16s | %1d | %7d | %3d | %3d | %3d | %3d | %3d | %3d | %3d | %3d \n",
+
+=== crawl-ref/source/chardump.cc 付近の行 740
+--- 日本語版
+" I = Piety decays\n"
+" J = Piety lost (inc. decay)\n");
+--- 本家の旧版
+" I = Piety decays\n"
+" J = Piety lost (inc. decay)\n"
+;
+--- 本家の新版(採用)
+" I = Piety wasted at max piety\n"
+" J = Piety decays\n"
+" K = Piety lost (inc. decay)\n"
+;
+

@@ -1,0 +1,12 @@
+=== crawl-ref/source/spl-util.cc 付近の行 432
+--- 日本語版
+    spell_skills(you.spells[slot], you.skills_to_hide);
+
+    mprf(jtransc("Your memory of %s unravels."), spell_title_jc(you.spells[slot]));
+--- 本家の旧版
+    spell_skills(you.spells[slot], you.skills_to_hide);
+
+    mprf("Your memory of %s unravels.", spell_title(you.spells[slot]));
+--- 本家の新版(採用)
+    mprf("Your memory of %s unravels.", spell_title(you.spells[slot]));
+

@@ -1,0 +1,224 @@
+=== crawl-ref/source/player.cc 付近の行 161
+--- 日本語版
+// check_moveto 系に渡される英語の動作名("move", "blink", "passwall" など)を
+// 確認文で使う日本語にする。訳は「〜します」の前に置ける名詞(「移動」など)。
+static string _move_verb_j(const string &move_verb)
+{
+    return tagged_jtrans("[move verb]", move_verb);
+}
+
+bool check_moveto_cloud(const coord_def& p, const string &move_verb,
+--- 本家の旧版
+bool check_moveto_cloud(const coord_def& p, const string &move_verb,
+--- 本家の新版(採用)
+bool check_moveto_cloud(const vector<coord_def> &areas, const string &move_verb,
+
+=== crawl-ref/source/player.cc 付近の行 207
+--- 日本語版
+        if (prompted)
+            *prompted = true;
+        // 日本語の語順に合わせて引数を入れ替えている(雲の名前、動作名)
+        string prompt = make_stringf(jtransc("Really %s into that cloud of %s?"),
+                                     tagged_jtrans("[cloud]",
+                                         cloud_type_name(ctype)).c_str(),
+                                     _move_verb_j(move_verb).c_str());
+        learned_something_new(HINT_CLOUD_WARNING);
+--- 本家の旧版
+        if (prompted)
+            *prompted = true;
+        string prompt = make_stringf("Really %s into that cloud of %s?",
+                                     move_verb.c_str(),
+                                     cloud_type_name(ctype).c_str());
+        learned_something_new(HINT_CLOUD_WARNING);
+--- 本家の新版(採用)
+        if (found_ctype == CLOUD_NONE)
+            found_ctype = ctype;
+        else if (ctype != found_ctype)
+            multiple_types = true;
+        count++;
+    }
+    if (count == 0)
+        return true;
+
+=== crawl-ref/source/player.cc 付近の行 294
+--- 日本語版
+    if (trap->type == TRAP_ZOT && !trap->is_safe() && !crawl_state.disables[DIS_CONFIRMATIONS])
+    {
+        string prompt = make_stringf(
+            jtransc("Do you really want to %s into the Zot trap?"),
+            _move_verb_j(move_verb).c_str());
+--- 本家の旧版
+    if (trap->type == TRAP_ZOT && !trap->is_safe() && !crawl_state.disables[DIS_CONFIRMATIONS])
+    {
+        string msg = "Do you really want to %s into the Zot trap?";
+        string prompt = make_stringf(msg.c_str(), move_verb.c_str());
+--- 本家の新版(採用)
+    if (prompted)
+        *prompted = true;
+
+=== crawl-ref/source/player.cc 付近の行 324
+--- 日本語版
+        if (prompted)
+            *prompted = true;
+        // 日本語の語順に合わせて引数を入れ替えている(罠の名前、助詞、動作名)
+        prompt = make_stringf(jtransc("Really %s %s that %s?"),
+                              feature_description_at_j(p, false,
+                                                       DESC_BASENAME).c_str(),
+                              tagged_jtransc("[moveto prep]",
+                                  (trap->type == TRAP_ALARM
+                                   || trap->type == TRAP_PLATE) ? "onto"
+                                                                : "into"),
+                              _move_verb_j(move_verb).c_str());
+        if (!yesno(prompt.c_str(), true, 'n'))
+        {
+            canned_msg(MSG_OK);
+            return false;
+        }
+--- 本家の旧版
+        if (prompted)
+            *prompted = true;
+        prompt = make_stringf("Really %s %s that %s?", move_verb.c_str(),
+                              (trap->type == TRAP_ALARM
+                               || trap->type == TRAP_PLATE) ? "onto"
+                              : "into",
+                              feature_description_at(p, false, DESC_BASENAME).c_str());
+        if (!yesno(prompt.c_str(), true, 'n'))
+        {
+            canned_msg(MSG_OK);
+            return false;
+        }
+--- 本家の新版(採用)
+    const bool certain = count == (int) areas.size();
+    string prompt;
+    if (multiple_types)
+    {
+        // Several different dangerous traps in range; we can't name one.
+        prompt = make_stringf(certain
+                ? "Really %s into a trap?"
+                : "You might %s into a trap, are you sure?",
+            move_verb.c_str());
+    }
+    else
+    {
+        prompt = make_stringf(certain
+                ? "Really %s %s that %s?"
+                : "You might %s %s that %s, are you sure?",
+            move_verb.c_str(),
+            (trap_feat == DNGN_TRAP_ALARM || trap_feat == DNGN_TRAP_PLATE)
+                ? "onto" : "into",
+            feature_description_at(trap_pos, false, DESC_BASENAME).c_str());
+    }
+    if (!yesno(prompt.c_str(), true, 'n'))
+    {
+        canned_msg(MSG_OK);
+        return false;
+
+=== crawl-ref/source/player.cc 付近の行 424
+--- 日本語版
+        prompt += make_stringf(
+            jtransc("Are you sure you want to %s onto a binding sigil?"),
+            _move_verb_j(move_verb).c_str());
+--- 本家の旧版
+        prompt += "Are you sure you want to " + move_verb
+                + " onto a binding sigil?";
+--- 本家の新版(採用)
+    if (prompted)
+        *prompted = true;
+
+=== crawl-ref/source/player.cc 付近の行 531
+--- 日本語版
+        prompt += make_stringf(
+            jtransc("Are you sure you want to %s into a toxic bog?"),
+            _move_verb_j(move_verb).c_str());
+--- 本家の旧版
+        prompt += "Are you sure you want to " + move_verb
+                + " into a toxic bog?";
+--- 本家の新版(採用)
+    string prompt;
+    if (!msg.empty())
+        prompt = msg + " ";
+
+=== crawl-ref/source/player.cc 付近の行 567
+--- 日本語版
+        // 「(〜が切れようとしていますが、)本当に(地形)(の中へ/の上を)(動作)しますか？」
+        prompt += make_stringf(
+            jtransc("%sAre you sure you want to %s %s %s?"),
+            jtransc(need_expiration_warning(DUR_FLIGHT, p)
+                    ? " while you are losing your buoyancy?"
+                    : " while your transformation is expiring?"),
+            tagged_jtransc("[moveto grid]",
+                           env.grid(p) == DNGN_DEEP_WATER ? "deep water"
+                                                          : "lava"),
+            tagged_jtransc("[moveto prep]", !you.airborne() ? "into" : "over"),
+            _move_verb_j(move_verb).c_str());
+--- 本家の旧版
+        prompt += "Are you sure you want to " + move_verb;
+
+        if (!you.airborne())
+            prompt += " into ";
+        else
+            prompt += " over ";
+
+        prompt += env.grid(p) == DNGN_DEEP_WATER ? "deep water" : "lava";
+
+        prompt += need_expiration_warning(DUR_FLIGHT, p)
+            ? " while you are losing your buoyancy?"
+            : " while your transformation is expiring?";
+--- 本家の新版(採用)
+    if (!check_moveto_expiring_flight(areas, move_verb, msg, prompted))
+        return false;
+
+    return true;
+}
+
+static bool check_terrain_warnings(const coord_def& p, const string &move_verb,
+                                   const string &msg, bool *prompted)
+{
+    return check_terrain_warnings(vector<coord_def>{p}, move_verb, msg,
+                                  prompted);
+}
+
+bool check_moveto_terrain(const coord_def& p, const string &move_verb,
+                          const string &msg, bool *prompted)
+{
+    // Boldly go into the unknown (for ranged move prompts)
+    if (!env.map_knowledge(p).known())
+        return true;
+
+    if (!_check_moveto_dangerous(p, msg))
+        return false;
+
+    if (!check_terrain_warnings(p, move_verb, msg, prompted))
+        return false;
+
+=== crawl-ref/source/player.cc 付近の行 766
+--- 日本語版
+    if (!quiet && trap_at(loc) && trap_at(loc)->type == TRAP_ZOT
+        && !confirm_prompt("yes",
+                           jtransc("Do you really want to swap %s into the Zot trap?"),
+                           mons->name(DESC_PLAIN).c_str()))
+--- 本家の旧版
+    if (!quiet && trap_at(loc) && trap_at(loc)->type == TRAP_ZOT
+        && !confirm_prompt("yes", "Do you really want to swap %s into the Zot trap?",
+                           mons->name(DESC_YOUR).c_str()))
+--- 本家の新版(採用)
+    if (!quiet && env.grid(loc) == DNGN_TRAP_ZOT
+        && !confirm_prompt("yes", "Do you really want to swap %s into the Zot trap?",
+                           mons->name(DESC_YOUR).c_str()))
+
+=== crawl-ref/source/player.cc 付近の行 1438
+--- 日本語版
+        string prompt = make_stringf(
+            jtransc("Do you really want to go berserk while wielding %s?"),
+            wpn->name(DESC_PLAIN).c_str());
+        if (penance)
+            prompt += jtrans(" This could place you under penance!");
+--- 本家の旧版
+        string prompt = "Do you really want to go berserk while wielding "
+                        + wpn->name(DESC_YOUR) + "?";
+        if (penance)
+            prompt += " This could place you under penance!";
+--- 本家の新版(採用)
+        string prompt = "Do you really want to go berserk while wielding "
+                        + wpn->name(DESC_YOUR) + "?";
+

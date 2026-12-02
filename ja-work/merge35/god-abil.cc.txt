@@ -1,0 +1,107 @@
+=== crawl-ref/source/god-abil.cc 付近の行 2453
+--- 日本語版
+    return comma_separated_fn(curses.begin(), curses.end(), curse_name,
+                              "と", "、");
+--- 本家の旧版
+    return lowercase_string(comma_separated_fn(curses.begin(), curses.end(),
+                              curse_name));
+--- 本家の新版(採用)
+    return comma_separated_fn(curses.begin(), curses.end(), curse_name);
+
+=== crawl-ref/source/god-abil.cc 付近の行 2477
+--- 日本語版
+    return tagged_jtrans("[curse]", c.name) + ": "
+           + comma_separated_fn(trainable.begin(), trainable.end(),
+                                skill_name_j, "、", "、");
+--- 本家の旧版
+    return c.name + ": "
+           + comma_separated_fn(trainable.begin(), trainable.end(), skill_name);
+--- 本家の新版(採用)
+    return comma_separated_fn(trainable.begin(), trainable.end(), skill_name);
+
+=== crawl-ref/source/god-abil.cc 付近の行 2589
+--- 日本語版
+    const string prompt_msg = jtrans("Curse which item? (Esc to abort)");
+--- 本家の旧版
+    const string prompt_msg = make_stringf("Curse which item? (Esc to abort)");
+--- 本家の新版(採用)
+    const string prompt_msg = make_stringf("Bind which item? (Esc to abort)");
+
+=== crawl-ref/source/god-abil.cc 付近の行 3667
+--- 日本語版
+        keyin = toalower(prompt_choose_key(jtrans("Purchase which effect?"),
+                                           choices)) - 'a';
+--- 本家の旧版
+        mprf(MSGCH_PROMPT, "Purchase which effect?");
+        keyin = toalower(get_ch()) - 'a';
+--- 本家の新版(採用)
+        mprf(MSGCH_PROMPT, "Purchase which blessing?");
+        keyin = toalower(get_ch()) - 'a';
+
+=== crawl-ref/source/god-abil.cc 付近の行 5490
+--- 日本語版
+            {
+                // マイルストーンは英語、表示は日本語
+                sac_text = mut_upgrade_summary_en(mut);
+                sac_text_j = mut_upgrade_summary(mut);
+            }
+--- 本家の旧版
+                sac_text = mut_upgrade_summary(mut);
+--- 本家の新版(採用)
+                sac_text = innate_mut_upgrade_summary(mut);
+
+=== crawl-ref/source/god-abil.cc 付近の行 6606
+--- 日本語版
+    const bool victim_visible = victim && you.can_see(*victim);
+    if ((!victim || !victim_visible)
+        && !yesno(jtransc("You can't see anything there. Try transferring anyway?"),
+                  true, 'n'))
+    {
+        canned_msg(MSG_OK);
+        return spret::abort;
+    }
+
+    if (victim == ancestor)
+    {
+        mpr(jtrans("You can't transfer your ancestor with itself."));
+        return spret::abort;
+    }
+
+    const bool victim_immovable
+        = victim && (mons_is_tentacle_or_tentacle_segment(victim->type)
+                     || victim->is_stationary()
+                     || mons_is_projectile(victim->type));
+    if (victim_visible && victim_immovable)
+    {
+        mpr(jtrans("You can't transfer that."));
+        return spret::abort;
+    }
+--- 本家の旧版
+    const bool victim_visible = victim && you.can_see(*victim);
+    if ((!victim || !victim_visible)
+        && !yesno("You can't see anything there. Try transferring anyway?",
+                  true, 'n'))
+    {
+        canned_msg(MSG_OK);
+        return spret::abort;
+    }
+
+    if (victim == ancestor)
+    {
+        mprf("You can't transfer your ancestor with %s.",
+             ancestor->pronoun(PRONOUN_REFLEXIVE).c_str());
+        return spret::abort;
+    }
+
+    const bool victim_immovable
+        = victim && (mons_is_tentacle_or_tentacle_segment(victim->type)
+                     || victim->is_stationary()
+                     || mons_is_projectile(victim->type));
+    if (victim_visible && victim_immovable)
+    {
+        mpr("You can't transfer that.");
+        return spret::abort;
+    }
+--- 本家の新版(採用)
+    ASSERT(victim);
+

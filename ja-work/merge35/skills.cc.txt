@@ -1,0 +1,78 @@
+=== crawl-ref/source/skills.cc 付近の行 1951
+--- 日本語版
+            mprf(jtransc("Clearing the skill training target for %s."), skill_name_jc(sk));
+--- 本家の旧版
+            mprf("Clearing the skill training target for %s.", skill_name(sk));
+--- 本家の新版(採用)
+        {
+            mprf("Clearing the %sskill training target for %s.",
+                 base ? "base " : "", skill_name(sk));
+        }
+
+=== crawl-ref/source/skills.cc 付近の行 1963
+--- 日本語版
+            mprf(jtransc("Setting a skill training target for %s at %d.%d."), skill_name_jc(sk),
+                                    ranged_target / 10, ranged_target % 10);
+--- 本家の旧版
+            mprf("Setting a skill training target for %s at %d.%d.", skill_name(sk),
+                                    ranged_target / 10, ranged_target % 10);
+--- 本家の新版(採用)
+            mprf("Setting a %sskill training target for %s at %d.%d.",
+                 base ? "base " : "", skill_name(sk),
+                 ranged_target / 10, ranged_target % 10);
+
+=== crawl-ref/source/skills.cc 付近の行 2612
+--- 日本語版
+            result = god_title(betrayed_god, species, 0);
+            god_titled = true;
+--- 本家の旧版
+            result = god_title(betrayed_god, species, 0);
+--- 本家の新版(採用)
+
+            // good gods shouldn't traitor title you unless wrath is active
+            if (!is_good_god(betrayed_god) || active_penance(betrayed_god))
+                result = god_title(betrayed_god, species, 0);
+
+=== crawl-ref/source/skills.cc 付近の行 2667
+--- 日本語版
+string player_title(bool /*the*/)
+--- 本家の旧版
+string player_title(bool the)
+--- 本家の新版(採用)
+string player_title(bool use_prefix)
+
+=== crawl-ref/source/skills.cc 付近の行 2678
+--- 日本語版
+    return skill_title_by_rank(best, get_skill_rank(you.skills[best]));
+--- 本家の旧版
+    const string title =
+            skill_title_by_rank(best, get_skill_rank(you.skills[best]));
+    const string article = !the ? ""
+                                : title == "Petite Mort" ? "La "
+                                : title == "Who Hides the Stars" ? ", "
+                                : "the ";
+    return article + title;
+--- 本家の新版(採用)
+    const string title =
+            skill_title_by_rank(best, get_skill_rank(you.skills[best]));
+    const string prefix = !use_prefix ? "" : player_title_prefix(title);
+    return prefix + title;
+}
+
+// Note: Must including leading spacing, where appropriate, for proper UI formatting.
+string player_title_prefix(const string& title)
+{
+    if (title == "Petite Mort")
+        return " La ";
+    else if (title == "Ex Machina")
+        return " ";
+    else if (title == "Hundred Blades")
+        return " of a ";
+    else if (title == "Xom's Canvas"
+             || title == "Unburdened By Reality"
+             || title == "Survivor of Endless Pranks"
+             || title.rfind("Who", 0) == 0)
+        return ", ";
+    else
+        return " the ";
+

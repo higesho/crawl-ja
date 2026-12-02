@@ -1,0 +1,26 @@
+=== crawl-ref/source/mon-ench.cc 付近の行 1035
+--- 日本語版
+            foe = MHITYOU;
+            behaviour = BEH_SEEK;
+            if (can_see(you))
+            {
+                target = you.pos();
+                mprf(jtransc("%s turns its attention back to you."),
+                        name(DESC_THE).c_str());
+            }
+--- 本家の旧版
+            foe = MHITYOU;
+            behaviour = BEH_SEEK;
+            if (can_see(you))
+            {
+                target = you.pos();
+                mprf("%s turns %s attention back to you.",
+                        name(DESC_THE).c_str(),
+                        pronoun(PRONOUN_POSSESSIVE).c_str());
+            }
+--- 本家の新版(採用)
+            target = you.pos();
+            mprf("%s turns %s attention back to you.",
+                    name(DESC_THE).c_str(),
+                    pronoun(PRONOUN_POSSESSIVE).c_str());
+

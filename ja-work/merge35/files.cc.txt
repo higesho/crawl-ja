@@ -1,0 +1,15 @@
+=== crawl-ref/source/files.cc 付近の行 2500
+--- 日本語版
+                string stair_str = feature_description_at_j(you.pos(), false,
+                                                            DESC_THE);
+                // 訳は終止形(「使う」など)。
+                string verb = tagged_jtrans("[stair slide verb]",
+                                            stair_climb_verb(feat));
+--- 本家の旧版
+                string stair_str = feature_description(feat, NUM_TRAPS, "",
+                                                       DESC_THE);
+                string verb = stair_climb_verb(feat);
+--- 本家の新版(採用)
+                string stair_str = feature_description(feat, "", DESC_THE);
+                string verb = stair_climb_verb(feat);
+

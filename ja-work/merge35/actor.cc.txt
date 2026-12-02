@@ -1,0 +1,68 @@
+=== crawl-ref/source/actor.cc 付近の行 467
+--- 日本語版
+--- 本家の旧版
+        const string verb = intentional ? "release" : "lose";
+        bool force_plural = true;
+--- 本家の新版(採用)
+        bool force_plural = true;
+
+=== crawl-ref/source/actor.cc 付近の行 476
+--- 日本語版
+            attacker_desc = tagged_jtrans("[constrictor]", "zombie hands");
+--- 本家の旧版
+            attacker_desc = "The zombie hands";
+--- 本家の新版(採用)
+            attacker_desc = "the zombie hands";
+
+=== crawl-ref/source/actor.cc 付近の行 484
+--- 日本語版
+            attacker_desc = tagged_jtrans("[constrictor]", "roots");
+--- 本家の旧版
+            attacker_desc = "The roots";
+--- 本家の新版(採用)
+            attacker_desc = "the grasping roots";
+
+=== crawl-ref/source/actor.cc 付近の行 492
+--- 日本語版
+            attacker_desc = tagged_jtrans("[constrictor]", "vines");
+--- 本家の旧版
+            attacker_desc = "The vines";
+--- 本家の新版(採用)
+            attacker_desc = "the vines";
+
+=== crawl-ref/source/actor.cc 付近の行 514
+--- 日本語版
+            mprf(jtransc("%s %s free of %s!"),
+                 constrictee->name(DESC_THE).c_str(),
+                 tagged_jtrans("[escape verb]", escape_verb).c_str(),
+                 attacker_desc.c_str());
+--- 本家の旧版
+            mprf("%s %s free of %s!",
+                 constrictee->name(DESC_THE).c_str(), escape_verb.c_str(),
+                 lowercase(attacker_desc).c_str());
+--- 本家の新版(採用)
+            mprf("%s %s free of %s!",
+                 constrictee->name(DESC_THE).c_str(),
+                 constrictee->conj_verb(escape_verb).c_str(),
+                 attacker_desc.c_str());
+
+=== crawl-ref/source/actor.cc 付近の行 532
+--- 日本語版
+            mprf(intentional ? jtransc("%s releases its grip on %s.")
+                             : jtransc("%s loses its grip on %s."),
+                 attacker_desc.c_str(),
+                 constrictee->name(DESC_THE).c_str());
+--- 本家の旧版
+            mprf("%s %s %s grip on %s.",
+                attacker_desc.c_str(),
+                force_plural ? verb.c_str()
+                            : conj_verb(verb).c_str(),
+                force_plural ? "their" : pronoun(PRONOUN_POSSESSIVE).c_str(),
+                constrictee->name(DESC_THE).c_str());
+--- 本家の新版(採用)
+            mprf("%s %s %s grip on %s.",
+                attacker_desc.c_str(),
+                force_plural ? "release" : "releases",
+                force_plural ? "their" : pronoun(PRONOUN_POSSESSIVE).c_str(),
+                constrictee->name(DESC_THE).c_str());
+

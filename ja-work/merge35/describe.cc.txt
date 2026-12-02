@@ -1,0 +1,793 @@
+=== crawl-ref/source/describe.cc 付近の行 225
+--- 日本語版
+        }
+--- 本家の旧版
+--- 本家の新版(採用)
+        else if (!extra.empty() && lastch == '!')
+        {
+            show_extra = !show_extra;
+            desc_text->set_text(formatted_string::parse_string(
+                show_extra ? extra : descs[0]));
+#ifdef USE_TILE_WEB
+            tiles.json_open_object();
+            tiles.json_write_string("body",
+                desc_text->get_text().to_colour_string(LIGHTGREY));
+            tiles.ui_state_change("describe-spell-success", -1);
+#endif
+        }
+
+=== crawl-ref/source/describe.cc 付近の行 1270
+--- 日本語版
+    description << make_stringf(jtransc("One of the many lords of Pandemonium, %s."),
+                                name.c_str());
+--- 本家の旧版
+    description << "One of the many lords of Pandemonium, " << name << " has ";
+--- 本家の新版(採用)
+
+    if (!descriptor.empty())
+        description << "One of the " << descriptor << " lords of Pandemonium, " << name << " has ";
+    else
+        description << "One of the many lords of Pandemonium, " << name << " has ";
+
+=== crawl-ref/source/describe.cc 付近の行 1548
+--- 日本語版
+        jtransc(hypothetical
+                ? (equiv ? "you would reach %d.%d in the equivalent of %d.%d XLs."
+                         : "you would reach %d.%d in about %d.%d XLs.")
+                : (equiv ? "you reach %d.%d in the equivalent of %d.%d XLs."
+                         : "you reach %d.%d in about %d.%d XLs.")),
+--- 本家の旧版
+        "you %sreach %d.%d in %s %d.%d XLs.",
+            hypothetical ? "would " : "",
+--- 本家の新版(採用)
+        "you %sreach %d.%d in %s.",
+            hypothetical ? "would " : "",
+
+=== crawl-ref/source/describe.cc 付近の行 1562
+--- 日本語版
+            level_diff / 10, level_diff % 10);
+--- 本家の旧版
+            (you.experience_level + (level_diff + 9) / 10) > 27
+                                ? "the equivalent of" : "about",
+            level_diff / 10, level_diff % 10);
+--- 本家の新版(採用)
+            _xl_cost_desc(diffs.skill_experience).c_str());
+
+=== crawl-ref/source/describe.cc 付近の行 1854
+--- 日本語版
+        description += make_stringf(
+            jtrans_notrimc("Your inability to study %s prevents you from drawing on the"
+            " full power of this staff in melee.\n\n"),
+            skill_name_jc(staff_skill(static_cast<stave_type>(item.sub_type))));
+--- 本家の旧版
+        description += make_stringf(
+            "Your inability to study %s prevents you from drawing on the"
+            " full power of this staff in melee.\n\n",
+            skill_name(staff_skill(static_cast<stave_type>(item.sub_type))));
+--- 本家の新版(採用)
+        description += make_stringf(" slows your attacks with this weapon by %.1f",
+                       penalty / (10.0f * penalty_scale));
+    }
+    else
+        description += " slightly slows your attacks with this weapon";
+
+    description += ".";
+}
+
+// Max damage from a magical staff with a given amount of staff & evo skill
+static int _staff_max_damage(stave_type staff, int staff_skill, int evo_skill)
+{
+    return max(0, (2 * staff_skill + evo_skill) * staff_damage_mult(staff) / 80 - 1);
+}
+
+// Chance to activate the bonus staff damage, as a percentage.
+static int _staff_proc_chance(int staff_skill, int evo_skill)
+{
+    int chance = (evo_skill * 200 + staff_skill * 100) / 30;
+
+    if (chance > 100)
+        return 100;
+
+    return chance;
+}
+
+static string _staff_damage_type_string(stave_type staff)
+{
+    // "earth" tries to communicate the damage reduction when flying
+    // XXX "conj" isn't a damage type, but we want to communicate
+    // that the damage is flat staff bonus damage somehow.
+    switch (staff)
+    {
+    case STAFF_FIRE:
+        return "fire";
+    case STAFF_COLD:
+        return "cold";
+    case STAFF_AIR:
+        return "elec";
+    case STAFF_EARTH:
+        return "earth";
+    case STAFF_NECROMANCY:
+        return "pain";
+    case STAFF_ALCHEMY:
+        return "poison";
+    case STAFF_CONJURATION:
+        return "energy";
+    default:
+        return "buggy";
+    }
+}
+
+static string _player_staff_damage_string(const item_def &item)
+{
+    // Sac artifice fully prevents staff bonus damage, even though you can
+    // "normally" get some without training Evocations.
+    if (you.get_mutation_level(MUT_NO_ARTIFICE))
+    {
+        return make_stringf("Your inability to use magical devices prevents you"
+                            " from drawing on the full power of this staff in "
+                            "melee.");
+
+=== crawl-ref/source/describe.cc 付近の行 1992
+--- 日本語版
+            const item_def *body_armour = you.body_armour();
+            const string armour_name = body_armour
+                                       ? body_armour->name(DESC_YOUR)
+                                       : jtrans("Your heavy armour");
+
+            const bool significant = armour_penalty >= penalty_scale;
+            if (significant)
+            {
+                description +=
+                    make_stringf(jtransc("%s slows your attacks with this weapon by %.1f."),
+                                 armour_name.c_str(),
+                                 armour_penalty / (10.0f * penalty_scale));
+            }
+            else
+            {
+                description += make_stringf(
+                    jtransc("%s slightly slows your attacks with this weapon."),
+                    armour_name.c_str());
+            }
+--- 本家の旧版
+            const item_def *body_armour = you.body_armour();
+            description += (body_armour ? uppercase_first(
+                                              body_armour->name(DESC_YOUR))
+                                        : "Your heavy armour");
+
+            const bool significant = armour_penalty >= penalty_scale;
+            if (significant)
+            {
+                description +=
+                    make_stringf(" slows your attacks with this weapon by %.1f",
+                                 armour_penalty / (10.0f * penalty_scale));
+            }
+            else
+                description += " slightly slows your attacks with this weapon";
+--- 本家の新版(採用)
+            _append_penalty(description, you.body_armour(),
+                            body_armour_penalty, penalty_scale);
+
+=== crawl-ref/source/describe.cc 付近の行 2043
+--- 日本語版
+            description += jtrans("Wearing heavy armour would reduce your attack "
+                                  "speed with this weapon.");
+--- 本家の旧版
+            description += "Wearing heavy armour would reduce your attack "
+                           "speed with this weapon";
+--- 本家の新版(採用)
+            _append_penalty(description, shield,
+                            you.adjusted_shield_penalty(penalty_scale), penalty_scale);
+
+=== crawl-ref/source/describe.cc 付近の行 2054
+--- 日本語版
+--- 本家の旧版
+        description += ".";
+--- 本家の新版(採用)
+        else
+            would_slow.push_back("a shield");
+    }
+
+    if (!would_slow.empty())
+    {
+        description += "\nWearing "
+                       + comma_separated_line(would_slow.begin(),
+                                              would_slow.end(), " or ")
+                       + " would reduce your attack speed with this weapon.";
+
+=== crawl-ref/source/describe.cc 付近の行 2403
+--- 日本語版
+        description += make_stringf(jtrans_notrimc("\nYour AC would %s."),
+                           _describe_point_diff(cur_ac, new_ac).c_str());
+--- 本家の旧版
+        description += "\nYour AC would "
+                       + _describe_point_diff(cur_ac, new_ac) + ".";
+--- 本家の新版(採用)
+        description += "\nYour AC would "
+                       + _describe_point_diff(cur.ac, next.ac) + ".";
+
+=== crawl-ref/source/describe.cc 付近の行 2420
+--- 日本語版
+        description += make_stringf(jtrans_notrimc("\nYour EV would %s."),
+                           _describe_point_diff(cur_ev, new_ev).c_str());
+--- 本家の旧版
+        description += "\nYour EV would "
+                       + _describe_point_diff(cur_ev, new_ev) + ".";
+--- 本家の新版(採用)
+        description += "\nYour EV would "
+                       + _describe_point_diff(cur.ev, next.ev) + ".";
+
+=== crawl-ref/source/describe.cc 付近の行 2435
+--- 日本語版
+        description += make_stringf(jtrans_notrimc("\nYour SH would %s."),
+                           _describe_point_diff(cur_sh, new_sh).c_str());
+--- 本家の旧版
+        description += "\nYour SH would "
+                       + _describe_point_diff(cur_sh, new_sh) + ".";
+--- 本家の新版(採用)
+        description += "\nYour SH would "
+                       + _describe_point_diff(cur.sh, next.sh) + ".";
+
+=== crawl-ref/source/describe.cc 付近の行 2532
+--- 日本語版
+    desc = jtrans(remove
+                  ? (fail_change < 0
+                     ? "If you removed this item, your spell failure would worsen:"
+                     : "If you removed this item, your spell failure would improve:")
+                  : (fail_change < 0
+                     ? "If you equipped this item, your spell failure would worsen:"
+                     : "If you equipped this item, your spell failure would improve:"))
+           + "\n";
+--- 本家の旧版
+    desc = make_stringf("If you %s this item, your spell failure would %s:\n",
+                        remove ? "removed" : "equipped",
+                        fail_change < 0 ? "worsen" : "improve");
+--- 本家の新版(採用)
+    desc = make_stringf("%s, your spell failure would %s:\n",
+                        condition.c_str(),
+                        fail_change < 0 ? "worsen" : "improve");
+
+=== crawl-ref/source/describe.cc 付近の行 2798
+--- 日本語版
+    return make_stringf(jtrans_notrimc("\n\nWith your current SH, it has a %d%% "
+           "chance to reflect attacks against your willpower and other "
+           "normally unblockable effects."), reflect_chance);
+--- 本家の旧版
+    return "\n\nWith your current SH, it has a " + to_string(reflect_chance) +
+           "% chance to reflect attacks against your willpower and other "
+           "normally unblockable effects.";
+--- 本家の新版(採用)
+    return "\n\nWith your current SH, it has a " + to_string(reflect_chance * 2 / 5) +
+           "% chance to reflect explosive projectiles and a " + to_string(reflect_chance) +
+           "% chance to reflect attacks against your willpower and other normally "
+           "unblockable effects.";
+
+=== crawl-ref/source/describe.cc 付近の行 2937
+--- 日本語版
+                jtransc("It is cumbersome to wear, and %simpedes the evasion, "
+--- 本家の旧版
+                "It is cumbersome to wear, and %simpedes the evasion, "
+--- 本家の新版(採用)
+                "\n\nIt is cumbersome to wear, and %simpedes the evasion, "
+
+=== crawl-ref/source/describe.cc 付近の行 3061
+--- 日本語版
+    const int DELAY_SCALE = 100;
+    const int aevp = you.adjusted_body_armour_penalty(DELAY_SCALE, true);
+    if (crawl_state.need_save
+        && verbose
+        && aevp
+        && !is_shield(item)
+        && item_is_equipped(item)
+        && is_slowed_by_armour(you.weapon()))
+    {
+        // TODO: why doesn't this show shield effect? Reconcile with
+        // _display_attack_delay
+        if (aevp >= DELAY_SCALE)
+        {
+            description += make_stringf(
+                jtrans_notrimc("\n\nYour current strength and Armour skill "
+                               "slows attacks with missile weapons (like %s) by %.1f."),
+                you.weapon()->name(DESC_YOUR).c_str(),
+                aevp / (10.0f * DELAY_SCALE));
+        }
+        else
+        {
+            description += make_stringf(
+                jtrans_notrimc("\n\nYour current strength and Armour skill "
+                               "slows attacks with missile weapons (like %s) only slightly."),
+                you.weapon()->name(DESC_YOUR).c_str());
+        }
+    }
+
+--- 本家の旧版
+    const int DELAY_SCALE = 100;
+    const int aevp = you.adjusted_body_armour_penalty(DELAY_SCALE, true);
+    if (crawl_state.need_save
+        && verbose
+        && aevp
+        && !is_shield(item)
+        && item_is_equipped(item)
+        && is_slowed_by_armour(you.weapon()))
+    {
+        // TODO: why doesn't this show shield effect? Reconcile with
+        // _display_attack_delay
+        description += "\n\nYour current strength and Armour skill "
+                       "slows attacks with missile weapons (like "
+                        + you.weapon()->name(DESC_YOUR) + ") ";
+        if (aevp >= DELAY_SCALE)
+            description += make_stringf("by %.1f.", aevp / (10.0f * DELAY_SCALE));
+        else
+            description += "only slightly.";
+    }
+
+--- 本家の新版(採用)
+
+=== crawl-ref/source/describe.cc 付近の行 3266
+--- 日本語版
+    desc << jtrans_notrim("\nIt has a curse which improves the following skills:\n");
+    desc << comma_separated_fn(curses.begin(), curses.end(), desc_curse_skills,
+                               "。\n", "。\n") << "。";
+--- 本家の旧版
+    desc << "\nIt has a curse which improves the following skills:\n";
+    desc << comma_separated_fn(curses.begin(), curses.end(), desc_curse_skills,
+                               ".\n", ".\n") << ".";
+--- 本家の新版(採用)
+    desc << "\nIt bears a divine curse which improves your skill at ";
+    desc << desc_curse_skills(curses) << ".";
+
+=== crawl-ref/source/describe.cc 付近の行 3704
+--- 日本語版
+            description << make_stringf(jtrans_notrimc("\n\nIt is %s potion."),
+                                        describe_item_rarity(item).c_str());
+--- 本家の旧版
+            description << "\n\nIt is "
+                        << article_a(describe_item_rarity(item))
+                        << " potion.";
+--- 本家の新版(採用)
+            description << "\n\n" << describe_item_rarity(item);
+
+=== crawl-ref/source/describe.cc 付近の行 3742
+--- 日本語版
+            description << make_stringf(jtrans_notrimc("\n\nIt is %s scroll."),
+                                        describe_item_rarity(item).c_str());
+--- 本家の旧版
+            description << "\n\nIt is "
+                        << article_a(describe_item_rarity(item))
+                        << " scroll.";
+--- 本家の新版(採用)
+            description << "\n\n" << describe_item_rarity(item);
+
+=== crawl-ref/source/describe.cc 付近の行 3844
+--- 日本語版
+    if (god_hates_item(item))
+    {
+        description << make_stringf(
+            jtrans_notrimc("\n\n%s disapproves of the use of such an item."),
+            god_name_jc(you.religion));
+    }
+
+--- 本家の旧版
+    if (god_hates_item(item))
+    {
+        description << "\n\n" << uppercase_first(god_name(you.religion))
+                    << " disapproves of the use of such an item.";
+    }
+
+--- 本家の新版(採用)
+
+=== crawl-ref/source/describe.cc 付近の行 3996
+--- 日本語版
+            // XX disable for portals without item? The command still works.
+            strs.emplace_back("(>)enter");
+        }
+        else if (cmd == CMD_GO_UPSTAIRS && feat_is_gate(feat))
+            strs.emplace_back("(<)exit");
+        else
+            strs.push_back(act_str.at(cmd));
+    }
+    return strs;
+--- 本家の旧版
+            if (cmd == CMD_GO_DOWNSTAIRS && feat_is_altar(feat))
+                return string("(>)pray");
+            else if (cmd == CMD_GO_DOWNSTAIRS &&
+                (feat == DNGN_ENTER_SHOP
+                    || feat_is_portal(feat)
+                    || feat_is_gate(feat)
+                    || feat == DNGN_TRANSPORTER))
+            {
+                // XX disable for portals without item? The command still works.
+                return string("(>)enter");
+            }
+            else if (cmd == CMD_GO_UPSTAIRS && feat_is_gate(feat))
+                return string("(<)exit");
+            else
+                return act_str.at(cmd);
+        },
+        ", or ") + ".";
+--- 本家の新版(採用)
+            if (cmd == CMD_GO_DOWNSTAIRS && feat_is_altar(feat))
+                return string("(>)pray");
+            else if (cmd == CMD_GO_DOWNSTAIRS &&
+                (feat == DNGN_ENTER_SHOP
+                    || feat_is_portal(feat)
+                    || feat_is_gate(feat)
+                    || feat == DNGN_TRANSPORTER))
+            {
+                // XX disable for portals without item? The command still works.
+                return string("(>)enter");
+            }
+            else if (cmd == CMD_GO_DOWNSTAIRS && feat == DNGN_PURIFIED_MUTATION_CATALYST)
+                return string("(>)imbibe");
+            else if (cmd == CMD_GO_UPSTAIRS && feat_is_gate(feat))
+                return string("(<)exit");
+            else
+                return act_str.at(cmd);
+        },
+        ", or ") + ".";
+
+=== crawl-ref/source/describe.cc 付近の行 4572
+--- 日本語版
+    string name = feature_description(feat, NUM_TRAPS, "", DESC_A,
+                                      NUM_BRANCHES);
+    inf.title = feature_description_j(feat, NUM_TRAPS, "", DESC_PLAIN,
+                                      NUM_BRANCHES);
+--- 本家の旧版
+    string name = feature_description(feat, NUM_TRAPS, "", DESC_A,
+                                      NUM_BRANCHES);
+    string title = uppercase_first(name);
+    if (!ends_with(title, ".") && !ends_with(title, "!") && !ends_with(title, "?"))
+        title += ".";
+    inf.title = title;
+--- 本家の新版(採用)
+    string name = feature_description(feat, "", DESC_A, NUM_BRANCHES);
+    string title = uppercase_first(name);
+    if (!ends_with(title, ".") && !ends_with(title, "!") && !ends_with(title, "?"))
+        title += ".";
+    inf.title = title;
+
+=== crawl-ref/source/describe.cc 付近の行 5261
+--- 日本語版
+    // 日本語の見出しは表示幅で右揃えにする
+    const string lbl_power = tagged_jtrans("[spell stat]", "Power");
+    const string lbl_damage = tagged_jtrans("[spell stat]", "Damage");
+    const string lbl_acc = tagged_jtrans("[spell stat]", "Accuracy");
+    const string lbl_range = tagged_jtrans("[spell stat]", "Range");
+    const string lbl_noise = tagged_jtrans("[spell stat]", "Noise");
+    int padding = max(strwidth(lbl_power),
+                      max(strwidth(lbl_range), strwidth(lbl_noise)));
+    if (acc != -1)
+        padding = max(padding, strwidth(lbl_acc));
+    if (damage_string.size())
+        padding = max(padding, strwidth(lbl_damage));
+    description += "\n\n" + align_right(lbl_power, padding) + ": ";
+--- 本家の旧版
+    const int padding = (acc != -1) ? 8 : damage_string.size() ? 6 : 5;
+    description += make_stringf("\n\n%*s: ", padding, "Power");
+--- 本家の新版(採用)
+    int padding = (acc != -1 || !defence_string.empty()) ? 8
+                   : damage_string.size() ? 6 : 5;
+    padding = max(padding, static_cast<int>(effect.first.size()));
+    description += make_stringf("\n\n%*s: ", padding, "Power");
+
+=== crawl-ref/source/describe.cc 付近の行 5312
+--- 日本語版
+    description += "\n" + align_right(lbl_range, padding) + ": ";
+    description += spell_range_string(spell);
+    description += "\n" + align_right(lbl_noise, padding) + ": ";
+--- 本家の旧版
+    description += make_stringf("\n%*s: ", padding, "Range");
+    description += spell_range_string(spell);
+    description += make_stringf("\n%*s: ", padding, "Noise");
+--- 本家の新版(採用)
+    const string range_str = spell_range_string(spell);
+    if (!range_str.empty())
+    {
+        description += make_stringf("\n%*s: %s", padding, "Range",
+                                    range_str.c_str());
+    }
+    description += make_stringf("\n%*s: ", padding, "Noise");
+
+=== crawl-ref/source/describe.cc 付近の行 5370
+--- 日本語版
+    const string msg = tagged_jtrans("[skill change]",
+                           (cur_skill >= 26) ? "mastering" : "training 1 level of");
+--- 本家の旧版
+    const char* msg = (cur_skill >= 26) ? "mastering" : "training 1 level of";
+--- 本家の新版(採用)
+    int fail_change, visible_fail_change;
+    _largest_spell_fail_change(cur_fail, new_fail, fail_change,
+                               visible_fail_change);
+
+    if (spell_fail_details)
+    {
+        *spell_fail_details = _spell_fail_change_list(cur_fail, new_fail,
+                                  mastering ? "If you mastered this skill"
+                                            : "If you trained 1 level of this skill");
+    }
+
+=== crawl-ref/source/describe.cc 付近の行 5391
+--- 日本語版
+        return make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
+                            "this skill would increase your AC by %.1f and "
+                            "your EV by %.1f."),
+                            msg.c_str(), ac_diff, ev_diff);
+--- 本家の旧版
+        return make_stringf("\nWith your current stats and equipment, %s "
+                            "this skill would increase your AC by %.1f and "
+                            "your EV by %.1f.",
+                            msg, ac_diff, ev_diff).c_str();
+--- 本家の新版(採用)
+        description = make_stringf("\nWith your current stats and equipment, %s "
+                                   "this skill would increase your AC by %.1f and "
+                                   "your EV by %.1f.",
+                                   msg, ac_diff, ev_diff);
+
+=== crawl-ref/source/describe.cc 付近の行 5410
+--- 日本語版
+        return make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
+                            "this skill would increase your EV by %.1f."),
+                            msg.c_str(), ev_diff);
+--- 本家の旧版
+        return make_stringf("\nWith your current stats and equipment, %s "
+                            "this skill would increase your EV by %.1f.",
+                            msg, ev_diff).c_str();
+--- 本家の新版(採用)
+        description = make_stringf("\nWith your current stats and equipment, %s "
+                                   "this skill would increase your EV by %.1f.",
+                                   msg, ev_diff);
+
+=== crawl-ref/source/describe.cc 付近の行 5426
+--- 日本語版
+        return make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
+                            "this skill would increase your SH by %.1f."),
+                            msg.c_str(), sh_diff);
+--- 本家の旧版
+        return make_stringf("\nWith your current stats and equipment, %s "
+                            "this skill would increase your SH by %.1f.",
+                            msg, sh_diff).c_str();
+--- 本家の新版(採用)
+        description = make_stringf("\nWith your current stats and equipment, %s "
+                                   "this skill would increase your SH by %.1f.",
+                                   msg, sh_diff);
+
+=== crawl-ref/source/describe.cc 付近の行 5530
+--- 日本語版
+        result += make_stringf(jtransc("%s strongly dislikes when you train this skill."),
+                               god_name_jc(you.religion));
+--- 本家の旧版
+        result += uppercase_first(god_name(you.religion))
+                  + " strongly dislikes when you train this skill.";
+--- 本家の新版(採用)
+        result += uppercase_first(god_name(you.religion))
+                  + " forbids the training of this skill.";
+
+=== crawl-ref/source/describe.cc 付近の行 5744
+--- 日本語版
+    if (fail_severity(spell))
+    {
+        description << make_stringf(jtrans_notrimc("Miscasting this spell causes "
+                            "magic contamination and also %s.\n"),
+                            _miscast_damage_string(spell).c_str());
+    }
+    else
+        description << jtrans_notrim("Miscasting this spell causes magic contamination.\n");
+--- 本家の旧版
+    description << "Miscasting this spell causes magic contamination"
+                << (fail_severity(spell) ?
+                    " and also " + _miscast_damage_string(spell) : "")
+                << ".\n";
+--- 本家の新版(採用)
+    if (!_divine_casting())
+    {
+        description << "Miscasting this spell causes magic contamination"
+                    << (fail_severity(spell) ?
+                        " and also " + _miscast_damage_string(spell) : "")
+                    << ".\n";
+
+        description << _spell_fail_training_desc(spell);
+    }
+
+=== crawl-ref/source/describe.cc 付近の行 5830
+--- 日本語版
+    if (god_hates_spell(spell, you.religion))
+    {
+        description << make_stringf(jtrans_notrimc("%s frowns upon the use of this spell.\n"),
+                                    god_name_jc(you.religion));
+    }
+    else if (god_likes_spell(spell, you.religion))
+--- 本家の旧版
+    if (god_hates_spell(spell, you.religion))
+    {
+        description << uppercase_first(god_name(you.religion))
+                    << " frowns upon the use of this spell.\n";
+    }
+    else if (god_likes_spell(spell, you.religion))
+--- 本家の新版(採用)
+    if (god_likes_spell(spell, you.religion))
+
+=== crawl-ref/source/describe.cc 付近の行 5868
+--- 日本語版
+        // 理由(desc_cannot_memorise_reason)は句点付きの日本語
+        description << make_stringf(jtrans_notrimc(you.has_spell(spell)
+                            ? "\nYou cannot cast this spell because %s\n"
+                            : "\nYou cannot memorise this spell because %s\n"),
+                            desc_cannot_memorise_reason(spell).c_str());
+--- 本家の旧版
+        description << "\nYou cannot "
+                    << (you.has_spell(spell) ? "cast" : "memorise")
+                    << " this spell because "
+                    << desc_cannot_memorise_reason(spell)
+                    << "\n";
+--- 本家の新版(採用)
+        description << "\nYou cannot "
+                    << (you.has_spell(spell) ? "cast" : "memorise")
+                    << " this spell: "
+                    << desc_cannot_memorise_reason(spell)
+                    << "\n";
+
+=== crawl-ref/source/describe.cc 付近の行 6715
+--- 日本語版
+        desc += make_stringf(jtrans_notrimc(attk_mult > 1 ? " (max %d each)"
+                                                          : " (max %d)"),
+                                flav_dam);
+--- 本家の旧版
+        desc += make_stringf(" (max %d%s)",
+                                flav_dam,
+                                attk_mult > 1 ? " each" : "");
+--- 本家の新版(採用)
+        const string dmg_desc = make_stringf(" (max %d%s)",
+                                             flav_dam,
+                                             attk_mult > 1 ? " each" : "");
+
+        // XXX: If we need to do much more of this, use a more general solution.
+        if (attack.flavour == AF_MINIPARA || attack.flavour == AF_POISON_PARALYSE)
+            desc.insert(desc.find("poison") + 7, dmg_desc);
+        else
+            desc += dmg_desc;
+
+=== crawl-ref/source/describe.cc 付近の行 6758
+--- 日本語版
+
+    if (flavour_has_reach(attack.flavour))
+    {
+        // 組み合わせごとのキーで引く
+        string reach = desc.empty() ? "Reaches"
+                        : (flavour == AF_REACH_CLEAVE_UGLY) ? "; cleaves"
+                        : "; reaches";
+        reach += (flavour == AF_RIFT ? " very far"
+                                     : " from afar");
+        desc += jtrans(reach);
+    }
+--- 本家の旧版
+
+    if (flavour_has_reach(attack.flavour))
+    {
+        desc += (desc.empty() ? "Reaches"
+                        : (flavour == AF_REACH_CLEAVE_UGLY) ? "; cleaves"
+                        : "; reaches");
+        desc += (flavour == AF_RIFT ? " very far"
+                                    : " from afar");
+    }
+--- 本家の新版(採用)
+
+=== crawl-ref/source/describe.cc 付近の行 7022
+--- 日本語版
+    di.damage_width = max(di.damage_width, (size_t) strwidth(dam_desc));
+    di.bonus_width = max(di.bonus_width, (size_t) strwidth(bonus_desc));
+--- 本家の旧版
+    di.damage_width = max(di.damage_width, dam_desc.size());
+    di.bonus_width = max(di.bonus_width, bonus_desc.size());
+--- 本家の新版(採用)
+    di.damage_width = max(di.damage_width, dam_desc.size());
+    di.bonus_width = max(di.bonus_width, bonus_desc.size());
+
+    di.range_descriptions.emplace_back(to_string(LOS_RADIUS));
+    di.needs_range_desc = true;
+    di.range_width = 5;
+
+=== crawl-ref/source/describe.cc 付近の行 7056
+--- 日本語版
+    // 日本語は表示幅で揃える(chop_string は幅に満たない分を空白で埋める)
+    result << chop_string(jtrans(di.plural ? "Attacks" : "Attack"),
+                          di.attk_desc_width + 2)
+           << chop_string(jtrans("Max Damage"), di.damage_width + 2);
+    if (di.has_any_flavour)
+--- 本家の旧版
+    result << padded_str(di.plural ? "Attacks" : "Attack",
+                         di.attk_desc_width + 2)
+           << padded_str("Max Damage", di.damage_width + 2);
+    if (di.has_any_flavour)
+--- 本家の新版(採用)
+    result << padded_str(di.plural ? "Attacks" : "Attack",
+                         di.attk_desc_width + 2)
+           << padded_str("Max Damage", di.damage_width + 2);
+    if (di.needs_range_desc)
+        result << padded_str("Range", di.range_width + 2);
+    if (di.has_any_bonus)
+
+=== crawl-ref/source/describe.cc 付近の行 7136
+--- 日本語版
+    // (日本語の見出しの表示幅)
+    di.attk_desc_width = strwidth(jtrans(di.plural ? "Attacks" : "Attack"));
+    di.damage_width   = strwidth(jtrans("Max Damage"));
+    di.bonus_width = !di.has_any_flavour    ? 0     // no bonus column
+                   : di.flavour_without_dam ? strwidth(jtrans("Bonus"))
+                                            : strwidth(jtrans("After Damaging Hits"));
+--- 本家の旧版
+    di.attk_desc_width = di.plural ? 7 : 6;         // "Attack"/"Attacks"
+    di.damage_width   = 10;                         // "Max Damage"
+    di.bonus_width = !di.has_any_flavour    ? 0     // no bonus column
+                   : di.flavour_without_dam ? 5     // "Bonus"
+                                            : 19;   // "After Damaging Hits"
+--- 本家の新版(採用)
+    di.attk_desc_width = di.plural ? 7 : 6;         // "Attack"/"Attacks"
+    di.damage_width   = 10;                         // "Max Damage"
+    di.range_width = di.needs_range_desc ? 5 : 0;   // "Range"
+    di.bonus_width = !di.has_any_bonus      ? 0     // no bonus column
+                   : di.flavour_without_dam ? 5     // "Bonus"
+                                            : 19;   // "After Damaging Hits"
+
+=== crawl-ref/source/describe.cc 付近の行 7791
+--- 日本語版
+    {
+        pr.AddCell(tagged_jtrans("[mon stat]", "Regen"),
+                   tagged_jtrans("[mon stat]", "None"));
+    }
+    else if (mons_class_fast_regen(mi.type) || mi.is(MB_REGENERATION))
+    {
+        pr.AddCell(tagged_jtrans("[mon stat]", "Regen"),
+                   make_stringf(jtransc("%d/turn"), mi.regen_rate(1)));
+    }
+--- 本家の旧版
+        pr.AddCell("Regen", "None");
+    else if (mons_class_fast_regen(mi.type) || mi.is(MB_REGENERATION))
+        pr.AddCell("Regen", make_stringf("%d/turn", mi.regen_rate(1)));
+--- 本家の新版(採用)
+        pr.AddCell("Regen", "None");
+    else if (mons_class_fast_regen(mi.type) || mi.is(MB_REGENERATION) || mi.is(MB_GUARDIAN))
+        pr.AddCell("Regen", make_stringf("%d/turn", mi.regen_rate(1)));
+
+=== crawl-ref/source/describe.cc 付近の行 8026
+--- 日本語版
+        const dice_def dam = battlesphere_damage_from_hd(mi.hd);
+        result << make_stringf(jtrans_notrimc("Projectile damage: %dd%d\n"),
+                               dam.num, dam.size);
+--- 本家の旧版
+        const dice_def dam = battlesphere_damage_from_hd(mi.hd);
+        result << "Projectile damage: " << dam.num << "d" << dam.size << "\n";
+--- 本家の新版(採用)
+        dice_def dam = battlesphere_damage_from_hd(mi.hd);
+        result << "Projectile damage: " << dam.num << "d" << dam.size << "\n";
+        if (mi.type == MONS_CHAOS_BATTLESHAPE)
+        {
+            dam = zap_damage(ZAP_CHAOS_BATTLESHAPE_FINALE, you.experience_level, false, false);
+            result << "Chaos blast: " << dam.num << "d" << dam.size << "\n";
+
+            dam = zap_damage(ZAP_SHOOTING_STAR, 30 + you.experience_level * 3, false, false);
+            result << "Shooting stars: " << dam.num << "d" << dam.size << "\n";
+        }
+    }
+    else if (mi.type == MONS_BURSTSHROOM)
+    {
+        const dice_def dam = mi.summoner_id == MID_PLAYER
+            ? get_form(transformation::spore)->get_special_damage(false)
+            : zap_damage(ZAP_BURSTSPORE, mi.hd * 10, true, false);
+        result << "Spore damage: " << dam.num << "d" << dam.size << "\n";
+
+=== crawl-ref/source/describe.cc 付近の行 9268
+--- 日本語版
+        pr.AddCell(lbl("Stealth"), "++");
+    else if (form_type == transformation::spider)
+        pr.AddCell(lbl("Stealth"), "+");
+--- 本家の旧版
+        pr.AddCell("Stealth", "++");
+    else if (form_type == transformation::spider)
+        pr.AddCell("Stealth", "+");
+--- 本家の新版(採用)
+        pr.AddCell("Stealth", "++");
+    else if (form_type == transformation::spider
+             || form_type == transformation::hypnogecko)
+    {
+        pr.AddCell("Stealth", "+");
+    }
+

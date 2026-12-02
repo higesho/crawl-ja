@@ -1,0 +1,12 @@
+=== crawl-ref/source/delay.cc 付近の行 760
+--- 日本語版
+    // 動詞ごとに語順の違う文になるので [eq finish] タグ付きで書式ごと訳す
+    mprf(tagged_jtransc("[eq finish]", get_verb()),
+         equip.name(DESC_YOUR).c_str());
+--- 本家の旧版
+    mprf("You finish %s %s.", get_verb(), equip.name(DESC_YOUR).c_str());
+--- 本家の新版(採用)
+    finishing = true;
+
+    mprf("You finish %s %s.", get_verb(), equip.name(DESC_YOUR).c_str());
+

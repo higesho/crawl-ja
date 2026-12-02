@@ -1,0 +1,25 @@
+=== crawl-ref/source/mutation.cc 付近の行 2767
+--- 日本語版
+    string mut_desc = mutation_desc(mut, you.mutation[mut] + 1);
+    strip_suffix(mut_desc, "。");
+    return mut_desc;
+}
+
+// 英語版(マイルストーンなど、スコアファイルに残る文字列用)
+string mut_upgrade_summary_en(mutation_type mut)
+{
+    if (!_is_valid_mutation(mut))
+        return "";
+
+    string mut_desc = _mutation_desc_text(mut, you.mutation[mut] + 1, true,
+                                          false);
+    if (you.has_temporary_mutation(mut))
+        mut_desc = "[" + mut_desc + "]";
+    mut_desc = lowercase_first(mut_desc);
+--- 本家の旧版
+    string mut_desc =
+        lowercase_first(mutation_desc(mut, you.mutation[mut] + 1));
+--- 本家の新版(採用)
+    string mut_desc =
+        lowercase_first(mutation_desc(mut, you.innate_mutation[mut] + 1));
+

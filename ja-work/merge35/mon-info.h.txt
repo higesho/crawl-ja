@@ -1,0 +1,9 @@
+=== crawl-ref/source/mon-info.h 付近の行 540
+--- 日本語版
+    string _apply_adjusted_description_j(description_level_type desc, const string& s) const;
+    vector<string> _attributes(bool ja) const;
+};
+--- 本家の旧版
+};
+--- 本家の新版(採用)
+

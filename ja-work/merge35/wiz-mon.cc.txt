@@ -1,0 +1,64 @@
+=== crawl-ref/source/wiz-mon.cc 付近の行 224
+--- 日本語版
+    mpr_comma_separated_list(jtrans_notrim("Monsters: "), mons, "、", "、");
+--- 本家の旧版
+    mpr_comma_separated_list("Monsters: ", mons);
+--- 本家の新版(採用)
+    if (!mons.empty())
+        mpr_comma_separated_list("Monsters: ", mons);
+
+=== crawl-ref/source/wiz-mon.cc 付近の行 527
+--- 日本語版
+    mprf(jtransc("Dismissed %i monsters."), count);
+    // If it was turned off turn autopickup back on if all monsters went away.
+    if (!*buf)
+        autotoggle_autopickup(false);
+--- 本家の旧版
+    mprf("Dismissed %i monster%s.", count, count == 1 ? "" : "s");
+    // If it was turned off turn autopickup back on if all monsters went away.
+    if (!*buf)
+        autotoggle_autopickup(false);
+--- 本家の新版(採用)
+    mprf("Dismissed %i monster%s.", count, count == 1 ? "" : "s");
+
+=== crawl-ref/source/wiz-mon.cc 付近の行 591
+--- 日本語版
+void wizard_apply_monster_blessing(monster* mon)
+{
+    mprf(MSGCH_PROMPT, "%s", jtrans_notrimc("Apply blessing of the (S)hining One? "));
+
+    char type = (char) getchm(KMC_DEFAULT);
+    type = toalower(type);
+
+    if (type != 's')
+    {
+        canned_msg(MSG_OK);
+        return;
+    }
+    god_type god = GOD_SHINING_ONE;
+
+    if (!bless_follower(mon, god, true))
+        mprf(jtransc("%s won't bless this monster for you!"), god_name_jc(god));
+}
+
+--- 本家の旧版
+void wizard_apply_monster_blessing(monster* mon)
+{
+    mprf(MSGCH_PROMPT, "Apply blessing of the (S)hining One? ");
+
+    char type = (char) getchm(KMC_DEFAULT);
+    type = toalower(type);
+
+    if (type != 's')
+    {
+        canned_msg(MSG_OK);
+        return;
+    }
+    god_type god = GOD_SHINING_ONE;
+
+    if (!bless_follower(mon, god, true))
+        mprf("%s won't bless this monster for you!", god_name(god).c_str());
+}
+
+--- 本家の新版(採用)
+

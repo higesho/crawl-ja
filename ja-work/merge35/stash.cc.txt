@@ -1,0 +1,20 @@
+=== crawl-ref/source/stash.cc 付近の行 337
+--- 日本語版
+        trap = get_trap_type(pos);
+        feat_desc = feature_description_at_j(pos, false, DESC_A);
+--- 本家の旧版
+        trap = get_trap_type(pos);
+        feat_desc = feature_description_at(pos, false, DESC_A);
+--- 本家の新版(採用)
+        feat_desc = feature_description_at(pos, false, DESC_A);
+
+=== crawl-ref/source/stash.cc 付近の行 518
+--- 日本語版
+        const string fdesc_en = ::feature_description(feat, trap, "", DESC_A);
+        if (!fdesc.empty()
+            && search.matches(prefix + " " + fdesc + " " + fdesc_en))
+--- 本家の旧版
+        if (!fdesc.empty() && search.matches(prefix + " " + fdesc))
+--- 本家の新版(採用)
+        if (!fdesc.empty() && search.matches(prefix + " " + fdesc + " feature"))
+

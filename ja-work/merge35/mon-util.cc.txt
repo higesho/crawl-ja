@@ -1,0 +1,49 @@
+=== crawl-ref/source/mon-util.cc 付近の行 4482
+--- 日本語版
+        if (m_foe->attitude == ATT_FRIENDLY
+            && !mons_is_unique(m_foe->type)
+            && !crawl_state.game_is_arena())
+        {
+            foe_name = foe->name(DESC_YOUR);
+        }
+        else
+            foe_name = foe->name(DESC_THE);
+--- 本家の旧版
+        if (m_foe->attitude == ATT_FRIENDLY
+            && !mons_is_unique(m_foe->type)
+            && !crawl_state.game_is_arena())
+        {
+            foe_name = foe->name(DESC_YOUR);
+            const string::size_type pos = foe_name.find("'");
+            if (pos != string::npos)
+                foe_name = foe_name.substr(0, pos);
+        }
+        else
+            foe_name = foe->name(DESC_THE);
+--- 本家の新版(採用)
+        foe_name = foe->name(DESC_THE);
+
+=== crawl-ref/source/mon-util.cc 付近の行 4781
+--- 日本語版
+    if (s_type < 0 || s_type >= NUM_LOUDNESS || s_type == NUM_SHOUTS)
+    {
+        mprf(MSGCH_DIAGNOSTICS, "Invalid @says@ type.");
+        msg = replace_all(msg, "@says@", "buggily says");
+    }
+    else
+    {
+        // 「〜と言った」の「言った」
+        msg = replace_all(msg, "@says@",
+                          tagged_jtrans("[says]", sound_list[s_type]));
+    }
+--- 本家の旧版
+    if (s_type < 0 || s_type >= NUM_LOUDNESS || s_type == NUM_SHOUTS)
+    {
+        mprf(MSGCH_DIAGNOSTICS, "Invalid @says@ type.");
+        msg = replace_all(msg, "@says@", "buggily says");
+    }
+    else
+        msg = replace_all(msg, "@says@", sound_list[s_type]);
+--- 本家の新版(採用)
+    msg = replace_all(msg, "@says@", mon_says.c_str());
+

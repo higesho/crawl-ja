@@ -1,0 +1,73 @@
+=== crawl-ref/source/spl-transloc.cc 付近の行 250
+--- 日本語版
+            mprf(jtransc("Cancelling %s due to HUP."), verb_j.c_str());
+            return false;
+--- 本家の旧版
+            mprf("Cancelling %s due to HUP.", verb.c_str());
+            return false;
+--- 本家の新版(採用)
+            mprf("Cancelling %s due to HUP.", verb.c_str());
+            return spret::seen_hups;
+
+=== crawl-ref/source/spl-transloc.cc 付近の行 555
+--- 日本語版
+    if (!nearby_mons)
+        return jtrans("you can't see anything to charge at.");
+    if (nearby_mons == 1)
+        return example_reason;
+    return jtrans("there's one issue or another keeping you from charging at any nearby foe.");
+--- 本家の旧版
+    if (!nearby_mons)
+        return "you can't see anything to charge at.";
+    if (nearby_mons == 1)
+        return lowercase_string(example_reason);
+    return "there's one issue or another keeping you from charging at any nearby foe.";
+--- 本家の新版(採用)
+    if (!example_reason.empty() && num_reasons <= 1)
+        return lowercase_string(example_reason);
+    return "there are no targets in range which are valid to charge at.";
+
+=== crawl-ref/source/spl-transloc.cc 付近の行 1789
+--- 日本語版
+    // Actually move the item.
+    mpr(jtrans("Yoink! You pull the item towards yourself."));
+--- 本家の旧版
+    // Actually move the item.
+    mprf("Yoink! You pull the item%s towards yourself.",
+         (item.quantity > 1) ? "s" : "");
+--- 本家の新版(採用)
+    fail_check();
+
+=== crawl-ref/source/spl-transloc.cc 付近の行 2081
+--- 日本語版
+    if (mons)
+    {
+        mprf(jtransc("Waves of gravity draw inward around %s."),
+             mons->name(DESC_THE).c_str());
+    }
+    else if (feat_is_solid(env.grid(where)))
+    {
+        mprf(jtransc("Waves of gravity draw inward around %s."),
+             tagged_jtrans("[feature]",
+                           feature_description(env.grid(where), NUM_TRAPS, "",
+                                               DESC_PLAIN)).c_str());
+    }
+    else
+        mpr(jtrans("Waves of gravity draw inward."));
+--- 本家の旧版
+    mprf("Waves of gravity draw inward%s%s.",
+         mons || feat_is_solid(env.grid(where)) ? " around " : "",
+         mons ? mons->name(DESC_THE).c_str() :
+                feat_is_solid(env.grid(where)) ? feature_description(env.grid(where),
+                                                                     NUM_TRAPS, "",
+                                                                     DESC_THE)
+                                                                    .c_str() : "");
+--- 本家の新版(採用)
+    mprf("Waves of gravity draw inward%s%s.",
+         mons || feat_is_solid(env.grid(where)) ? " around " : "",
+         mons ? mons->name(DESC_THE).c_str() :
+                feat_is_solid(env.grid(where)) ? feature_description(env.grid(where),
+                                                                     "",
+                                                                     DESC_THE)
+                                                                    .c_str() : "");
+

@@ -1,0 +1,14 @@
+=== crawl-ref/source/death-curse.cc 付近の行 91
+--- 日本語版
+             cause.c_str(), see_source,
+             // スコアファイルに残るので英語の名前
+             !source ? nullptr
+             : source->is_player() ? "you"
+             : source->as_monster()->name_en(DESC_A, true).c_str());
+--- 本家の旧版
+             cause.c_str(), see_source,
+             source ? source->name(DESC_A, true).c_str() : nullptr);
+--- 本家の新版(採用)
+             cause.c_str(),
+             source ? source->name(DESC_A, true).c_str() : nullptr);
+
