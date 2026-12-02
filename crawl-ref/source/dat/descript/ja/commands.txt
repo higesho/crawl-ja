@@ -550,13 +550,8 @@ CMD_ZOOM_OUT verbose
 CMD_EXPLORE_NO_REST
 
 # en:
-#   Automatically explores the current level, collecting items on the way.
-#   Exploration stops as soon as a hostile monster comes into view, or when you
-#   encounter new items or features. Unlike CMD_EXPLORE, will treat
-#   explore_auto_rest as if it were false and explore_auto_rest_status as if it were
-#   empty.
-自動で現在の階層を探索し、経路上のアイテムを収集する。
-敵対的なモンスターが視界に入ったり、新しいアイテムや地形を発見したりすると、探索はすぐに中止される。CMD_EXPLORE と違い、explore_auto_rest を false、explore_auto_rest_status を空とみなす。
+#   Autoexplore the current level without resting first
+休憩せずに現在の階層を自動探索
 %%%%
 CMD_SHOW_CHARACTER_DUMP
 
@@ -601,4 +596,32 @@ CMD_GAME_MENU verbose
 # en:
 #   Show the game menu
 ゲームメニューを表示する。
+%%%%
+CMD_EXPLORE_NO_REST verbose
+
+# en:
+#   Automatically explores the current level, collecting items on the way.
+#   Exploration stops as soon as a hostile monster comes into view, or when you
+#   encounter new items or features. Unlike CMD_EXPLORE, will treat
+#   explore_auto_rest as if it were false and explore_auto_rest_status as if it were
+#   empty.
+自動で現在の階層を探索し、経路上のアイテムを収集する。
+敵対的なモンスターが視界に入ったり、新しいアイテムや地形を発見したりすると、探索はすぐに中止される。CMD_EXPLORE と違い、explore_auto_rest を false、explore_auto_rest_status を空とみなす。
+%%%%
+CMD_IGNORE_INVISIBLE
+
+# en:
+#   Temporarily suppresses warnings about resting when invisible creatures may be
+#   nearby.
+近くに透明な生き物がいるかもしれないときの休憩の警告を一時的に止める
+%%%%
+CMD_IGNORE_INVISIBLE verbose
+
+# en:
+#   Deletes any recent memories about unseen invisible creatures being nearby,
+#   allowing rest and autoexplore to function in rare cases where the player can
+#   determine they are safe, but the UI cannot (eg: after closing a door on a
+#   monster who cannot open them).
+近くに見えない透明な生き物がいるという最近の記憶を消去する。
+これにより、プレイヤーには安全だと判断できるがUIには判断できないまれな場合(例: 扉を開けられないモンスターの前で扉を閉めたあと)に、休憩や自動探索が働くようになる。
 %%%%

@@ -622,12 +622,12 @@ string SkillMenuSwitch::get_help()
             if (_charlatan_bonus())
                 causes.push_back(tagged_jtrans("[skill menu cause]", "the Charlatan's Orb"));
             if (you.form == transformation::walking_scroll)
-                causes.push_back("scribal knowledge");
+                causes.push_back(tagged_jtrans("[skill menu cause]", "scribal knowledge"));
             if (you.form == transformation::jademantle)
-                causes.push_back("jademantle form");
-            result = "Skills enhanced by "
-                     + comma_separated_line(causes.begin(), causes.end())
-                     + " are in <green>green</green>.";
+                causes.push_back(tagged_jtrans("[skill menu cause]", "jademantle form"));
+            result = make_stringf(jtransc("Skills enhanced by %s are in <green>green</green>."),
+                                  comma_separated_line(causes.begin(), causes.end(),
+                                                       "、", "、").c_str());
         }
 
         if (skm.is_set(SKMF_REDUCED))
@@ -640,7 +640,7 @@ string SkillMenuSwitch::get_help()
             if (you.has_bane(BANE_DILETTANTE))
                 causes.push_back(tagged_jtrans("[skill menu cause]", "the Bane of the Dilettante"));
             if (you.form == transformation::jademantle)
-                causes.push_back("jademantle form");
+                causes.push_back(tagged_jtrans("[skill menu cause]", "jademantle form"));
             if (!result.empty())
                 result += " ";
             result += make_stringf(jtransc("Skills reduced by %s are in <magenta>magenta</magenta>."),
@@ -964,9 +964,9 @@ int SkillMenu::read_skill_target(skill_type sk)
     progress->set_highlight_colour(RED);
 
     // for webtiles dialog input
-    progress->set_prompt(make_stringf("Enter a %sskill target for %s: ",
-                                            base ? "base " : "",
-                                            skill_name(sk)));
+    progress->set_prompt(make_stringf(jtrans_notrimc("Enter a %sskill target for %s: "),
+                                            base ? jtransc("[skill level]base ") : "",
+                                            skill_name_jc(sk)));
     progress->set_tag("skill_target");
 
     string fill = prefill;

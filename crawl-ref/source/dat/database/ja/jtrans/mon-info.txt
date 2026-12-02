@@ -1336,3 +1336,94 @@ Speed: %d%%
 
 残りの記憶: %d
 %%%%
+# 0.35 で追加(mon-info-flag-name.h): 短い表示 [info] と詳しい表示 [attr]
+[info]exposed
+
+無防備
+%%%%
+[attr]exposed
+
+無防備になっている
+%%%%
+# 透明なモンスターの、最後に分かっていた位置
+[info]remembered
+
+記憶
+%%%%
+[attr]remembered
+
+記憶上の位置
+%%%%
+[info]phased
+
+位相変移
+%%%%
+[attr]out of phase
+
+位相がずれている
+%%%%
+[info]divine shielded
+
+神気の盾
+%%%%
+[attr]divinely shielded
+
+神気の盾に守られている
+%%%%
+[info]guardian
+
+守護者
+%%%%
+[attr]your guardian
+
+あなたの守護者
+%%%%
+# ENCH_HALL_OF_MIRRORS(分身かもしれないもの)
+[info]maybe fake
+
+偽物かも
+%%%%
+[attr]maybe fake
+
+偽物かもしれない
+%%%%
+[mon prefix]invisible
+
+透明な
+%%%%
+[mon suffix]mannequin
+
+マネキン
+%%%%
+living petrification spell
+
+生ける石化の呪文
+%%%%
+living iceblast spell
+
+生ける吹雪の呪文
+%%%%
+living %s spell
+
+生ける%sの呪文
+%%%%
+[battleshape]battlepyramid
+
+戦闘角錐
+%%%%
+[battleshape]battlecube
+
+戦闘立方体
+%%%%
+[battleshape]battleoctahedron
+
+戦闘八面体
+%%%%
+[battleshape]battledodecahedron
+
+戦闘十二面体
+%%%%
+[battleshape]battlebifrustum
+
+戦闘双角錐台
+%%%%

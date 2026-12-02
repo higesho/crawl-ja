@@ -1,5 +1,6 @@
 #include "AppHdr.h"
 
+#include "database.h"
 #include "god-conduct.h"
 
 #include "areas.h"
@@ -546,15 +547,16 @@ string get_god_forbids(god_type which_god)
         }
 
         if (entry.second.desc)
-            forbids.emplace_back(entry.second.desc);
+            forbids.emplace_back(jtrans(entry.second.desc));
     }
 
     if (forbids.empty())
         return "";
 
-    return uppercase_first(god_name(which_god)) + " forbids you from "
-           + comma_separated_line(forbids.begin(), forbids.end(), " or ", ", ")
-           + ".";
+    return god_name_j(which_god)
+           + make_stringf(jtransc(" forbids you from %s."),
+                          comma_separated_line(forbids.begin(), forbids.end(),
+                                               "、", "、").c_str());
 }
 
 /// A definition of the way in which a god likes a conduct being taken.
@@ -1064,7 +1066,7 @@ void trigger_exploration_conducts()
         if (you.newly_revealed_cells >= remaining)
         {
             you.props.erase(HYPNOGECKO_LOST_TAIL_KEY);
-            mprf(MSGCH_RECOVERY, "Your tail finishes growing back.");
+            mprf(MSGCH_RECOVERY, jtransc("Your tail finishes growing back."));
         }
         else
             remaining -= you.newly_revealed_cells;
@@ -1080,7 +1082,7 @@ void trigger_exploration_conducts()
         if (you.newly_revealed_cells >= remaining)
         {
             you.props.erase(XOM_DISGUISE_RECOVERY_KEY);
-            god_speaks(GOD_XOM, "You have finished assembling a new disguise.");
+            god_speaks(GOD_XOM, jtransc("You have finished assembling a new disguise."));
         }
         else
             remaining -= you.newly_revealed_cells;
@@ -1226,7 +1228,7 @@ void god_forgive_inadvertent_act(forbidden_act_type act)
             = map_find(divine_prohibitions[you.religion], act))
     {
         if (forbid->forgiveness_message)
-            simple_god_message(forbid->forgiveness_message);
+            simple_god_message(jtransc(forbid->forgiveness_message));
     }
 }
 

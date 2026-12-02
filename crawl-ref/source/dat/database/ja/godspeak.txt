@@ -23,20 +23,40 @@ Xom general gift
 
 # en:
 #   Xom grants you a gift!
-#   
+#
 #   "Here."
-#   
+#
 #   Xom's generous nature manifests itself.
-#   
+#
 #   Xom grants you an implement of some kind.
-#   
+#
 #   "Take this instrument of something!"
-#   
+#
 #   "Take this token of my esteem."
-#   
+#
 #   Xom smiles on you.
-#   
+#
 #   "Catch!"
+#
+#   "This should solve all your mortal problems."
+#
+#   "You have earned this, mortal."
+#
+#   Xom offers you a trinket.
+#
+#   Xom bestows a priceless treasure upon you.
+#
+#   Clutter rains down from above.
+#
+#   "Surprise!"
+#
+#   You hear rummaging in a distant attic.
+#
+#   w:5
+#   "A fitting gift for my favourite toy."
+#
+#   w:5
+#   "My favourite toy didn't want this, so you can have it instead."
 ゾムはあなたに贈り物を授けた！
 
 『ほれ』
@@ -52,6 +72,26 @@ Xom general gift
 ゾムはあなたに微笑んだ。
 
 『受け取れ！』
+
+『これで定命の者の悩みはすべて解決するはずだ』
+
+『定命の者よ、これはお前が勝ち取ったものだ』
+
+ゾムはあなたに小物を差し出した。
+
+ゾムはあなたにかけがえのない宝を授けた。
+
+がらくたが頭上から降り注いだ。
+
+『びっくりしたか！』
+
+遠くの屋根裏で何かを引っかき回す音が聞こえた。
+
+w:5
+『お気に入りのおもちゃにふさわしい贈り物だ』
+
+w:5
+『お気に入りのおもちゃがこれを要らないと言うのでな、代わりにお前にやろう』
 %%%%
 Xom single summon
 
@@ -856,10 +896,10 @@ Xom kind door ring
 Xom mean door ring
 
 # en:
-#   Xom raises up and pulls in a makeshift [warmonger|duelist]'s arena.
-#   
+#   Xom raises up and pulls in a makeshift [warmonger|duellist]'s arena.
+#
 #   Xom locks you up as an exhibit to study.
-#   
+#
 #   w:5
 #   Xom constructs another @player_genus@ Petting Zoo.
 ゾムは[戦争屋|決闘者]向けの急ごしらえの闘技場をせり上げ、引き寄せた。
@@ -1559,16 +1599,32 @@ Xom suffering
 
 # en:
 #   "You have displeased me, mortal."
-#   
+#
 #   "You have grown too confident for your meagre worth."
-#   
+#
 #   Xom's power touches on you for a moment.
-#   
+#
 #   You hear Xom's maniacal laughter.
-#   
+#
 #   "Suffer!"
-#   
+#
 #   Xom's malign attention turns to you for a moment.
+#
+#   "Remember your place, mortal."
+#
+#   "Boring toys must be taught a lesson."
+#
+#   Xom tests your faith.
+#
+#   "Amuse your god!"
+#
+#   Xom smiles daggers at you.
+#
+#   Xom's apathy hits you like a hurricane.
+#
+#   "You require additional motivation, mortal."
+#
+#   "Isn't trouble so much fun?"
 『定命の者よ、お前は私を不愉快にさせた』
 
 『つまらない価値しかないくせに、お前は自信を持ちすぎだ』
@@ -1580,6 +1636,22 @@ Xom suffering
 『苦しめ！』
 
 ゾムの悪意ある注意が一瞬あなたに向けられた。
+
+『定命の者よ、身の程をわきまえよ』
+
+『退屈なおもちゃにはお仕置きが必要だ』
+
+ゾムはあなたの信仰を試した。
+
+『お前の神を楽しませよ！』
+
+ゾムは刺すような笑みをあなたに向けた。
+
+ゾムの無関心が嵐のようにあなたを打ちのめした。
+
+『定命の者よ、お前にはもっとやる気が必要だな』
+
+『面倒事というのは実に楽しいだろう？』
 %%%%
 Xom torment all
 
@@ -2696,4 +2768,562 @@ w:3
 
 w:3
 ゾットの力に捕らえられ、あなたは暗い霧となって溶け去った。
+%%%%
+_xom_guardian_summon_generic_
+
+# en:
+#   "You seem to need some help staying out of trouble."
+#
+#   Xom thinks you could use some additional protection.
+『お前には面倒事を避けるための手助けが要るようだな』
+
+ゾムは、あなたにはもう少し護りが必要だと考えた。
+%%%%
+Xom guardian summon
+
+# en:
+#   "This one will keep you safe."
+#
+#   "Guard the toy, my child."
+#
+#   w:5
+#   "I'm sure you two will get along fabulously."
+#
+#   w:1
+#   "This was the only babysitter available on short notice."
+#
+#   w:30
+#   @_xom_guardian_summon_generic_@
+『こいつがお前を守ってくれるだろう』
+
+『我が子よ、おもちゃを守るのだ』
+
+w:5
+『お前たち二人はきっと素晴らしく仲良くなれるぞ』
+
+w:1
+『急な話で、空いている子守りはこいつしかいなかったのだ』
+
+w:30
+@_xom_guardian_summon_generic_@
+%%%%
+Xom guardian summon plural
+
+# en:
+#   "These ones will keep you safe."
+#
+#   "Guard the toy, my children."
+#
+#   w:5
+#   "I'm sure all of you will get along fabulously."
+#
+#   w:30
+#   @_xom_guardian_summon_generic_@
+『こいつらがお前を守ってくれるだろう』
+
+『我が子らよ、おもちゃを守るのだ』
+
+w:5
+『お前たちはみな、きっと素晴らしく仲良くなれるぞ』
+
+w:30
+@_xom_guardian_summon_generic_@
+%%%%
+Xom reaching
+
+# en:
+#   "Have you ever considered the benefits of being very, very long?"
+#
+#   "No, no, those are much too short."
+#
+#   "Let's see how stretchy you are!"
+#
+#   Xom meddles with your body plan.
+#
+#   {{if you.has_bones() then
+#       return "Xom rearranges your bones."
+#   else
+#       return "Xom rearranges anatomy you didn't realise you had."
+#   end
+#   }}
+#
+#   w:2
+#   "This is what peak performance looks like, mortal."
+『とても、とても長くなることの利点を考えたことはあるか？』
+
+『いやいや、それでは短すぎる』
+
+『お前がどれだけ伸びるか見てみよう！』
+
+ゾムはあなたの体のつくりをいじくり回した。
+
+{{if you.has_bones() then
+    return "ゾムはあなたの骨を並べ替えた。"
+else
+    return "ゾムは、あなた自身も持っているとは知らなかった器官を並べ替えた。"
+end
+}}
+
+w:2
+『定命の者よ、これこそが最高の性能というものだ』
+%%%%
+Xom shifts sight and space
+
+# en:
+#   w:30
+#   Xom folds spacetime into a dazzling origami [yak|yak|quokka|quokka|duck]!
+#
+#   Xom fills the local spatial manifold with blazing incandescence!
+#
+#   Xom bedazzles everyone with quantum filament yo-yo tricks!
+#
+#   Xom tears open a glimmering gravimetric shear!
+#
+#   w:5
+#   Xom's Hand of Warping reaches out!
+w:30
+ゾムは時空を折りたたみ、まばゆい折り紙の[ヤク|ヤク|クオッカ|クオッカ|アヒル]を作った！
+
+ゾムは周囲の空間多様体を燃え盛る白熱光で満たした！
+
+ゾムは量子フィラメントのヨーヨー芸で皆の目をくらませた！
+
+ゾムはきらめく重力の裂け目を引き裂いて開いた！
+
+w:5
+ゾムの歪曲の手が伸びてきた！
+%%%%
+Xom chaos vex
+
+# en:
+#   Xom calls for a fanfare of bloodshed!
+#
+#   Xom infuses your enemies with raw chaos!
+#
+#   Xom incites a rapturous dance of death!
+ゾムは流血のファンファーレを求めた！
+
+ゾムはあなたの敵に生の混沌を注ぎ込んだ！
+
+ゾムは狂喜の死の舞踏をけしかけた！
+%%%%
+Xom duel
+
+# en:
+#   w:50
+#   Xom invites you to prove yourself in combat! (Or flee; that is also acceptable.)
+#
+#   Xom transports you to a magical carnival.
+#
+#   Xom sets you up on a blind date.
+#
+#   Xom invites you to a fabulous tea party.
+#
+#   "This ought to be fun."
+#
+#   "Entertain your god!"
+#
+#   "Only one may leave!"
+#
+#   "Dance, toys, dance!"
+w:50
+ゾムはあなたに、戦いで己の力を証明するよう誘った！(逃げてもよい。それもまた一興だ。)
+
+ゾムはあなたを魔法のカーニバルへ連れ去った。
+
+ゾムはあなたのためにお見合いをお膳立てした。
+
+ゾムはあなたを素敵なお茶会に招いた。
+
+『これは面白くなりそうだ』
+
+『神を楽しませてみせよ！』
+
+『生きて出られるのは一人だけだ！』
+
+『踊れ、おもちゃたちよ、踊れ！』
+%%%%
+Xom arena win
+
+# en:
+#   w:30
+#   Xom crowns you victorious!
+#
+#   Xom crowns you mildly entertaining.
+#
+#   Xom crowns you minimally acceptable.
+#
+#   A tiny paper crown materialises on your head.
+#
+#   Xom thinks you've had quite enough fun for the moment.
+#
+#   "See? Making new friends is easy."
+#
+#   Xom puts you back where you came from.
+#
+#   Xom ushers you out before you can damage the room any further.
+#
+#   Xom hoots with approval!
+w:30
+ゾムはあなたに勝者の冠を授けた！
+
+ゾムはあなたに「まあまあ面白い」の冠を授けた。
+
+ゾムはあなたに「ぎりぎり合格」の冠を授けた。
+
+小さな紙の冠があなたの頭の上に現れた。
+
+ゾムは、あなたはひとまず十分に楽しんだだろうと考えた。
+
+『ほらな？ 新しい友達を作るのは簡単だろう』
+
+ゾムはあなたを元いた場所に戻した。
+
+ゾムは、あなたがこれ以上部屋を壊す前に外へ追い出した。
+
+ゾムは満足げに歓声を上げた！
+%%%%
+Xom floor lock
+
+# en:
+#   "This is for your own protection."
+#
+#   "Toys shouldn't wander off."
+#
+#   Xom decides to protect an endangered species.
+#
+#   "I can't have my favourite toy go falling down the stairs!"
+#
+#   w:5
+#   "Dancing on the stairs is bad for your health."
+『これはお前を守るためだ』
+
+『おもちゃが勝手にうろつくものではない』
+
+ゾムは絶滅危惧種を保護することにした。
+
+『お気に入りのおもちゃが階段から転げ落ちては困るからな！』
+
+w:5
+『階段で踊るのは体に悪いぞ』
+%%%%
+Xom congratulations
+
+# en:
+#   "Well done, mortal."
+#
+#   Xom graciously unlocks the door again.
+#
+#   "Now where did I put that key...."
+#
+#   "Be free, my toy!"
+#
+#   Xom has second-thoughts about your captivity.
+『よくやった、定命の者よ』
+
+ゾムは寛大にも再び扉の鍵を開けた。
+
+『さて、あの鍵をどこに置いたかな……』
+
+『自由になれ、我がおもちゃよ！』
+
+ゾムはあなたを閉じ込めたことを考え直した。
+%%%%
+Xom sneaky congratulations
+
+# en:
+#   "What a clever toy you are!"
+#
+#   "Oh, I should have thought of that."
+『なんと賢いおもちゃだ！』
+
+『おや、それは思いつかなかった』
+%%%%
+Xom floor lock rescue
+
+# en:
+#   "You looked lonely over there, so I brought you some friends."
+#
+#   Xom relocates some company for you.
+#
+#   "It's not healthy to spend all of your time hiding in a corner."
+『そっちで寂しそうにしていたから、友達を連れてきてやったぞ』
+
+ゾムはあなたのために連れを何人か移してきた。
+
+『隅っこに隠れてばかりいるのは体に良くないぞ』
+%%%%
+Xom knowledge
+
+# en:
+#   You feel a rush of knowledge for just a moment.
+#
+#   "Diversify thyself, my child."
+#
+#   "Have you ever considered trying this instead?"
+#
+#   Xom crams your mind full of knowledge.
+#
+#   "Class is now in session."
+#
+#   Xom inundates you with a year's worth of experiences in a single moment.
+#
+#   You feel a glimmer of Xom's boundless wisdom(?) touch upon you.
+ほんの一瞬、知識が押し寄せるのを感じた。
+
+『我が子よ、多才になれ』
+
+『代わりにこれを試してみようと思ったことはないか？』
+
+ゾムはあなたの頭に知識を詰め込んだ。
+
+『さあ、授業を始めるぞ』
+
+ゾムは一瞬のうちに、一年分の経験をあなたに浴びせかけた。
+
+ゾムの限りない叡智(?)のかすかな光が、あなたに触れるのを感じた。
+%%%%
+Xom eisegesis
+
+# en:
+#   Xom teaches you a maddening secret.
+#
+#   Overwhelming understanding seizes you.
+#
+#   "You could use a new trick."
+#
+#   Xom's power brushes across your mind and you reel.
+#
+#   "Open your mind, my child."
+#
+#   Xom blesses you with insight into chaos.
+ゾムはあなたに気の狂いそうな秘密を教えた。
+
+圧倒的な理解があなたを捕らえた。
+
+『お前には新しい芸が必要だな』
+
+ゾムの力があなたの心をかすめ、あなたはよろめいた。
+
+『我が子よ、心を開け』
+
+ゾムはあなたに混沌への洞察を授けた。
+%%%%
+Xom guardian revive
+
+# en:
+#   "Try not to let that happen again."
+#
+#   "Don't wander off like that."
+#
+#   You sense Xom's disapproving frown.
+#
+#   w:20
+#   "Oh no, not @guardian_name@!"
+#
+#   "You mortals are so fragile."
+#
+#   "Died hilariously, I hope!"
+#
+#   "And now for the sequel!"
+#
+#   w:50
+#   "Your duties are not yet fulfilled."
+#
+#   "That wasn't supposed to happen."
+#
+#   "Amuse me some more."
+#
+#   "Heed your god's command, @guardian_name@."
+『二度とこんなことのないようにな』
+
+『あんなふうにふらふらとどこかへ行くんじゃない』
+
+ゾムが不満げに顔をしかめるのを感じた。
+
+w:20
+『ああ、そんな、@guardian_name@が！』
+
+『定命の者はなんともろいことか』
+
+『愉快な死に方をしたのだろうな！』
+
+『では続編といこう！』
+
+w:50
+『お前の務めはまだ果たされていない』
+
+『こんなはずではなかったのだが』
+
+『もっと私を楽しませよ』
+
+『@guardian_name@よ、お前の神の命令に従え』
+%%%%
+Xom spellstride
+
+# en:
+#   Xom improves your @feet@ with @beam_type@.
+#
+#   w:5
+#   "Casting spells with your hands is boring. Now you can do better, my child."
+#
+#   "Unleash destruction with your footsteps!"
+#
+#   "Blaze a trail of @beam_type@, my toy!"
+ゾムはあなたの@feet@を@beam_type@で強化した。
+
+w:5
+『手で呪文を唱えるのは退屈だ。我が子よ、これでもっとうまくやれるぞ』
+
+『その足取りで破壊を解き放て！』
+
+『我がおもちゃよ、@beam_type@の道を切り開け！』
+%%%%
+Xom mannequin
+
+# en:
+#   "Put on a good show, my toy!"
+#
+#   "The curtain opens on a new scene."
+#
+#   "Show this realm the mightiest army they have ever seen!"
+#
+#   "Sweep across this realm like an exorable tide!"
+#
+#   "Drive your enemies before you and take their shiny things!"
+#
+#   Xom promotes you to Maple-General.
+#
+#   Xom gives you command of an army. (Some assembly required.)
+『我がおもちゃよ、いい芝居を見せてくれ！』
+
+『新たな場面の幕が上がる』
+
+『この世界に、かつてない最強の軍勢を見せつけてやれ！』
+
+『止めようと思えば止められる潮のように、この世界を押し流せ！』
+
+『敵を追い散らし、ぴかぴかした物を奪い取れ！』
+
+ゾムはあなたをカエデ将軍に昇進させた。
+
+ゾムはあなたに軍の指揮権を与えた。(要組み立て)
+%%%%
+Xom mannequin gift
+
+# en:
+#   Xom sends (wooden) servants to aid you!
+#
+#   Xom gifts you an army! (Of sorts....)
+#
+#   "Here, have some more understudies."
+#
+#   Objects tumble out of Xom's toy box.
+#
+#   "This one came highly recommended!"
+#
+#   w:5
+#   "I think this one might replace you if you don't step it up!"
+ゾムはあなたを助けるために(木製の)しもべたちを送り込んだ！
+
+ゾムはあなたに軍勢を贈った！(一応は……)
+
+『ほれ、代役をもう少しやろう』
+
+ゾムのおもちゃ箱から物が転がり出てきた。
+
+『こいつは強い推薦付きだ！』
+
+w:5
+『お前がもっと頑張らないと、こいつがお前に取って代わるかもしれんぞ！』
+%%%%
+Xom battleshape
+
+# en:
+#   Xom sculpts chaos into a physical form.
+#
+#   Xom lends you a pet cube.
+#
+#   "It's time for a geometry lesson."
+#
+#   "You look lonely; take this."
+#
+#   w:5
+#   "Enjoy this weightless companion dodecahedron."
+ゾムは混沌を彫り上げて形あるものにした。
+
+ゾムはあなたにペットの立方体を貸し与えた。
+
+『幾何学の授業の時間だ』
+
+『寂しそうだな。これを持っていけ』
+
+w:5
+『この加重なしコンパニオン十二面体を楽しむがいい』
+%%%%
+Xom protean
+
+# en:
+#   Xom blesses you with excessive genetic potential.
+#
+#   "You could use more variety in your organs."
+ゾムはあなたに過剰な遺伝的可能性を授けた。
+
+『お前の臓器にはもっと多様性があってもいいな』
+%%%%
+Xom sneaky
+
+# en:
+#   Xom teaches you the importance of not being seen.
+#
+#   "Let's play hide and seek."
+#
+#   "Nobody ever suspects the barrel."
+#
+#   "They'll never see you coming."
+ゾムはあなたに、見られないことの大切さを教えた。
+
+『かくれんぼをしよう』
+
+『誰も樽を疑ったりはしない』
+
+『奴らはお前が来るのに気づきもしないだろう』
+%%%%
+Xom mirrors
+
+# en:
+#   "Eeny, meeny, miny, moe...."
+#
+#   "Which is real and which is illusion?"
+#
+#   "Have a test of your perception, my child!"
+『どれにしようかな、天の神様の言うとおり……』
+
+『どれが本物で、どれが幻だ？』
+
+『我が子よ、お前の観察眼を試してやろう！』
+%%%%
+Xom make traps
+
+# en:
+#   Xom adds a little enrichment to your environment.
+#
+#   Xom reveals the presence of traps!
+#
+#   Xom creates an obstacle course for you.
+#
+#   "Watch out! This place is dangerous!"
+#
+#   w:2
+#   Xom draws the Minefield card.
+ゾムはあなたの環境にちょっとした刺激を加えた。
+
+ゾムは罠の存在を明らかにした！
+
+ゾムはあなたのために障害物コースを作った。
+
+『気をつけろ！ ここは危ないぞ！』
+
+w:2
+ゾムは「地雷原」のカードを引いた。
 %%%%

@@ -251,6 +251,50 @@ XL              強化内容
 
 反魔法のクイックブレード
 %%%%
+[ancestor upgrade]Binding melee attacks
+
+相手をその場に縛りつける近接攻撃
+%%%%
+[ancestor upgrade]Bolster
+
+肉体強化
+%%%%
+[ancestor upgrade]Increased hit points
+
+最大HP増加
+%%%%
+[ancestor upgrade]Staff
+
+杖
+%%%%
+[ancestor upgrade]Shock
+
+電撃
+%%%%
+[ancestor upgrade]Deflect Missiles
+
+飛来物の阻止
+%%%%
+[ancestor upgrade]Iceblast
+
+凍てつく吹雪
+%%%%
+[ancestor upgrade]Lee's Rapid Deconstruction
+
+リーの瞬間解体術
+%%%%
+[ancestor upgrade]Increased spell damage
+
+呪文のダメージ増加
+%%%%
+[ancestor upgrade]Plasma Beam
+
+プラズマ光線
+%%%%
+[ancestor upgrade]Permafrost Eruption
+
+永久凍土の噴出
+%%%%
 # ---- ゴザーグの買収 ----
 [bribe]$%d
 

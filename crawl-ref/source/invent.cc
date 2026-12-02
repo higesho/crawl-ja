@@ -1677,31 +1677,29 @@ bool maybe_warn_about_removing(const item_def& item)
     if (!needs_handle_warning(item, OPER_UNEQUIP))
         return true;
 
+    // 日本語版: 動作と「壊す」かどうかで文全体を辞書で引く
+    const bool destroy = item.cursed() || (item.summoned())
+        || (is_artefact(item) && artefact_property(item, ARTP_FRAGILE));
+
     const char *fmt;
     if (item.base_type == OBJ_WEAPONS || item.base_type == OBJ_STAVES)
     {
-        fmt = item.cursed() ? "Really unwield and destroy %s?"
-                            : "Really unwield %s?";
+        fmt = destroy ? "Really unwield and destroy %s?"
+                      : "Really unwield %s?";
     }
     else if (item.base_type == OBJ_ARMOUR)
     {
-        fmt = item.cursed() ? "Really take off and destroy %s?"
-                            : "Really take off %s?";
+        fmt = destroy ? "Really take off and destroy %s?"
+                      : "Really take off %s?";
     }
     else
     {
-        fmt = item.cursed() ? "Really remove and destroy %s?"
-                            : "Really remove %s?";
+        fmt = destroy ? "Really remove and destroy %s?"
+                      : "Really remove %s?";
     }
 
     // now ask
-    if (item.cursed() || (item.summoned())
-        || (is_artefact(item) && artefact_property(item, ARTP_FRAGILE)))
-    {
-        prompt += "and destroy ";
-    }
-    prompt += item.name(DESC_INVENTORY);
-    prompt += "?";
+    prompt = make_stringf(jtransc(fmt), item.name(DESC_INVENTORY).c_str());
     return yesno(prompt.c_str(), false, 'n');
 }
 
@@ -1815,12 +1813,16 @@ bool check_warning_inscriptions(const item_def& item,
         }
 
         // XXX: duplicates a check in delay.cc:_finish_delay()
-        string prompt = "Really " + _operation_verb(oper) + " ";
-        prompt += (in_inventory(item) ? item.name(DESC_INVENTORY)
-                                      : item.name(DESC_A));
-        if (needs_notele_warning(item, oper))
-            prompt += " while about to teleport";
-        prompt += "?";
+        // 動詞ごとに文全体を辞書で引く("Really wield %s?" など。
+        // 日本語は「本当に%sを手に持ちますか？」)
+        const string fmt = "Really " + _operation_verb(oper) + " %s"
+                           + (needs_notele_warning(item, oper)
+                              ? " while about to teleport" : "")
+                           + "?";
+        string prompt = make_stringf(jtransc(fmt),
+                                     (in_inventory(item)
+                                      ? item.name(DESC_INVENTORY)
+                                      : item.name(DESC_A)).c_str());
         return yesno(prompt.c_str(), false, 'n');
     }
 

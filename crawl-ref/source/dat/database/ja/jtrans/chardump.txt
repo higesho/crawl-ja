@@ -198,7 +198,7 @@ Conduct count
 
 行いの回数
 %%%%
-Table legend:\n A = God\n B = Rank\n C = Start time\n D = Start piety\n E = Piety gained\n F = Piety on gifts\n G = Piety on penance\n H = Piety on stepdowns\n I = Piety decays\n J = Piety lost (inc. decay)
+Table legend:\n A = God\n B = Rank\n C = Start time\n D = Start piety\n E = Piety gained\n F = Piety on gifts\n G = Piety on penance\n H = Piety on stepdowns\n I = Piety wasted at max piety\n J = Piety decays\n K = Piety lost (inc. decay)
 
 表の見方:
  A = 神
@@ -209,8 +209,9 @@ Table legend:\n A = God\n B = Rank\n C = Start time\n D = Start piety\n E = Piet
  F = 授かり物で減った信仰心
  G = 贖罪で得た信仰心
  H = 位の降格で減った信仰心
- I = 自然に減った信仰心
- J = 失った信仰心(自然減を含む)
+ I = 最大値のときに無駄になった信仰心
+ J = 自然に減った信仰心
+ K = 失った信仰心(自然減を含む)
 %%%%
 Lua dump error:
 
@@ -813,4 +814,20 @@ Error opening file '%s'
 
 || 合計
 
+%%%%
+Percentage of experience gained in each form (* = 100%):
+
+変身ごとの経験値の獲得割合 (* = 100%):
+%%%%
+Form     XL: |
+
+変身     XL: |
+%%%%
+| XLs as
+
+| 主体のXL
+%%%%
+[xp form]None
+
+なし
 %%%%

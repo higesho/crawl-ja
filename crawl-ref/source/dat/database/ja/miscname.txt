@@ -235,6 +235,34 @@ welcome_spam
 #   If you return without finding the Orb of Zot, so far below, it's all over!
 #
 #   It's a long way down to the Orb of Zot, but that shouldn't be any trouble.
+#
+#   They told you never to seek the Orb of Zot. Yet here you are.
+#
+#   "Hmm... If I were the Orb of Zot, I'd be down here."
+#
+#   The dungeon that contains the Orb of Zot... this must be the place.
+#
+#   Get in, grab the Orb of Zot, get out. Easy job.
+#
+#   A surly barkeep said this cave is the deepest in the world. At the bottom, the Orb of Zot.
+#
+#   The tattered map led you here, but where is the Orb of Zot? It must be deeper inside...
+#
+#   It's much bigger on the inside, isn't it? You hope the Orb of Zot isn't too hard to find.
+#
+#   It was inevitable you'd end up here, seeking the Orb of Zot.
+#
+#   The exit is right here. You can turn back anytime. But if you leave without the Orb of Zot, you'll be a failure.
+#
+#   As you cross the threshold, the sounds of the outside world fade away. The Orb of Zot must be in here.
+#
+#   A legendary dungeon that contains the Orb of Zot. Let's see if what they say about this place is true...
+#
+#   No one who enters this dungeon returns the same. But you must have the Orb of Zot, hidden deep inside...
+#
+#   It looks like the Orb of Zot is deeper inside. Sigh... it's all downstairs from here.
+#
+#   They say this dungeon is filled with gold! And the greatest treasure of all is the Orb of Zot!
 あなたは他の者が失敗したところで勝利できるだろうか？ ゾットのオーブを見つけられるだろうか？
 
 このダンジョンの奥底には、@_great_adj_@アーティファクト、ゾットのオーブが収められている。
@@ -260,6 +288,34 @@ welcome_spam
 はるか下のゾットのオーブを見つけずに戻ってきたら、すべてはおしまいだ！
 
 ゾットのオーブまでは長い道のりだが、大した苦労ではないだろう。
+
+ゾットのオーブを決して求めるなと言われていた。それなのに、あなたはここにいる。
+
+『ふむ……私がゾットのオーブなら、この下にいるだろうな』
+
+ゾットのオーブを収めたダンジョン……ここに違いない。
+
+入って、ゾットのオーブをつかんで、出る。簡単な仕事だ。
+
+無愛想な酒場の主人によれば、この洞窟は世界一深いという。その底にはゾットのオーブがある。
+
+ぼろぼろの地図に導かれてここまで来たが、ゾットのオーブはどこだろう？ もっと奥にあるに違いない……
+
+中は見た目よりずっと広いようだ。ゾットのオーブがあまり見つけにくい所にないといいのだが。
+
+ゾットのオーブを求めて、あなたがここに行き着くのは必然だった。
+
+出口はすぐそこだ。いつでも引き返せる。だが、ゾットのオーブを持たずに去れば、あなたは負け犬だ。
+
+敷居をまたぐと、外の世界の音が遠ざかっていった。ゾットのオーブはこの中にあるに違いない。
+
+ゾットのオーブを収めた伝説のダンジョン。噂が本当かどうか、確かめてみよう……
+
+このダンジョンに入って、元のままで帰ってきた者はいない。だが、奥深くに隠されたゾットのオーブは、何としても手に入れねばならない……
+
+ゾットのオーブはもっと奥にあるようだ。はあ……ここから先はずっと下り坂だ。
+
+このダンジョンには金貨がぎっしり詰まっているという！ そして最大の宝こそ、ゾットのオーブだ！
 %%%%
 welcome_spam dungeon descent
 
@@ -316,6 +372,8 @@ _halloween_things_
 _lowly_
 
 # en:
+#   frog
+#
 #   newt
 #
 #   slug
@@ -330,6 +388,8 @@ _lowly_
 ヒキガエル
 
 ミミズ
+
+カエル
 %%%%
 welcome_spam Halloween
 
@@ -640,4 +700,60 @@ hell_effect_noisy
 自分自身の声が苦悶に叫ぶのが聞こえた！
 
 自分自身の声が惨めに泣き叫ぶのが聞こえた！
+%%%%
+xom_arena_name
+
+# en:
+#   Xom's Arena of Wonders
+#
+#   Xom's Astounding Funhouse
+#
+#   Xom's Carnival of Surprises
+#
+#   Xom's Dusty Attic
+#
+#   The Wonderful World of Xom
+#
+#   The Crucible of Toys
+#
+#   Xom's Toybox
+ゾムの驚異の闘技場
+
+ゾムのびっくり遊戯館
+
+ゾムの驚きのカーニバル
+
+ゾムの埃っぽい屋根裏
+
+ゾムのすばらしき世界
+
+おもちゃの坩堝
+
+ゾムのおもちゃ箱
+%%%%
+sage_go_berserk
+
+# en:
+#   You have run entirely out of patience!
+#
+#   Your sagacity is wasted on this audience!
+#
+#   These dolts require a more hands-on lesson!
+#
+#   No one ever listens!
+#
+#   Reach enlightenment through violence!
+#
+#   Time to give them a lesson they'll never forget!
+もう我慢の限界だ！
+
+この連中に知恵を授けても無駄だ！
+
+この愚か者どもには、もっと手荒な授業が必要だ！
+
+誰も話を聞きやしない！
+
+暴力によって悟りに至れ！
+
+一生忘れられない授業をしてやる時間だ！
 %%%%

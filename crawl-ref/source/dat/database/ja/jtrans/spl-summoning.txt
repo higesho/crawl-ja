@@ -623,3 +623,37 @@ You condense your magic into a crackling blade!
 
 あなたは魔力を凝縮し、パチパチと音を立てる刃を作り出した！
 %%%%
+# 0.35 で増えた文
+ forbids you from animating such a foul weapon!
+
+はそのような汚らわしい武器に命を吹き込むことを許さない！
+%%%%
+You hear a cheerful croaking...
+
+陽気な蛙の鳴き声が聞こえた……
+%%%%
+You hear a very distant croak, but nothing seems to happen.
+
+はるか遠くで蛙の鳴き声が聞こえたが、何も起こらなかったようだ。
+%%%%
+%s violently unleashes its stored power!
+
+%sは蓄えた力を激しく解き放った！
+%%%%
+Your crocodile wouldn't be able to see that.
+
+あなたのクロコダイルにはそれが見えないだろう。
+%%%%
+%s constructs a shell of ice in front of %s.
+
+%sは%s自らの前に氷の殻を作り出した。
+%%%%
+# [zap]: このファイルで beam.name に設定する、zap-data.h にないビーム名
+[zap]chaotic barrage
+
+混沌の集中砲火
+%%%%
+[zap]explosive blast of chaos
+
+炸裂する混沌
+%%%%

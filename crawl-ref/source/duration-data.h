@@ -9,6 +9,7 @@
 #include "cloud.h"
 #include "database.h"
 #include "item-name.h"
+#include "japanese.h"
 #include "mon-death.h"
 #include "god-abil.h"
 #include "god-companions.h"
@@ -97,15 +98,15 @@ static void _end_toxic_bog()
 
 static void _end_exegesis()
 {
-    mprf(MSGCH_DURATION, "Your divinely inspired understanding of %s fades.",
-                         spell_title(static_cast<spell_type>(you.props[EXEGESIS_SPELL].get_int())));
+    mprf(MSGCH_DURATION, jtransc("Your divinely inspired understanding of %s fades."),
+                         spell_title_jc(static_cast<spell_type>(you.props[EXEGESIS_SPELL].get_int())));
     you.props.erase(EXEGESIS_SPELL);
 }
 
 static void _end_vapourise()
 {
-  mprf(MSGCH_DURATION, "Your vapourised %s dissipates without effect.",
-       potion_type_name(static_cast<potion_type>(you.props[MISTMANE_VAPOUR_KEY].get_int())));
+  mprf(MSGCH_DURATION, jtransc("Your vapourised %s dissipates without effect."),
+       jtransc(string("potion of ") + potion_type_name(static_cast<potion_type>(you.props[MISTMANE_VAPOUR_KEY].get_int()))));
   you.props.erase(MISTMANE_VAPOUR_KEY);
 }
 
@@ -416,7 +417,7 @@ static const duration_def duration_data[] =
       // fearmongers-iff-afraid during a message that could check it.
       {{ "", []() {
           you.clear_fearmongers();
-          mprf(MSGCH_RECOVERY, "Your fear fades away.");
+          mprf(MSGCH_RECOVERY, jtransc("Your fear fades away."));
       }}, {}, true }},
     { DUR_VORTEX,
       LIGHTGREY, "Vortex",
@@ -822,7 +823,7 @@ static const duration_def duration_data[] =
       "You are insubstantial.", D_DISPELLABLE,
       {{ "", []() {
           if (!you.is_insubstantial())
-            mprf(MSGCH_DURATION, "You feel more solid again.");
+            mprf(MSGCH_DURATION, jtransc("You feel more solid again."));
           }
       }}},
     { DUR_REACH,
@@ -871,7 +872,7 @@ static const duration_def duration_data[] =
       // beholders-iff-mesmerised during a message that could check it.
       {{ "", []() {
           you.clear_beholders();
-          mprf(MSGCH_RECOVERY, "You break out of your daze.");
+          mprf(MSGCH_RECOVERY, jtransc("You break out of your daze."));
       }}, {}, true }},
     { DUR_MESMERISE_IMMUNE, 0, "", "", "mesmerisation immunity", "", D_NO_FLAGS, {{""}} },
     { DUR_HASTE, 0, "", "", "haste", "", D_DISPELLABLE, {}, 6},

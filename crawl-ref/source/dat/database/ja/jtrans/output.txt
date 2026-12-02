@@ -334,3 +334,19 @@ Describe which item?
 
 どの品物の説明を見ますか？
 %%%%
+You were aware of %s.
+
+あなたは%sの気配を感じていた。
+%%%%
+You are aware of %s.
+
+あなたは%sの気配を感じている。
+%%%%
+You could see %s and were aware of %s.
+
+あなたは%sを目にし、%sの気配を感じていた。
+%%%%
+You can see %s and are aware of %s.
+
+あなたは%sを目にし、%sの気配を感じている。
+%%%%

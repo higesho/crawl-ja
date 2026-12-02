@@ -688,27 +688,26 @@ bool targeter_transference::valid_aim(coord_def a)
 
     if (mons_is_hepliaklqana_ancestor(victim->type))
     {
-        return notify_fail("You can't transfer your ancestor with "
-                            + victim->pronoun(PRONOUN_REFLEXIVE) + ".");
+        return notify_fail(jtrans("You can't transfer your ancestor with itself."));
     }
     else if (mons_is_tentacle_or_tentacle_segment(victim->type)
              || victim->is_stationary()
              || mons_is_projectile(victim->type))
     {
-        return notify_fail("You can't transfer that.");
+        return notify_fail(jtrans("You can't transfer that."));
     }
     else if (!you.can_see(*victim))
-        return notify_fail("You can't see that clearly enough to target.");
+        return notify_fail(jtrans("You can't see that clearly enough to target."));
 
     monster *ancestor = hepliaklqana_ancestor_mon();
     if (!victim->is_habitable(ancestor->pos()))
     {
-        return notify_fail(make_stringf("%s can't be transferred to your ancestor's location.",
+        return notify_fail(make_stringf(jtransc("%s can't be transferred to your ancestor's location."),
                                             victim->name(DESC_THE).c_str()));
     }
     else if (!ancestor->is_habitable(victim->pos()))
     {
-        return notify_fail(make_stringf("%s can't be transferred there.",
+        return notify_fail(make_stringf(jtransc("%s can't be transferred there."),
                                             ancestor->name(DESC_THE).c_str()));
     }
 
@@ -733,15 +732,15 @@ bool targeter_phantom_mirror::valid_aim(coord_def a)
         return false;
 
     if (a == you.pos())
-        return notify_fail("You can't use the mirror on yourself.");
+        return notify_fail(jtrans("You can't use the mirror on yourself."));
 
     monster *victim = monster_at(a);
     if (!victim || !you.aware_of(*victim))
         return notify_fail("");
     else if (!mirror_can_effect(victim))
-        return notify_fail("The mirror can't reflect that.");
+        return notify_fail(jtrans("The mirror can't reflect that."));
     else if (!you.can_see(*victim))
-        return notify_fail("You can't see that clearly enough.");
+        return notify_fail(jtrans("You can't see that clearly enough."));
     return true;
 }
 
@@ -838,8 +837,8 @@ bool targeter_unravelling::valid_aim(coord_def a)
     if (mons && you.can_see(*mons) && _unravelling_explodes_at(a)
         && !could_harm(&you, mons))
     {
-        return notify_fail("You cannot do harm to " + mons->name(DESC_THE) +
-                           ".");
+        return notify_fail(make_stringf(jtransc("You cannot do harm to %s"),
+                                        mons->name(DESC_THE).c_str()));
     }
 
     return true;
@@ -1043,7 +1042,7 @@ bool targeter_cleave::valid_aim(coord_def a)
 {
     const coord_def delta = a - origin;
     if (delta.rdist() > cleave_range + bonus_reach)
-        return notify_fail("You can't reach that far!");
+        return notify_fail(jtrans("You can't reach that far!"));
     if (cleave_range == 2)
     {
         const coord_def first_middle(origin + delta / 2);
@@ -2925,7 +2924,7 @@ bool targeter_paragon_deploy::valid_aim(coord_def a)
         return false;
 
     if (monster_at(a) && you.aware_of(*monster_at(a)))
-        return notify_fail("There's something in the way.");
+        return notify_fail(jtrans("There's something in the way."));
 
     if (!monster_habitable_grid(MONS_PLATINUM_PARAGON, a))
         return notify_fail(jtrans("Your paragon could not survive being deployed there."));
@@ -2948,7 +2947,7 @@ bool targeter_single_monster::valid_aim(coord_def a)
         return notify_fail("");
 
     if (hostile_only && mons_aligned(&you, mon))
-        return notify_fail(no_hostile_msg);
+        return notify_fail(jtrans(no_hostile_msg));
 
     return true;
 }
@@ -3008,14 +3007,14 @@ bool targeter_ice_thorns::valid_aim(coord_def a)
 
     const monster* mon = monster_at(a);
     if (!mon || !you.can_see(*mon) || mon->wont_attack())
-        return notify_fail("This spell must target an enemy.");
+        return notify_fail(jtrans("This spell must target an enemy."));
 
     // Now check that at least one space could place any thorns.
     for (adjacent_iterator ai(a); ai; ++ai)
         if (you.see_cell_no_trans(*ai) && feat_is_floor(env.grid(*ai)))
             return true;
 
-    return notify_fail("There is nowhere near that target where thorns could grow.");
+    return notify_fail(jtrans("There is nowhere near that target where thorns could grow."));
 }
 
 aff_type targeter_ice_thorns::is_affected(coord_def loc)

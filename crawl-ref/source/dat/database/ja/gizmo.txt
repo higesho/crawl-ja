@@ -1,6 +1,5 @@
 # gizmo.txt(コグリンのギズモの名前の語彙)。カタカナの技術用語風の語。
 # acquire.cc が「<adjective> <noun>」、modifier は直後の語につなげて組み立てる。
-
 %%%%
 gizmo_adjective
 
@@ -163,6 +162,8 @@ gizmo_adjective
 #
 #   neodymium
 #
+#   nickel
+#
 #   nominal
 #
 #   nondeterministic
@@ -227,6 +228,8 @@ gizmo_adjective
 #
 #   sinusoidal
 #
+#   sivanium
+#
 #   sonic
 #
 #   spiral
@@ -267,6 +270,8 @@ gizmo_adjective
 #
 #   vacuum
 #
+#   valorium
+#
 #   vanadium
 #
 #   variable
@@ -278,6 +283,10 @@ gizmo_adjective
 #   voltage
 #
 #   voltaic
+#
+#   zarnium
+#
+#   zexonyte
 #
 #   @gizmo_modifier@axial
 #
@@ -671,6 +680,16 @@ gizmo_adjective
 @gizmo_modifier@トロニック
 
 @gizmo_modifier@トロピック
+
+ニッケル
+
+シヴァニウム
+
+ヴァロリウム
+
+ザーニウム
+
+ゼクソナイト
 %%%%
 gizmo_noun
 

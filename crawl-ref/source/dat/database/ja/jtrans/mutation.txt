@@ -381,9 +381,9 @@ Your slaying and spellpower are decreased in confined spaces.
 
 あなたの殺傷力と呪文威力は狭い場所で低下する。
 %%%%
-Your evasion is greatly reduced on turns you move or wait in place.
+Your evasion is greatly reduced while moving.
 
-あなたは移動したりその場で待機したりしたターンには回避が大きく低下する。
+あなたは移動している間、回避が大きく低下する。
 %%%%
 You feel a strange sense of nostalgia.
 
@@ -440,4 +440,60 @@ The %s upon you is lifted.
  is touched by paradox!
 
 は逆説に触れられた！
+%%%%
+[fakemut]fleshless physiology
+
+肉体なし
+%%%%
+Your fleshless body is immune to poison, disease, and asphyxiation.
+
+肉のないあなたの体は、毒・病気・窒息に冒されない。
+%%%%
+[fakemut]plant physiology
+
+植物の体
+%%%%
+Your plant body is immune to sleep, blinding, and asphyxiation.
+
+植物であるあなたの体は、睡眠・盲目・窒息に冒されない。
+%%%%
+[fakemut]undead
+
+アンデッド
+%%%%
+You are undead, granting you many immunities and vulnerabilities.
+
+あなたはアンデッドであり、多くの耐性と弱点を持つ。
+%%%%
+Zin forbids you from drinking this foul brew!
+
+ジンはこのような穢れた調合物を飲むことを禁じている！
+%%%%
+You must return to life before you may mutate.
+
+変異するには、まず生者に戻らなければならない。
+%%%%
+Sadly, you cannot mutate.
+
+残念ながら、あなたは変異できない。
+%%%%
+You break open the mutation catalyst, and crackling magic pours forth!
+
+あなたが変異触媒を割り開くと、パチパチと爆ぜる魔力があふれ出した！
+%%%%
+You bathe in the mists of the mutagenic serum and feel extremely strange.
+
+あなたは変異を誘う血清の霧を浴び、ひどく奇妙な気分になった。
+%%%%
+You are stricken with the %s%s.
+
+あなたは%sに見舞われた%s。
+%%%%
+ (...for a very short time)
+
+(……ほんの短い間だけ)
+%%%%
+breaking open a mutation catalyst
+
+変異触媒を割った
 %%%%

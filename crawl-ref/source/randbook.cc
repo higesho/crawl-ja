@@ -424,6 +424,25 @@ static string _get_randbook_difficulty(const vector<spell_type>& spells,
         return "";
 }
 
+/**
+ * 呪文書の名前の頭に付ける所有者名(「〜の」)。
+ *
+ * 所有者名は判定(_maybe_gen_book_subject の "Xom" など)に使うので英語のまま
+ * 持ち回り、名前を組み立てるときにだけ日本語にする。神やユニークの名前は
+ * 辞書(data-gods.txt, data-monsters.txt)で引き、ない名前(プレイヤー名や
+ * make_name() の名前など)はそのまま使う。
+ */
+static string _owner_prefix_j(const string &owner)
+{
+    if (owner.empty())
+        return "";
+
+    string name = jtrans(owner);
+    name = replace_all(name, "『", "");
+    name = replace_all(name, "』", "");
+    return name + "の";
+}
+
 static bool _is_mixed_randbook(const vector<spell_type>& spells)
 {
     map<spschool, int> discipline_weights;
@@ -559,18 +578,19 @@ static string _gen_randbook_name(string subject, string owner,
                + getRandNameString("book_noun");
     }
 
+    // 日本語の語順: 系統名は「<系統>(と<系統>)」の形で組み立て、
+    // 難易度別の書名なら @_the_subject_@ に、そうでなければ
+    // 「<系統>の<書>」(book_name が「の<書>」の形)にする。
     string name;
 
     // Books whose spells are all similar in difficulty can get a title reflecting this.
     bool level_book = false;
     if (!difficulty.empty() && !one_chance_in(4))
     {
-        name += getRandNameString(difficulty + " level book");
+        name = getRandNameString(difficulty + " level book");
         level_book = true;
         has_title = true;
     }
-    else
-        name += getRandNameString("book_name") + " ";
 
     string type_name;
     // If the schools of a book are very mixed, give a chance of using a generic
@@ -590,63 +610,40 @@ static string _gen_randbook_name(string subject, string owner,
         // No adjective found, use the normal method of combining two nouns.
         type_name = getRandNameString(spelltype_long_name(disc1));
         if (type_name.empty())
-            type_name = spelltype_long_name(disc1);
+            type_name = spelltype_long_name_j(disc1);
 
         if (disc1 != disc2)
         {
-            type_name += " and ";
+            type_name += "と";
             string type_name2 = getRandNameString(spelltype_long_name(disc2));
 
             if (type_name2.empty())
-                type_name += spelltype_long_name(disc2);
+                type_name += spelltype_long_name_j(disc2);
             else
                 type_name += type_name2;
         }
     }
     else
     {
-        type_name += " ";
-
         // Add the noun for the first discipline.
         string type_name2 = getRandNameString(spelltype_long_name(disc1));
         if (type_name2.empty())
-            type_name += spelltype_long_name(disc1);
+            type_name += spelltype_long_name_j(disc1);
         else
-        {
-            if (type_name2.find("the ", 0) != string::npos)
-            {
-                type_name2 = replace_all(type_name2, "the ", "");
-                type_name = "the " + type_name;
-            }
-            type_name += type_name2;
-        }
+            type_name += replace_all(type_name2, "the ", "");
     }
 
     if (level_book)
     {
-        // If this title can't accept a subject with an article, strip the
-        // article and pluralise it.
-        if (name.find("@_subject_@", 0) != string::npos)
-        {
-            if (_strip_articles(type_name))
-                type_name = pluralise(type_name);
-            name = replace_all(name, "@_subject_@", type_name);
-        }
-        else
-            name = replace_all(name, "@_the_subject_@", type_name);
-
-        // Try to convert things like 'Plog's a Guide to' into 'Plog's Guide to'
-        if (!owner.empty())
-            _strip_articles(name);
+        // 日本語には冠詞も複数形もないので、どちらの置き換え記号も同じ名前にする
+        name = replace_all(name, "@_subject_@", type_name);
+        name = replace_all(name, "@_the_subject_@", type_name);
 
         if (name.find("@level@", 0) != string::npos)
-        {
-            const string level_name = uppercase_first(number_in_words(highest_level));
-            name = replace_all(name, "@level@", level_name);
-        }
+            name = replace_all(name, "@level@", to_string(highest_level));
     }
     else
-        name += type_name;
+        name = type_name + getRandNameString("book_name");
 
     name = apostrophised_owner + name;
     return name;

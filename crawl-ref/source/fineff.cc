@@ -1260,8 +1260,8 @@ void trj_spawn_fineff::fire()
         mpr(jtrans("One of the Royal Jelly's fragments survives."));
     else
     {
-        mprf("%s of the Royal Jelly's fragments survive.",
-             number_in_words(spawned).c_str());
+        mprf(jtransc("%s of the Royal Jelly's fragments survive."),
+             to_string(spawned).c_str());
     }
 }
 
@@ -1810,13 +1810,14 @@ void stardust_fineff::fire()
         return;
 
     if (type == SHOOTING_STAR_BATTLESHAPE)
-        mprf("%s breaks apart into shimmering stars!", agent->name(DESC_THE).c_str());
+        mprf(jtransc("%s breaks apart into shimmering stars!"), agent->name(DESC_THE).c_str());
     else if (type == SHOOTING_STAR_JELLY)
         mprf(jtransc("A flurry of magic pours from %s injured body!"), agent->name(DESC_ITS).c_str());
     else
     {
-        mprf("%s %s unleashes a flurry of shooting stars!", agent->name(DESC_ITS).c_str(),
-            type == SHOOTING_STAR_CARINA ? "weapon" : "orb");
+        mprf(jtransc("%s %s unleashes a flurry of shooting stars!"), agent->name(DESC_ITS).c_str(),
+            type == SHOOTING_STAR_CARINA ? jtransc("[shooting star]weapon")
+                                         : jtransc("[shooting star]orb"));
     }
 
     count = type == SHOOTING_STAR_ORB ? min(max_stars, count + 1) : max_stars;
@@ -1953,7 +1954,7 @@ void psychokinetic_burst_fineff::fire()
     if (!agent)
         return;
 
-    simple_monster_message(*agent, " unleashes a burst of psychic force!", false, MSGCH_MONSTER_SPELL);
+    simple_monster_message(*agent, jtransc(" unleashes a burst of psychic force!"), false, MSGCH_MONSTER_SPELL);
 
     const coord_def source = agent->pos();
     vector<actor*> act_list;
@@ -2109,8 +2110,8 @@ void hypnogecko_tail_fineff::fire()
             }
         }
 
-        mprf("You shed your tail %sto distract predators!",
-             !move_pos.origin() ? "and slip away " : "");
+        mprf(jtransc("You shed your tail %sto distract predators!"),
+             !move_pos.origin() ? jtransc("and slip away ") : "");
 
         if (!move_pos.origin())
         {
@@ -2145,10 +2146,10 @@ void ephemeral_weapon_end_fineff::fire()
     {
         if (!name.empty())
             mon->mname = name;
-        mprf("Your assassin centipede leaps free of your %s with a hiss!", you.arm_name(false).c_str());
+        mprf(jtransc("Your assassin centipede leaps free of your %s with a hiss!"), you.arm_name(false).c_str());
     }
     else
-        mprf("Your assassin centipede withers and dies.");
+        mpr(jtrans("Your assassin centipede withers and dies."));
 
     if (orig)
         try_equip_item(*orig, true);

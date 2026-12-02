@@ -667,3 +667,165 @@ You are invisible (but backlit and visible).
 
 充電
 %%%%
+# ============================================================
+#  0.35 で増えたもの
+# ============================================================
+[dur]trickster (+%.1f AC)
+
+トリックスター(AC+%.1f)
+%%%%
+You are bolstered by spread misfortune (+%.1f AC)
+
+あなたは振りまいた不運に支えられている(AC+%.1f)
+%%%%
+[dur]Indom (%d)
+
+不屈(%d)
+%%%%
+[dur]indomitable (%d)
+
+不屈(%d)
+%%%%
+[dur]Salvo (%d)
+
+斉射(%d)
+%%%%
+# 翡翠のマントの元素の結晶。4 つの色(地・炎・風・氷)を 1 字ずつに付ける
+[dur]Crystals
+
+元素結晶
+%%%%
+[dur]<%s>Cr<%s>ys<%s>ta<%s>ls
+
+<%s>元<%s>素<%s>結<%s>晶
+%%%%
+[dur]-Tail
+
+尻尾×
+%%%%
+[dur]vapourise (%s)
+
+気化(%s)
+%%%%
+producing %s
+
+%sを生み出す
+%%%%
+[dur]Lock (%d)
+
+封鎖(%d)
+%%%%
+[dur]-Disguise
+
+変装×
+%%%%
+[dur]on disguise cooldown
+
+変装不可
+%%%%
+# status_light_description()(タイル版の状態ライトのツールチップ)
+No description found
+
+解説文は見つからなかった。
+%%%%
+# ゾムの祝福(_describe_xom_blessing)。書式付きの表示は 1 字ずつ色を変える
+[dur]Cleave+
+
+薙払+
+%%%%
+[dur]<red>C<yellow>l<green>e<cyan>a<lightblue>v<magenta>e<lightmagenta>+<white>%s
+
+<red>薙<yellow>払<lightmagenta>+<white>%s
+%%%%
+[dur]blessing of cleaving (%s)
+
+薙ぎ払いの祝福(%s)
+%%%%
+[dur]Eisegesis
+
+曲解
+%%%%
+[dur]<red>E<lightred>i<yellow>s<green>e<cyan>g<lightcyan>e<blue>s<magenta>i<lightmagenta>s
+
+<red>曲<lightmagenta>解
+%%%%
+[dur]blessing of eisegesis (%s)
+
+曲解の祝福(%s)
+%%%%
+[dur]Guardian
+
+守護者
+%%%%
+[dur]<red>G<lightred>u<yellow>a<green>r<lightgreen>d<blue>i<lightblue>a<lightmagenta>n
+
+<red>守<green>護<lightmagenta>者
+%%%%
+[dur]blessing of guardians (%s)
+
+守護者の祝福(%s)
+%%%%
+[dur]Spellstride
+
+呪文闊歩
+%%%%
+[dur]<red>S<lightred>p<yellow>e<green>l<lightgreen>l<lightcyan>s<cyan>t<blue>r<lightblue>i<magenta>d<lightmagenta>e
+
+<red>呪<yellow>文<green>闊<lightmagenta>歩
+%%%%
+[dur]blessing of spellstride (%s)
+
+呪文闊歩の祝福(%s)
+%%%%
+[dur]Troupe
+
+一座
+%%%%
+[dur]Troupe+
+
+一座+
+%%%%
+[dur]<red>T<yellow>r<green>o<cyan>u<lightblue>p<magenta>e %s
+
+<red>一<cyan>座 %s
+%%%%
+[dur]blessing of mannequins
+
+マネキンの祝福
+%%%%
+[dur]Battleshape
+
+戦闘体
+%%%%
+[dur]<red>B<lightred>a<yellow>t<green>t<lightgreen>l<cyan>e<lightcyan>s<blue>h<lightblue>a<magenta>p<lightmagenta>e%s
+
+<red>戦<green>闘<lightmagenta>体%s
+%%%%
+[dur]blessing of battleshape
+
+戦闘体の祝福
+%%%%
+[dur]Protean
+
+変幻
+%%%%
+[dur]<red>P<yellow>r<green>o<cyan>t<blue>e<lightblue>a<magenta>n
+
+<red>変<lightblue>幻
+%%%%
+[dur]blessing of protean form
+
+変幻の祝福
+%%%%
+[dur]Sneaky
+
+忍び
+%%%%
+[dur]<red>S<yellow>n<green>e<blue>a<lightblue>k<lightmagenta>y
+
+<red>忍<lightmagenta>び
+%%%%
+[dur]blessing of disguise
+
+変装の祝福
+%%%%

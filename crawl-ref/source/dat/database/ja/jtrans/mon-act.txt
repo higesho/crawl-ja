@@ -195,3 +195,7 @@ breaks down the %s%s.
 
 はあなたを追いかけながら攻撃した！
 %%%%
+You are dazed by the spores!
+
+あなたは胞子を浴びて朦朧とした！
+%%%%

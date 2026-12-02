@@ -442,17 +442,30 @@ static description_level_type _article_for(const actor* a)
     return m && m->friendly() ? DESC_YOUR : DESC_A;
 }
 
+// 英語の名前(Lua 用の constrictor_name などに使う)
+static string _actor_name_en(const actor* a, description_level_type desc)
+{
+    if (const monster * const m = a->as_monster())
+        return m->name_en(desc, true);
+    return "you";
+}
+
 void monster_info::_add_constriction_info(const monster* m)
 {
     // Name of what this monster is directly constricted by, if any
     constrictor_name = "";
+    constrictor_name_j = "";
     if (m->constricted_type == CONSTRICT_MELEE || m->constricted_type == CONSTRICT_ENTANGLE)
     {
         const actor * const constrictor = actor_by_mid(m->constricted_by);
         ASSERT(constrictor);
         constrictor_name = "constricted by "
-                           + constrictor->name(_article_for(constrictor),
-                                               true);
+                           + _actor_name_en(constrictor,
+                                            _article_for(constrictor));
+        constrictor_name_j = make_stringf(jtransc("constricted by %s"),
+                                          constrictor->name(
+                                              _article_for(constrictor),
+                                              true).c_str());
     }
     else if (m->constricted_type == CONSTRICT_BVC)
         mb.set(MB_VILE_CLUTCH);
@@ -873,7 +886,6 @@ monster_info::monster_info(const monster* m, int milev)
     // init names of constrictor and constrictees
     _add_constriction_info(m);
     constricting_name.clear();
-    constrictor_name_j = "";
     constricting_name_j.clear();
 
     // Names of what this monster is directly constricting, if any
@@ -1221,7 +1233,7 @@ string monster_info::_apply_adjusted_description(description_level_type desc,
 
 string monster_info::common_name_en(description_level_type desc) const
 {
-    const string core = _core_name();
+    const string core = _core_name_en();
     const bool nocore = mons_class_is_derived(type)
                           && mons_is_unique(base_type)
                           // XXX: Hack to keep zombified Gehenna SoH's name.
@@ -1396,7 +1408,7 @@ string monster_info::full_name_en(description_level_type desc) const
 // ゾンビ化したユニークなどで、元の名前(core)を使わない場合。
 static bool _name_has_no_core(const monster_info& mi)
 {
-    return mons_class_is_zombified(mi.type)
+    return mons_class_is_derived(mi.type)
              && mons_is_unique(mi.base_type)
              // XXX: Hack to keep zombified Gehenna SoH's name.
              && (mi.base_type == mons_species(mi.base_type)
@@ -1431,7 +1443,7 @@ string monster_info::_core_name() const
 {
     monster_type nametype = type;
 
-    if (mons_class_is_zombified(type))
+    if (mons_class_is_derived(type))
     {
         if (mons_is_unique(base_type))
             nametype = mons_species(base_type);
@@ -1516,8 +1528,8 @@ string monster_info::_core_name() const
             {
                 switch (spells[0].spell)
                 {
-                case SPELL_BANISHMENT:
-                    s = jtrans("living banishment spell");
+                case SPELL_PETRIFY:
+                    s = jtrans("living petrification spell");
                     break;
                 case SPELL_LEHUDIBS_CRYSTAL_SPEAR:
                     s = jtrans("living crystal spell");
@@ -1525,12 +1537,27 @@ string monster_info::_core_name() const
                 case SPELL_SMITING:
                     s = jtrans("living smiting commandment");
                     break;
-                case SPELL_PARALYSE:
-                    s = jtrans("living paralysis spell");
+                case SPELL_ICEBLAST:
+                    s = jtrans("living iceblast spell");
                     break;
                 default:
+                    s = make_stringf(jtransc("living %s spell"),
+                                     spell_title_jc(spells[0].spell));
                     break;
                 }
+            }
+            break;
+        case MONS_CHAOS_BATTLESHAPE:
+            switch (number)
+            {
+                case 0:
+                case 1:     s = tagged_jtrans("[battleshape]", "battlepyramid");      break;
+                case 2:
+                case 3:     s = tagged_jtrans("[battleshape]", "battlecube");         break;
+                case 4:
+                case 5:     s = tagged_jtrans("[battleshape]", "battleoctahedron");   break;
+                case 6:     s = tagged_jtrans("[battleshape]", "battledodecahedron"); break;
+                case 7:     s = tagged_jtrans("[battleshape]", "battlebifrustum");    break;
             }
             break;
         default:
@@ -1540,8 +1567,10 @@ string monster_info::_core_name() const
 
     // vault などで付けた名前の接尾辞・形容詞
     // (例: "kobold" + "priest" → 「コボルドの司祭」)
-    //XXX: Hack to get poly'd TLH's name on death to look right.
-    if (is(MB_NAME_SUFFIX) && type != MONS_LERNAEAN_HYDRA)
+    //XXX: Hack to get poly'd uniques with MB_NAME_THE who leave corpses to look right.
+    if (is(MB_NAME_SUFFIX)
+        && type != MONS_LERNAEAN_HYDRA
+        && type != MONS_ENCHANTRESS)
         s += tagged_jtrans("[name suffix]", mname);
     else if (is(MB_NAME_ADJECTIVE))
         s = tagged_jtrans("[name adj]", mname) + s;
@@ -1585,6 +1614,9 @@ string monster_info::common_name(description_level_type desc) const
     // 前に付く修飾語(キーが他の名前とぶつからないようタグを付ける)
     if (props.exists(HELPLESS_KEY))
         ss << tagged_jtrans("[mon prefix]", "helpless");
+
+    if (is(MB_KNOWN_INVIS) || is(MB_REMEMBERED_INVIS))
+        ss << tagged_jtrans("[mon prefix]", "invisible");
 
     if (type == MONS_SPECTRAL_THING && !is(MB_NAME_ZOMBIE) && !nocore)
         ss << tagged_jtrans("[mon prefix]", "spectral");
@@ -1673,6 +1705,10 @@ string monster_info::common_name(description_level_type desc) const
                 ss << tagged_jtrans("[mon suffix]", "shaped");
             ss << tagged_jtrans("[mon suffix]", "block of ice");
         }
+        break;
+    case MONS_MANNEQUIN:
+        // 「ゴブリンのマネキン」
+        ss << no << tagged_jtrans("[mon suffix]", "mannequin");
         break;
     default:
         break;

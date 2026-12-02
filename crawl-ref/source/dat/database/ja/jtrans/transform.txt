@@ -401,3 +401,112 @@ Your maw growls hungrily at the sight of %s, but you resist your urges.
 
 %sはあなたの眼差しに一瞬魅入られた。
 %%%%
+# 0.35 で増えた変身(心眼・翡翠のマント・霧のたてがみ)
+Your third eye was open.
+
+あなたの第三の目は開いていた。
+%%%%
+Your third eye is open.
+
+あなたの第三の目は開いている。
+%%%%
+Your third eye opens!
+
+あなたの第三の目が開いた！
+%%%%
+Your third eye closes.
+
+あなたの第三の目が閉じた。
+%%%%
+Jade crystal shrouded your upper body.
+
+翡翠の結晶があなたの上半身を覆っていた。
+%%%%
+Jade crystal shrouds your upper body.
+
+翡翠の結晶があなたの上半身を覆っている。
+%%%%
+A mantle of jade grows out of you.
+
+あなたの体から翡翠のマントが生えてきた。
+%%%%
+Your mantle of jade crumbles away.
+
+あなたの翡翠のマントは崩れ落ちた。
+%%%%
+Your head was a mane of billowing mist.
+
+あなたの頭は渦巻く霧のたてがみになっていた。
+%%%%
+Your head is a mane of billowing mist.
+
+あなたの頭は渦巻く霧のたてがみになっている。
+%%%%
+Your head dissolves into a mane of billowing mist!
+
+あなたの頭は溶けて、渦巻く霧のたてがみになった！
+%%%%
+Your head returns to normal.
+
+あなたの頭は元に戻った。
+%%%%
+Becoming undead will pull you out of death's doorway! Transform anyway?
+
+アンデッドになると、死のとば口から引き戻されてしまう！それでも変身しますか？
+%%%%
+Leaving this form will destroy all of your potions of mist! Transform anyway?
+
+この姿をやめると、霧の薬がすべて失われてしまう！それでも変身しますか？
+%%%%
+You can see so much more now....
+
+あなたにはずっと多くのものが見えるようになった……。
+%%%%
+Your vision is no longer so expansive.
+
+あなたの視界は元の広さに戻った。
+%%%%
+%s evaporate!
+
+%sは蒸発した！
+%%%%
+%s finishes recrystalising.
+
+%sは再結晶化を終えた。
+%%%%
+%s surges with power!
+
+%sは力をみなぎらせた！
+%%%%
+Your mantle thrums with power.
+
+あなたのマントは力に満ちて低く唸った。
+%%%%
+You condense the dungeon air into a potion of mist.
+
+あなたは迷宮の空気を凝縮して、霧の薬を作った。
+%%%%
+The potion decomposes into %s within you.
+
+薬はあなたの体内で分解され、%sになった。
+%%%%
+%s billows from you!
+
+あなたの体から%sが噴き出した！
+%%%%
+[zap]surge of fire
+
+炎の奔流
+%%%%
+[zap]surge of cold
+
+冷気の奔流
+%%%%
+[zap]surge of electricity
+
+電撃の奔流
+%%%%
+[zap]surge of tremors
+
+震動の奔流
+%%%%

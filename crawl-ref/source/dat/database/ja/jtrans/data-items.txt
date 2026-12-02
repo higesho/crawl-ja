@@ -80,6 +80,10 @@ flux bauble
 
 フラックス・ボーブル
 %%%%
+centipede bauble
+
+ムカデのボーブル
+%%%%
 removed food
 
 削除された食料
@@ -1326,7 +1330,7 @@ Treatise on Traps
 
 罠の論考
 %%%%
-My Sojourn through Swampland
+My Sojourns in Swampland
 
 我が沼地滞在記
 # 削除済み(TAG_MAJOR_VERSION == 34)

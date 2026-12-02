@@ -104,3 +104,7 @@ You ready an explosive catalyst.
 
 あなたの%sは赤く輝きはじめた。
 %%%%
+%d-%d%%, avg ~%.1f%%
+
+%d-%d%%、平均 ~%.1f%%
+%%%%

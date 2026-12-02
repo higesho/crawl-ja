@@ -199,3 +199,11 @@ Waypoint %d re-assigned to %s.
 
 ルーンの灯
 %%%%
+[explore found]hatch
+
+ハッチ
+%%%%
+[explore found]mutation catalysts
+
+変異触媒
+%%%%

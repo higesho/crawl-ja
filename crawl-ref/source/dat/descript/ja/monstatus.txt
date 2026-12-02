@@ -423,10 +423,11 @@ idealised monstatus
 incited by Gozag monstatus
 
 # en:
-#   This creature has been roused into great speed by the wrath of Gozag Ym Sagoz.
-#   Their haste or berserk state is permanent and will not wear off with time
-#   or through deliberate magical intervention.
-この生き物はゴザーグ・イム・サゴーズの怒りによって奮い立たされ、大いに素早くなっている。その加速やバーサークの状態は永続的で、時間が経っても、意図的な魔法の干渉によっても切れることはない。
+#   This creature has been blessed with great speed and power by the wrath of
+#   Gozag Ym Sagoz. Their haste, berserk, and empowered spells statuses are
+#   permanent and will not wear off with time or through deliberate magical
+#   intervention.
+この生き物はゴザーグ・イム・サゴーズの怒りによって大いなる速さと力を授けられている。その加速、バーサーク、呪文強化の状態は永続的で、時間が経っても、意図的な魔法の干渉によっても切れることはない。
 %%%%
 indifferent monstatus
 
@@ -1066,4 +1067,61 @@ high-tier stab monstatus
 #   <blue>Melee attacks you make against this creature will deal greatly increased damage,
 #   especially if made with a short blade.</blue>
 <blue>あなたがこの生き物に近接攻撃をすると、大きく増加したダメージを与えられる。短剣で攻撃した場合は特に効果が大きい。</blue>
+%%%%
+deflecting missiles monstatus
+
+# en:
+#   This creature has +24 EV when dodging projectiles, whether physical or magical.
+この生き物は、物理的なものであれ魔法によるものであれ、飛び道具を避けるときの EV が +24 されている。
+%%%%
+divinely shielded monstatus
+
+# en:
+#   This creature is protected by a divine shield which will unerringly block the
+#   next several blockable assaults before dissipating.
+#
+#   All blocked projectiles will be reflected and melee attackers may be blinded by
+#   light.
+この生き物は神の盾に守られている。盾は消えるまでに、ブロック可能な次の数回の攻撃を確実にブロックする。
+
+ブロックした飛び道具はすべて反射され、近接攻撃をした者は光で盲目になることがある。
+%%%%
+exposed monstatus
+
+# en:
+#   This creature takes increased damage from all non-attack sources (except poison),
+#   non-attack projectiles are more accurate against them, and their Willpower is
+#   mildly reduced.
+この生き物は、攻撃以外のあらゆる要因(毒を除く)から受けるダメージが増え、攻撃以外の飛び道具が命中しやすくなっており、意志力がわずかに下がっている。
+%%%%
+maybe fake monstatus
+
+# en:
+#   This monster may be an illusion, having greatly reduced health and doing very
+#   little damage. Only one of them is real, and killing the original will destroy
+#   all the copies.
+このモンスターは幻影かもしれない。幻影は体力が大幅に少なく、ほとんどダメージを与えない。本物は一体だけで、本物を倒すとすべての複製が消滅する。
+%%%%
+out of phase monstatus
+
+# en:
+#   This creature is slightly out of phase and has greatly increased evasion against
+#   those who lack the ability to see invisible creatures. Their degree of injury
+#   is also hidden.
+この生き物は位相がわずかにずれており、透明な生き物を見る能力を持たない者に対しては回避が大幅に高まっている。また、どれだけ傷ついているかも分からない。
+%%%%
+stampeding monstatus
+
+# en:
+#   This creature is moving in a single direction at incredible speed. Any enemies
+#   they run into will be pushed backwards and attacked with 50% bonus damage and
+#   increased accuracy.
+この生き物は信じられない速さで一方向に突き進んでいる。ぶつかった敵は後ろへ押し戻され、50% 増しのダメージと高い命中率で攻撃される。
+%%%%
+your guardian monstatus
+
+# en:
+#   Your innate bond with this monster allows you to shoot through it and also
+#   protects it from any harm you might do to it.
+このモンスターとの生来の絆によって、あなたはその体越しに射撃でき、あなたが与えうるあらゆる害からもそれは守られている。
 %%%%

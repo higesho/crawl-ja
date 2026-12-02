@@ -291,3 +291,43 @@ is enlightened!
 
 は啓蒙された！
 %%%%
+You gain both the wisdom and the impatience of a great sage.
+
+あなたは偉大な賢者の知恵と、そのせっかちさをも同時に手に入れた。
+%%%%
+There's no one nearby to share it with.
+
+近くに一緒に飲む相手がいない。
+%%%%
+Now is no time to get drunk.
+
+今は酔っ払っている場合ではない。
+%%%%
+You become very slightly more insubstantial.
+
+あなたの体はほんの少しだけさらに実体を失った。
+%%%%
+Your body becomes insubstantial.
+
+あなたの体は実体を失った。
+%%%%
+The liquid fire falls away from your body.
+
+液状の炎があなたの体から剥がれ落ちた。
+%%%%
+You body stops petrifying.
+
+あなたの体の石化が止まった。
+%%%%
+The spiked barbs fall from your body.
+
+突き刺さっていた棘があなたの体から抜け落ちた。
+%%%%
+You feel in a tremendous hurry.
+
+あなたはとてつもなく急がなければという気分になった。
+%%%%
+ becomes insubstantial!
+
+は実体を失った！
+%%%%

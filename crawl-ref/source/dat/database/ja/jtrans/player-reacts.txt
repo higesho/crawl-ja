@@ -185,3 +185,24 @@ You carefully extract the barbed spikes from your body.
 
 体
 %%%%
+# 0.35 で増えた文
+Some mannequins begin to dance....
+
+いくつものマネキンが踊り始めた……。
+%%%%
+A mannequin begins to dance....
+
+マネキンが踊り始めた……。
+%%%%
+A chaotic battlecube coalesces beside you.
+
+混沌の戦闘立方体があなたの傍らに凝集した。
+%%%%
+The zombie hands constricting you return to the earth.
+
+あなたを締め付けていたゾンビの手は地中に戻っていった。
+%%%%
+You feel your defences recover.
+
+あなたは守りが回復したのを感じた。
+%%%%

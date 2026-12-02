@@ -2895,3 +2895,55 @@ _real_song_high_tension_
 w:1
 @weapon@は[朗々としたバスで|轟くようなバスで|嘲るようなテノールで]歌劇の一節を歌った。
 %%%%
+fire dragon occultist scales greeting
+
+# en:
+#   You feel a tender gaze of renewed flame flicker just behind you.
+#
+#   Curious cinders crackle about, eager for new kindling.
+#
+#   w:5
+#   You feel the weight of ages crawl through your mind and magic.
+新たな炎の優しいまなざしが、すぐ背後で揺らめくのを感じた。
+
+好奇心旺盛な燃えさしが、新たな焚きつけを待ちわびてパチパチと爆ぜた。
+
+w:5
+悠久の時の重みが、あなたの心と魔力の中を這い進むのを感じた。
+%%%%
+fire dragon occultist scales farewell
+
+# en:
+#   You hear a draconic huff of impatience grumble through your mind.
+#
+#   The scales rumble violently with feverish dissatisfaction.
+苛立った竜の鼻息が、心の中で不満げに鳴り響いた。
+
+鱗が熱っぽい不満に激しくうなりを上げた。
+%%%%
+ice dragon arcanist scales greeting
+
+# en:
+#   You feel a knowing smirk of echoing frost flicker just behind you.
+#
+#   Ripples of frost crackle about, eager for new victims.
+#
+#   w:5
+#   You feel the weight of ages crawl through your mind and magic.
+こだまする霜の、すべてを見透かしたような薄笑いが、すぐ背後で揺らめくのを感じた。
+
+霜のさざ波が、新たな獲物を待ちわびてパチパチと音を立てた。
+
+w:5
+悠久の時の重みが、あなたの心と魔力の中を這い進むのを感じた。
+%%%%
+ice dragon arcanist scales farewell
+
+# en:
+#   You almost hear a draconic scoff of disaproval growl through your mind.
+#
+#   The scales rattle violently with cold frustration.
+不服そうな竜の嘲りが、心の中でうなるのが聞こえた気がした。
+
+鱗が冷たい苛立ちに激しくガタガタと鳴った。
+%%%%

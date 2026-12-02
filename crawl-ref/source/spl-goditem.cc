@@ -145,14 +145,14 @@ static int _pacification_hp(const monster& mon)
 string unpacifiable_reason(const monster_info& mi)
 {
     if (mi.attitude != ATT_HOSTILE)
-        return make_stringf("%s isn't hostile.", mi.common_name(DESC_THE).c_str());
+        return make_stringf(jtransc("%s isn't hostile."), mi.common_name(DESC_THE).c_str());
 
     // I was thinking of jellies when I wrote this, but maybe we shouldn't
     // exclude zombies and such... (jpeg)
     if (mi.intel() <= I_BRAINLESS // no self-awareness
         || mons_is_tentacle_or_tentacle_segment(mi.type)) // body part
     {
-        return "You cannot pacify mindless monsters!";
+        return jtrans("You cannot pacify mindless monsters!");
     }
 
     const mon_holy_type holiness = mi.holi;
@@ -165,11 +165,10 @@ string unpacifiable_reason(const monster_info& mi)
 
     if (mi.is(MB_SLEEPING) || mi.is(MB_DORMANT)) // unaware of what's happening
     {
-        return make_stringf("You cannot pacify this monster while %s %s %s!",
-                            mi.pronoun(PRONOUN_SUBJECTIVE),
-                            conjugate_verb("are",
-                                           mi.pronoun_plurality()).c_str(),
-                            mi.is(MB_SLEEPING) ? "asleep" : "dormant");
+        if (mi.is(MB_SLEEPING))
+            return jtrans("You cannot pacify this monster while it is asleep!");
+        else
+            return jtrans("You cannot pacify this monster while it is dormant!");
     }
 
     // Now check if the power currently has enough power to pacify them
@@ -178,7 +177,7 @@ string unpacifiable_reason(const monster_info& mi)
     if (_pacification_sides(mi.type, pow) < mon_hp)
     {
         // monster avg hp too high to ever be pacified with your invo skill.
-        return make_stringf("%s would be completely unfazed by your meagre offer of peace.",
+        return make_stringf(jtransc("%s would be completely unfazed by your meagre offer of peace."),
                             mi.common_name(DESC_THE).c_str());
     }
 
@@ -257,7 +256,7 @@ void cast_pacify(const coord_def& pos, int power)
     if (pacified_roll * 23 / 20 < mon_hp)
     {
         // not even close.
-        mprf("The light of Elyvilon fails to reach %s.",
+        mprf(jtransc("The light of Elyvilon fails to reach %s."),
              mon->name(DESC_THE).c_str());
         return;
     }
@@ -265,7 +264,7 @@ void cast_pacify(const coord_def& pos, int power)
     if (pacified_roll < mon_hp)
     {
         // closer! ...but not quite.
-        mprf("The light of Elyvilon almost touches upon %s.",
+        mprf(jtransc("The light of Elyvilon almost touches upon %s."),
              mon->name(DESC_THE).c_str());
         return;
     }
@@ -290,7 +289,7 @@ void cast_pacify(const coord_def& pos, int power)
         }
     }
     else
-        simple_monster_message(*mon, " turns neutral.");
+        simple_monster_message(*mon, jtransc(" turns neutral."));
 
     record_monster_defeat(mon, KILL_PACIFIED);
     mons_pacify(*mon, ATT_NEUTRAL);

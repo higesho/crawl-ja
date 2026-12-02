@@ -187,3 +187,19 @@ release a tremorstone
 
 震石を放つ
 %%%%
+You don't have enough room in your inventory!
+
+所持品に空きが足りない！
+%%%%
+%s forbids the use of this item.
+
+%sはこのアイテムの使用を禁じている。
+%%%%
+you need at least %s shapeshifting skill to use this effectively.
+
+これを有効に使うには、少なくとも変身術スキルが%s必要だ。
+%%%%
+allies are forbidden to you.
+
+あなたは仲間を持つことを禁じられている。
+%%%%

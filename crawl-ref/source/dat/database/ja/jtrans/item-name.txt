@@ -141,3 +141,15 @@ You can't drink that!
 
 そのアイテムは飲めない！
 %%%%
+bound
+
+呪縛された
+%%%%
+ (bound)
+
+(呪縛)
+%%%%
+detected item
+
+感知したアイテム
+%%%%

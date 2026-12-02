@@ -193,3 +193,8 @@ Your stasis prevents you from going berserk.
 
 大顎
 %%%%
+# 0.35 で増えた部位名(ジンの足。複数形にはならない)
+[body part]smoke trail
+
+煙の尾
+%%%%

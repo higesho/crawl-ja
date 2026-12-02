@@ -747,3 +747,54 @@
 
 天罰の矢
 %%%%
+[zap]bolt of antimagic
+
+反魔法の矢
+%%%%
+# 0.35 で追加(zap-data.h)
+# 微光の呪文(glimmer)
+[zap]glimmering dart
+
+微光の矢
+%%%%
+# 翡翠のタリスマンの変身中の射撃
+[zap]surge of energy
+
+エネルギーの奔流
+%%%%
+# 竜脈(火・氷・風・地)
+[zap]fiery blast
+
+烈火の一撃
+%%%%
+[zap]frigid blast
+
+極寒の一撃
+%%%%
+[zap]blast of wind
+
+疾風の一撃
+%%%%
+[zap]blast of rock
+
+岩石の一撃
+%%%%
+[zap]ice thorns
+
+氷の棘
+%%%%
+# シロッコ
+[zap]scorching wind
+
+灼熱の風
+%%%%
+# つぶての巻物
+[zap]pebble
+
+小石
+%%%%
+# 混沌の戦闘体の最期
+[zap]blast of chaos
+
+混沌の炸裂
+%%%%

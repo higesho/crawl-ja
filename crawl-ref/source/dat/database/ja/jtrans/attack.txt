@@ -121,3 +121,33 @@ Your paragon deflects %s attack away from you.
 
 溶かした
 %%%%
+# 0.35 で増えた文
+%s draws vitality from your wounds!
+
+%sはあなたの傷から活力を吸い取った！
+%%%%
+The winds around you quicken.
+
+あなたの周りの風が勢いを増した。
+%%%%
+%s divine shield
+
+%s神気の盾
+%%%%
+# block_event_string(): 「<防いだもの>は<攻撃・飛び道具>を防いだ<。/……そして跳ね返した！>」
+%s blocks %s%s
+
+%sは%sを防いだ%s
+%%%%
+[block suffix].
+
+。
+%%%%
+ ...and reflect it back!
+
+……そして跳ね返した！
+%%%%
+ ...and reflects it back!
+
+……そして跳ね返した！
+%%%%

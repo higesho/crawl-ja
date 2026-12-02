@@ -838,3 +838,15 @@ You now have %d gold.
 
 前の触手
 %%%%
+Doom befalls %s, leaving it %s.
+
+%sに破滅が訪れた。今や%s。
+%%%%
+deeply drained
+
+ひどく消耗している
+%%%%
+A bracing wind gives %s the strength to keep fighting!
+
+身の引き締まる風が、%sに戦い続ける力を与えた！
+%%%%

@@ -330,8 +330,8 @@ static string _god_forbids_target_reason(const monster* mon, spell_type spell)
                          || second && god_forbids_item(*second);
         if (forbidden)
         {
-            return make_stringf("%s forbids you from animating such a foul weapon!",
-                                uppercase_first(god_name(you.religion)).c_str());
+            return make_stringf(jtransc("%s forbids you from animating such a foul weapon!"),
+                                god_name_jc(you.religion));
         }
     }
 
@@ -1452,8 +1452,8 @@ bool bolt::do_fire_step(bool ignore_wall_monsters)
 
     if (flavour != BEAM_VISUAL && !was_seen && seen && !is_tracer())
     {
-        mprf("%s appears from out of your range of vision.",
-                article_a(name, false).c_str());
+        mprf(jtransc("%s appears from out of your range of vision."),
+                zap_name_jc(name));
     }
 
     // Reset chaos beams so that it won't be considered an invisible
@@ -1872,9 +1872,8 @@ int mons_adjust_flavoured(monster* mons, bolt &pbolt, int hurted,
                                            random_range(4, 8)));
                 if (seen)
                 {
-                    mprf("The bolas wraps around %s and binds %s in place!",
-                            mons->name(DESC_THE).c_str(),
-                            mons->pronoun(PRONOUN_OBJECTIVE).c_str());
+                    mprf(jtransc("The bolas warps around %s and binds it in place!"),
+                            mons->name(DESC_THE).c_str());
                 }
             }
         }
@@ -2375,7 +2374,7 @@ static void _vampiric_draining_effect(actor& victim, actor& agent, int damage)
              attack_strength_punctuation(damage).c_str());
 
         if (agent.is_player() && !can_drain)
-            mpr("...but it dissipates before reaching you.");
+            mpr(jtrans("...but it dissipates before reaching you."));
     }
 
     if (agent.is_player())
@@ -3610,7 +3609,8 @@ bool bolt::attempt_player_block()
             else
                 finish_beam();
 
-            mpr(block_event_string(&you, make_stringf("the %s", refl_name.c_str()), reflected));
+            // 日本語では冠詞 "the" を付けない
+            mpr(block_event_string(&you, refl_name, reflected));
             you.shield_block_succeeded(agent());
 
             return true;
@@ -3857,8 +3857,8 @@ void bolt::affect_player_enchantment(bool resistible)
 
     case BEAM_CHARM:
     {
-        const string msg = make_stringf("lash out against %s attempt to control you!",
-                                        agent() ? agent()->name(DESC_ITS).c_str() : "the");
+        const string msg = make_stringf(jtransc("lash out against %s attempt to control you!"),
+                                        agent() ? agent()->name(DESC_ITS).c_str() : "");
         you.vex(agent(), random_range(3, 5),
                 agent() ? agent()->name(DESC_A).c_str() : "something", msg);
         obvious_effect = true;
@@ -4403,9 +4403,12 @@ void bolt::affect_player()
         // 日本語の語順: ビーム名、「〜の力で」、対象、動詞、ダメージなし、句読点
         mprf(jtransc("The %s %s %s%s%s%s"), zap_name_jc(name),
              real_flavour != BEAM_CHAOS ? ""
-                    : make_stringf(" with %s", _beam_type_name(flavour).c_str()).c_str(),
-             damage.num > 0 && final_dam == 0 ? plural ? " but do no damage"
-                                                       : " but does no damage"
+                    : make_stringf(jtransc("[chaos beam] with %s"),
+                                   _beam_type_name_jc(flavour)).c_str(),
+             tagged_jtransc("[beam target]",
+                            you.hp > 0 ? "you" : "your lifeless body"),
+             _beam_hit_verb_j(hit_verb).c_str(),
+             damage.num > 0 && final_dam == 0 ? jtransc(" but does no damage")
                                               : "",
              attack_strength_punctuation(final_dam).c_str());
     }
@@ -5423,7 +5426,7 @@ void bolt::monster_post_hit(monster* mon, int dmg)
             mon->foe = MHITNOT;
             mon->target = mon->pos();
             mon->speed_increment -= 10;
-            simple_monster_message(*mon, " is distracted by the glint of gold.");
+            simple_monster_message(*mon, jtransc(" is distracted by the glint of gold."));
         }
         else if (name == "fossilised glass eye")
             mon->vitrify(agent(), random_range(30, 60));
@@ -5549,7 +5552,7 @@ bool bolt::attempt_block(monster* mon)
         finish_beam();
 
     if (you.see_cell(pos()))
-        mpr(block_event_string(mon, make_stringf("the %s", name.c_str()), reflected));
+        mpr(block_event_string(mon, zap_name_j(name), reflected));
 
     mon->shield_block_succeeded(agent());
     return true;
@@ -5791,9 +5794,11 @@ void bolt::affect_monster(monster* mon)
             mprf(jtransc("The %s %s %s%s%s%s"),
                 zap_name_jc(name),
                 real_flavour != BEAM_CHAOS ? ""
-                    : make_stringf(" with %s", _beam_type_name(flavour).c_str()).c_str(),
-                damage.num > 0 && postac == 0 ? plural ? " but do no damage"
-                                                        : " but does no damage"
+                    : make_stringf(jtransc("[chaos beam] with %s"),
+                                   _beam_type_name_jc(flavour)).c_str(),
+                mon->name(DESC_THE).c_str(),
+                _beam_hit_verb_j(hit_verb).c_str(),
+                damage.num > 0 && postac == 0 ? jtransc(" but does no damage")
                                                : "",
                 attack_strength_punctuation(final).c_str());
         }
@@ -6169,9 +6174,7 @@ bool enchant_monster_invisible(monster* mon, const string &how)
         // - bwr
         mprf(jtransc(is_visible ? "%s %s for a moment." : "%s %s!"),
              monster_name.c_str(),
-             how.c_str(),
-             is_visible ? " for a moment."
-                        : "!");
+             tagged_jtransc("[invisible how]", how));
     }
 
     return true;
@@ -6341,9 +6344,8 @@ mon_resist_type bolt::apply_enchantment_to_monster(monster* mon)
                      mon->name(DESC_THE).c_str(),
                      attack_strength_punctuation(dam).c_str());
             } else {
-                mprf("%s mind%s blasted%s",
+                mprf(jtransc("%s mind is blasted%s"),
                      mon->name(DESC_ITS).c_str(),
-                     mon->heads() > 1 ? "s are" : " is",
                      attack_strength_punctuation(dam).c_str());
             }
             obvious_effect = true;

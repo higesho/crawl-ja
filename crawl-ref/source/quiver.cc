@@ -73,8 +73,8 @@ namespace quiver
     formatted_string _empty_quiver_string(bool short_desc)
     {
         return formatted_string::parse_string(
-            short_desc ? "<darkgrey>Empty</darkgrey>"
-                       : "<darkgrey>Nothing quivered</darkgrey>");
+            jtrans(short_desc ? "<darkgrey>Empty</darkgrey>"
+                              : "<darkgrey>Nothing quivered</darkgrey>"));
     }
 
     static bool _quiver_inscription_ok(int slot)
@@ -941,8 +941,8 @@ namespace quiver
             {
                 if (god_forbids_item(you.inv[item_slot]))
                 {
-                    mprf(MSGCH_GOD, "%s forbids the use of this item.",
-                         uppercase_first(god_name(you.religion)).c_str());
+                    mprf(MSGCH_GOD, jtransc("%s forbids the use of this item."),
+                         god_name_jc(you.religion));
                 }
                 else
                     fire_warn_if_impossible(false, nullptr); // for messaging (TODO refactor; message about inscriptions?)
@@ -2893,7 +2893,7 @@ namespace quiver
         // many places.
         if (is_empty())
         {
-            mpr("Nothing quivered!");
+            mpr(jtrans("Nothing quivered!"));
             return;
         }
         shared_ptr<action> initial = get();

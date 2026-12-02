@@ -41,13 +41,15 @@ Animate Dead spell
 Apportation spell
 
 # en:
-#   Pulls the top item or group of similar items from a distant pile to the floor
-#   near the caster. With low power, items might not be moved all the way to the
-#   caster's position.
+#   Pulls all items at a given location on the floor towards the caster.
+#
+#   With low power, items might not be moved all the way to the caster's position.
 #
 #   Extremely powerful magical items, such as the Orb of Zot, may actively resist
 #   the pull of this spell.
-離れた所にあるアイテムの山から、一番上のアイテム(または同じ種類のアイテムのまとまり)を術者の近くの床へ引き寄せる。威力が低いと、アイテムが術者の位置まで届かないことがある。
+床の指定した場所にあるすべてのアイテムを術者の方へ引き寄せる。
+
+威力が低いと、アイテムが術者の位置まで届かないことがある。
 
 ゾットのオーブのように極めて強力な魔法のアイテムは、この呪文の引力に能動的に抵抗することがある。
 %%%%
@@ -97,9 +99,9 @@ Blink spell
 Blinkbolt spell
 
 # en:
-#   Transforms the caster into a lightning bolt, and translocates the caster to
-#   the bolt's destination.
-術者を稲妻の矢に変え、矢の到着点まで転移させる。
+#   Transforms the caster into a penetrating lightning bolt, and translocates the
+#   caster to the bolt's destination.
+術者を貫通する稲妻の矢に変え、矢の到着点まで転移させる。
 %%%%
 Borgnjor's Revivification spell
 
@@ -383,8 +385,14 @@ Inner Flame spell
 Invisibility spell
 
 # en:
-#   Turns the caster invisible.
-術者を透明にする。
+#   Turns the caster invisible and randomly displaces them a short distance away.
+#
+#   While an enemy is invisible to you, your accuracy against them is reduced and
+#   you suffer a major penalty to your evasion and ability to block any attacks they
+#   make against you.
+術者を透明にし、少し離れた無作為な位置へずらす。
+
+敵が透明であなたに見えない間、その敵に対するあなたの命中率は下がり、その敵の攻撃に対するあなたの回避とブロックの能力に大きなペナルティを受ける。
 %%%%
 Iron Shot spell
 
@@ -624,9 +632,9 @@ Polymorph spell
 Quicksilver Bolt spell
 
 # en:
-#   Fires a bolt of dispelling energy at a targeted creature, possibly removing
-#   some of its enchantments.
-指定したモンスターに魔法解除の矢を放ち、そのモンスターにかかっている魔法の効果の一部を取り除くことがある。
+#   Fires a penetrating bolt of dispelling energy at a targeted creature, possibly
+#   removing some of its enchantments.
+指定したモンスターに魔法解除の貫通する矢を放ち、そのモンスターにかかっている魔法の効果の一部を取り除くことがある。
 %%%%
 Sandblast spell
 
@@ -834,8 +842,8 @@ Teleport Other spell
 Thunderbolt spell
 
 # en:
-#   Creates an arc of electricity.
-この呪文は弧を描く電気を作り出す。
+#   Creates a penetrating arc of electricity.
+この呪文は貫通する弧状の電撃を作り出す。
 %%%%
 Volley of Thorns spell
 
@@ -885,9 +893,8 @@ Antimagic Gaze spell
 
 # en:
 #   Causes the target's magic to leak into the air, as though they were hit by an
-#   antimagic weapon, and heals the caster for the amount of magic drained,
-#   with no direct line of fire required.
-反魔法の武器で打たれたかのように対象の魔力を空中へと漏れ出させ、奪った魔力の分だけ術者の体力を回復する。直接の射線を必要としない。
+#   antimagic weapon, with no direct line of fire required.
+反魔法の武器で打たれたかのように対象の魔力を空中へと漏れ出させる。直接の射線を必要としない。
 %%%%
 Arcjolt spell
 
@@ -1018,8 +1025,9 @@ Bolt of Cold spell
 Bolt of Devastation spell
 
 # en:
-#   Fires a bolt of grief and heartache that cuts its victims' willpower in half.
-悲嘆と心痛の矢を放ち、当たった相手の意志力を半減させる。
+#   Fires a penetrating bolt of grief and heartache that cuts its victims'
+#   willpower in half.
+悲嘆と心痛の貫通する矢を放ち、当たった相手の意志力を半減させる。
 %%%%
 Bolt of Draining spell
 
@@ -1037,16 +1045,16 @@ Bolt of Fire spell
 Bolt of Flesh spell
 
 # en:
-#   Fires a barrage of conjured flesh, which will briefly remain as a pile on the
-#   ground at the end of its path.
-魔法で生み出した肉塊を雨あられと浴びせる。肉塊は軌道の終点の地面に、しばらくの間山となって残る。
+#   Fires a penetrating barrage of conjured flesh, which will briefly remain as a
+#   pile on the ground at the end of its path.
+魔法で生み出した肉塊を貫通する弾幕として浴びせる。肉塊は軌道の終点の地面に、しばらくの間山となって残る。
 %%%%
 Bolt of Light spell
 
 # en:
-#   Fires a ray of searing light, which may blind any living, demonic, or holy
-#   creature it strikes.
-灼熱の光線を放つ。当たった生き物、悪魔、神聖なモンスターを盲目にすることがある。
+#   Fires a pentrating ray of searing light, which may blind any living, demonic,
+#   or holy creature it strikes.
+貫通する灼熱の光線を放つ。当たった生き物、悪魔、神聖なモンスターを盲目にすることがある。
 %%%%
 Bolt of Magma spell
 
@@ -1399,8 +1407,8 @@ Doomsaying spell
 Doom Bolt spell
 
 # en:
-#   Fires a bolt of accursed malice which inflicts Doom.
-呪われた悪意の矢を放ち、破滅をもたらす。
+#   Fires a penetrating bolt of accursed malice which inflicts Doom.
+呪われた悪意の貫通する矢を放ち、破滅をもたらす。
 %%%%
 Oblivion Howl spell
 
@@ -1423,9 +1431,9 @@ Dragon's Call spell
 Drain Life spell
 
 # en:
-#   Drains the life force of any nearby enemies, healing the user depending on
+#   Drains the life force from all nearby enemies, healing the user proportional to
 #   the damage dealt.
-近くにいる敵すべての生命力を吸い取り、与えたダメージに応じて使用者の体力を回復する。
+近くにいる敵すべてから生命力を吸い取り、与えたダメージに比例して使用者の体力を回復する。
 %%%%
 Drain Magic spell
 
@@ -1458,8 +1466,8 @@ Druid's Call spell
 Electrical Bolt spell
 
 # en:
-#   Throws a bolt of electricity at the target, with high accuracy.
-対象に向けて高い命中率の電光の矢を投げつける。
+#   Throws a penetrating bolt of electricity at the target, with high accuracy.
+対象に向けて高い命中率の貫通する電光の矢を投げつける。
 %%%%
 Enfeeble spell
 
@@ -1639,14 +1647,13 @@ Fortress Blast spell
 
 # en:
 #   Draws upon the caster's own physical integrity to create a kinetic shockwave
-#   that damages foes in a large area. The caster is locked in place for several
-#   turns as the shockwave starts to form, and the spell will be cancelled if they
-#   are displaced during that time, but they may otherwise perform other actions
-#   freely.
+#   that damages foes in a large area. The caster is anchored in place for several
+#   turns as the shockwave starts to form, and can neither move nor be dislodged by
+#   external forces, though they may perform other actions freely.
 #
 #   Spellpower causes the spell to complete more quickly, but the damage depends
 #   entirely upon the caster's AC.
-術者自身の肉体の堅固さを引き出して運動エネルギーの衝撃波を生み出し、広い範囲の敵にダメージを与える。衝撃波ができ始めるまでの数ターンの間、術者はその場に固定され、その間に位置をずらされると呪文は取り消される。ただし、それ以外の行動は自由にとれる。
+術者自身の肉体の堅固さを引き出して運動エネルギーの衝撃波を生み出し、広い範囲の敵にダメージを与える。衝撃波ができ始めるまでの数ターンの間、術者はその場に繋ぎとめられ、移動することも外からの力で動かされることもない。ただし、それ以外の行動は自由にとれる。
 
 呪文の威力が高いほど呪文が早く完成するが、ダメージは完全に術者のACで決まる。
 %%%%
@@ -1915,8 +1922,13 @@ Hurl Torchlight spell
 # en:
 #   Hurls a gout of umbral torchlight which deals irresistible damage to living,
 #   demonic, and holy beings. The torchlight will also briefly empower any friendly
-#   undead caught in its blast and is harmless to those who worship Yredelemnul.
-陰影の松明の光の塊を投げつけ、生き物、悪魔、神聖な存在に抵抗できないダメージを与える。また、松明の光は爆発に巻き込まれた味方のアンデッドを短い間強化し、イレデレンヌルを崇拝する者には無害である。
+#   undead caught in its blast, increasing their melee damage and granting them one
+#   free action.
+#
+#   It is harmless to those who worship Yredelemnul.
+陰影の松明の光の塊を投げつけ、生き物、悪魔、神聖な存在に抵抗できないダメージを与える。また、松明の光は爆発に巻き込まれた味方のアンデッドを短い間強化し、近接攻撃のダメージを高め、1回分の行動を無償で与える。
+
+イレデレンヌルを崇拝する者には無害である。
 %%%%
 Iceblast spell
 
@@ -2081,9 +2093,9 @@ Lesser Beckoning spell
 Lightning Bolt spell
 
 # en:
-#   Fires a mighty bolt of lightning. Its damage bypasses half of defenders'
-#   armour, and it can be bounced off walls to hit targets twice.
-強力な稲妻の矢を放つ。このダメージは防御側の鎧の半分を無視し、壁に跳ね返らせて対象に2回当てることもできる。
+#   Fires a mighty penetrating bolt of lightning. Its damage bypasses half of
+#   defenders' armour, and it can be bounced off walls to hit targets twice.
+強力な貫通する稲妻の矢を放つ。このダメージは防御側の鎧の半分を無視し、壁に跳ね返らせて対象に2回当てることもできる。
 %%%%
 Magma Barrage spell
 
@@ -2179,11 +2191,11 @@ Maxwell's Capacitive Coupling spell
 # en:
 #   Gradually builds up electric charge in the caster, so long as they maintain
 #   focus (by waiting in place and not taking any other actions). When a threshold
-#   is reached, the charge couples with the nearest foe, vaporising them instantly.
-#   Higher spell power will allow the caster to accumulate charge more rapidly. The
-#   spell requires a visible target to begin accumulating charge, though a different
-#   foe may be targeted when the charge is released.
-術者が集中を保っている(その場で待機し、他の行動をとらない)限り、術者の体に少しずつ電荷を蓄えていく。電荷が限界に達すると最も近い敵と結合し、その敵をたちまち蒸発させる。呪文の威力が高いほど、術者はより速く電荷を蓄えられる。電荷を蓄え始めるには視界内に対象が必要だが、電荷を放つときには別の敵を狙ってもよい。
+#   is reached, the charge couples with the nearest visible foe, vaporising them
+#   instantly. Higher spell power will allow the caster to accumulate charge more
+#   rapidly. The spell requires a visible target to begin accumulating charge,
+#   though a different foe may be affected when the charge is released.
+術者が集中を保っている(その場で待機し、他の行動をとらない)限り、術者の体に少しずつ電荷を蓄えていく。電荷が限界に達すると、見えている最も近い敵と結合し、その敵をたちまち蒸発させる。呪文の威力が高いほど、術者はより速く電荷を蓄えられる。電荷を蓄え始めるには見えている対象が必要だが、電荷を放つときには別の敵が影響を受けることもある。
 %%%%
 Maxwell's Portable Piledriver spell
 
@@ -2393,17 +2405,17 @@ Plane Rend spell
 
 # en:
 #   Summons some of the greater threats from one of the Pits of Slime, the Elven
-#   Halls, the Vaults, the Crypt, the Tomb of Ancients, or the Realm of Zot; the
-#   specific branch varies with each cast of the spell.
-スライムの穴ぐら、エルフの大広間、宝物庫、地下墓地、太古の霊廟、ゾットの領域のいずれかから、より強大な脅威を何体か召喚する。どの分岐から呼ぶかは唱えるたびに異なる。
+#   Halls, the Abyss, the Vaults, the Crypt, the Tomb of Ancients, or the Realm of
+#   Zot; the specific branch varies with each cast of the spell.
+スライムの穴ぐら、エルフの大広間、アビス、宝物庫、地下墓地、太古の霊廟、ゾットの領域のいずれかから、より強大な脅威を何体か召喚する。どの分岐から呼ぶかは唱えるたびに異なる。
 %%%%
 Plasma Beam spell
 
 # en:
-#   Fires a penetrating beam of plasma at one of the caster's most distant foes.
-#   The ionised beam bypasses half of defenders' armour, and a second beam of fire
-#   follows in its wake.
-術者から最も遠くにいる敵の一体に向けて、貫通するプラズマの光線を放つ。電離した光線は防御側の鎧の半分を無視し、その後に続いて二本目の炎の光線が放たれる。
+#   Fires a penetrating beam of plasma at one of the caster's most distant visible
+#   foes. The ionised beam bypasses half of defenders' armour, and a second beam of
+#   fire follows in its wake.
+術者から最も遠くにいる、見えている敵の一体に向けて、貫通するプラズマの光線を放つ。電離した光線は防御側の鎧の半分を無視し、その後に続いて二本目の炎の光線が放たれる。
 %%%%
 Platinum Paragon spell
 
@@ -2446,10 +2458,9 @@ Polar Vortex spell
 #   to everyone caught in it that can only be half-mitigated by resistance to
 #   cold. Those affected will also be swept up into the air and tossed around.
 #   Only the eye of the storm is a safe place, and it follows the caster. The
-#   vortex is unable to follow the caster through long-distance translocations.
-#   The spell's effectiveness is greatly diminished in closed areas. After the
-#   vortex fades, it cannot be called forth again for a short time.
-術者の周りの空気を凍てつく渦に変え、巻き込まれた者すべてに途方もないダメージを与える。このダメージは冷気への耐性でも半分しか軽減できない。影響を受けた者は空中に巻き上げられ、振り回される。安全なのは嵐の目だけで、それは術者についていく。渦は長距離の転移では術者についていけない。閉ざされた場所では呪文の効果が大きく弱まる。渦が消えたあとは、しばらくの間再び呼び出すことができない。
+#   spell's effectiveness is greatly diminished in closed areas. After the vortex
+#   fades, it cannot be called forth again for a short time.
+術者の周りの空気を凍てつく渦に変え、巻き込まれた者すべてに途方もないダメージを与える。このダメージは冷気への耐性でも半分しか軽減できない。影響を受けた者は空中に巻き上げられ、振り回される。安全なのは嵐の目だけで、それは術者についていく。閉ざされた場所では呪文の効果が大きく弱まる。渦が消えたあとは、しばらくの間再び呼び出すことができない。
 %%%%
 Porkalator spell
 
@@ -2604,9 +2615,9 @@ Sap Magic spell
 Scorch spell
 
 # en:
-#   Scorches a random foe. Those injured by this have their resistance to fire
-#   burned away for a short time.
-無作為な敵一体を焦がす。これで傷を負った者は、短い間火炎への耐性を焼き払われる。
+#   Scorches a random visible foe. Those injured by this have their resistance to
+#   fire burned away for a short time.
+見えている無作為な敵一体を焦がす。これで傷を負った者は、短い間火炎への耐性を焼き払われる。
 %%%%
 Sculpt Simulacrum spell
 
@@ -2750,13 +2761,13 @@ Sigil of Binding spell
 
 # en:
 #   Creates two sigils nearby. Anyone who passes over them will be bound, able to
-#   act and dodge normally but unable to move away. When the effect wears off,
-#   their movement speed will rebound, giving them temporary swiftness. Swiftness
-#   from any source grants immunity to binding.
+#   act and dodge normally but unable to move away. For bound creatures other than
+#   the caster, their movement speed will rebound when the effect wears off, giving
+#   them temporary swiftness. Swiftness from any source grants immunity to binding.
 #
 #   Only one set of sigils can be maintained at a time, and they will expire
 #   prematurely if they leave your sight.
-近くに印を2つ作る。その上を通った者は束縛され、普段どおりに行動したり回避したりできるが、離れる方向には移動できなくなる。効果が切れると、その反動で移動速度が上がり、一時的に俊足になる。どのような手段によるものであれ、俊足の状態にある者は束縛を受けない。
+近くに印を2つ作る。その上を通った者は束縛され、普段どおりに行動したり回避したりできるが、離れる方向には移動できなくなる。術者以外の束縛された者は、効果が切れるとその反動で移動速度が上がり、一時的に俊足になる。どのような手段によるものであれ、俊足の状態にある者は束縛を受けない。
 
 一度に維持できる印は一組だけで、あなたの視界から外れると早めに消えてしまう。
 %%%%
@@ -3105,8 +3116,9 @@ Summon Seismosaurus Egg spell
 
 # en:
 #   Summons the egg of a brutish lizard, just on the verge of hatching. So long as
-#   there are foes nearby and the caster remains adjacent to the egg, it will hatch
-#   several turns after being summoned to wreak havoc upon its summoner's foes.
+#   there are visible foes nearby and the caster remains adjacent to the egg, it
+#   will hatch several turns after being summoned to wreak havoc upon its summoner's
+#   foes.
 #
 #   Even as a juvenile, a seismosaurus is a force to be reckoned with. It is nearly
 #   as hardy as a mountain, and its footfalls are capable of creating violent
@@ -3115,7 +3127,7 @@ Summon Seismosaurus Egg spell
 #
 #   Spell power increases the egg's durability and the strength of the seismosaur
 #   within, but not the time it takes to hatch.
-孵化寸前の、獰猛なトカゲの卵を召喚する。近くに敵がいて、術者が卵に隣接している限り、召喚から数ターン後に孵化し、召喚者の敵に大暴れする。
+孵化寸前の、獰猛なトカゲの卵を召喚する。近くに見えている敵がいて、術者が卵に隣接している限り、召喚から数ターン後に孵化し、召喚者の敵に大暴れする。
 
 幼体であっても、セイスモサウルスは侮れない存在である。山のように頑強で、その足音は激しい地震の衝撃波を生み出すことができる。衝撃波はそれぞれ飛んでいない敵にかなりのダメージを与え、ときには完全に足場を失わせることさえある。
 
@@ -3240,8 +3252,8 @@ Upheaval spell
 Vampiric Draining spell
 
 # en:
-#   Steals the life of an adjacent living creature and grants it to the caster.
-隣接する生き物の生命を奪い、術者に与える。
+#   Steals the life force from an adjacent creature and grants it to the caster.
+隣接する生き物から生命力を奪い、術者に与える。
 %%%%
 Vanquished Vanguard spell
 
@@ -3387,5 +3399,136 @@ Yara's Violent Unravelling spell
 #   blasted and heavily deformed, weakening them and reducing their armour.
 #   Summoned creatures are particularly vulnerable, as the enchantments binding
 #   them to this plane will unravel and cause them to be dismissed immediately.
-すでに魔法の効果による祝福(または呪い)を受けているモンスターに唱えると、その効果を引き裂き、破壊的な変異性の放射線の飛沫に変える。犠牲者とその隣にいる者すべてはその放射線を浴びてひどく歪み、弱体化して鎧の効果が下がる。召喚されたモンスターは特に弱く、この次元に縛りつけている魔法がほどけて、ただちに送還されてしまう。
+#   Casting this spell causes some magical contamination for the caster, enough to
+#   be dangerous after a few castings.
+すでに魔法の効果による祝福(または呪い)を受けているモンスターに唱えると、その効果を引き裂き、破壊的な変異性の放射線の飛沫に変える。犠牲者とその隣にいる者すべてはその放射線を浴びてひどく歪み、弱体化して鎧の効果が下がる。召喚されたモンスターは特に弱く、この次元に縛りつけている魔法がほどけて、ただちに送還されてしまう。この呪文を唱えると術者もいくらか魔力汚染を受け、何度か唱えると危険なほどになる。
+%%%%
+Bolt of Antimagic spell
+
+# en:
+#   Fires a penetrating bolt of ontologically-paradoxical antimagic, draining its
+#   victims' reserves of magic.
+存在論的に矛盾した反魔法の貫通する矢を放ち、当たった相手の魔力の蓄えを吸い取る。
+%%%%
+Bolster spell
+
+# en:
+#   Enhances the caster's physical form, greatly increasing the damage they deal in
+#   melee as well as their resistance to all elements.
+術者の肉体を強化し、近接攻撃で与えるダメージと、あらゆる属性への耐性を大きく高める。
+%%%%
+Cage of Brambles spell
+
+# en:
+#   Causes walls of thorny brambles to grow rapidly in a ring around all nearby
+#   enemies. The caster's allies may fire projectiles through these briars without
+#   hinderance, but anyone else may find removing them rather painful.
+近くにいるすべての敵の周りを輪のように囲んで、棘だらけの茨の壁を急速に生やす。術者の味方はこの茨越しに妨げなく飛び道具を放てるが、それ以外の者が取り除こうとするとかなり痛い目にあうだろう。
+%%%%
+Dragon Veins spell
+
+# en:
+#   Allows the caster to tap into ley lines of elemental energy which pervade the
+#   dungeon and channel their destructive power against enemies. Casting it exposes
+#   up to four dragon veins on adjacent floor tiles - one corresponding to each of
+#   fire, ice, air, and earth magic. Stepping onto any of them will trigger an
+#   immediate destructive spellcast at the cost of 1 MP, targeting up to 3 random
+#   enemies with an additional property that depends on the element tapped into:
+#
+#   Fire (West): Prioritises enemies with the least health. Leaves behind brief fire
+#   clouds when it kills something.
+#
+#   Ice (East): Prioritises enemies with the most health. Briefly freezes them,
+#   slowing their movement.
+#
+#   Air (North): Prioritises the most distant enemies. Unlike the other 3 elements,
+#   does full damage even to distant targets.
+#
+#   Earth (South): Prioritises the closest enemies. Strikes one fewer target and
+#   does greatly reduced damage to flying creatures, but enemies hit at close range
+#   may be staggered.
+#
+#   You may channel from up to two of these dragon veins before the spell expires.
+迷宮に張りめぐらされた元素の力の地脈を術者が引き出し、その破壊の力を敵に向けられるようにする。唱えると、隣接する床に最大4本の竜脈が現れる。それぞれが火、氷、風、地の魔法のひとつに対応している。そのいずれかに踏み込むと、MPを1消費して即座に破壊の呪文が放たれ、無作為な敵を最大3体狙う。その呪文は、引き出した元素に応じた追加の性質を持つ:
+
+火(西): 体力が最も少ない敵を優先して狙う。敵を倒すと、短い間火の雲を残す。
+
+氷(東): 体力が最も多い敵を優先して狙う。短い間敵を凍らせ、移動を遅くする。
+
+風(北): 最も遠くにいる敵を優先して狙う。他の3つの元素と違い、遠くの標的にも全ダメージを与える。
+
+地(南): 最も近くにいる敵を優先して狙う。狙う標的は1体少なく、飛んでいる生き物へのダメージは大幅に減るが、近距離で当たった敵をよろめかせることがある。
+
+呪文の効果が切れるまでに、これらの竜脈のうち2本まで力を引き出せる。
+%%%%
+Ice Thorns spell
+
+# en:
+#   Causes a ring of sharp icy thorns to sprout from the ground around a targeted
+#   enemy. These thorns deal damage to any non-flying creature which steps on them
+#   and then crumble away.
+#
+#   The caster can step onto their own thorns without harm (but they will still
+#   crumble when doing so).
+狙った敵の周りの地面から、鋭い氷の棘を輪のように生やす。棘は踏んだ飛んでいない生き物にダメージを与え、その後崩れ去る。
+
+術者は自分の棘を踏んでも傷つかない(ただし、踏んだ棘はやはり崩れ去る)。
+%%%%
+Murky Legion spell
+
+# en:
+#   Summons some glowmurk ghasts, which spread both magical contamination and
+#   shallow water in a single attack before disappearing.
+淀光の亡霊を何体か召喚する。亡霊は一度の攻撃で魔力汚染と浅い水の両方をまき散らし、そして消える。
+%%%%
+Phase Shift spell
+
+# en:
+#   Shifts the caster's body slightly out of phase with normal space, causing their
+#   exact position to become blurry and indistinct. Any attackers without
+#   supernaturally acute vision will have a much harder time hitting them and also
+#   be unable to assess the degree of their injuries.
+術者の体を通常の空間から位相をわずかにずらし、正確な位置をぼやけた不確かなものにする。超自然的に鋭い視覚を持たない攻撃者は、術者に攻撃を当てるのがはるかに難しくなり、術者がどれだけ傷ついているかも分からなくなる。
+%%%%
+Sirocco spell
+
+# en:
+#   Unleashes a gust of searingly hot wind, burning up to 3 adjacent creatures and
+#   blowing them backwards. Alas, the capricious winds left swirling around those
+#   creatures will also speed their movements for several turns afterward.
+#
+#   This spell cannot be recast for several turns and moving will delay its recharge.
+灼けつくような熱風を一陣吹きつけ、隣接する最大3体の生き物を焼いて後ろへ吹き飛ばす。ただし、その生き物たちの周りに渦巻き残った気まぐれな風は、その後数ターンの間、彼らの移動を速めてしまう。
+
+この呪文は数ターンの間再び唱えることができず、移動すると再使用までの時間が延びる。
+%%%%
+Stampede spell
+
+# en:
+#   Charges rapidly in a straight line towards a foe. The user will move at double
+#   speed in that direction each turn afterward, attacking any enemies in their path
+#   with increased damage and accuracy and pushing them backward, until they either
+#   become unable to move or have overshot their target.
+#
+#   Can only be used while their target is standing in a compass direction from the
+#   user.
+敵に向かって一直線に素早く突進する。使用者はその後、毎ターンその方向へ2倍の速さで移動し、進路上の敵を高いダメージと命中率で攻撃して後ろへ押し戻す。これは移動できなくなるか、標的を通り過ぎるまで続く。
+
+標的が使用者から見て8方位のいずれかの方向にいるときにしか使えない。
+%%%%
+Ufetubi Swarm spell
+
+# en:
+#   Summons a group of berserk ufetubi; irksome minor demons who will rapidly swarm
+#   and surround the caster's enemies.
+バーサーク状態のウフェトゥビの群れを召喚する。ウフェトゥビは厄介な下級の悪魔で、術者の敵に素早く群がって取り囲む。
+%%%%
+Touch of Paradox spell
+
+# en:
+#   Unmoors a random nearby ally from space, granting it Manifold Assault as a
+#   natural ability (which permits it to strike many distant foes with a single
+#   melee attack that can't miss), and also giving it a chance to blink when it uses
+#   such.
+近くにいる無作為な味方一体を空間から解き放ち、生来の能力として多重攻撃(一度の近接攻撃で、遠くの多くの敵を外すことなく打てる)を与える。また、それを使ったときに瞬間移動することもあるようにする。
 %%%%

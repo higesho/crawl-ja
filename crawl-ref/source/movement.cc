@@ -290,16 +290,15 @@ static bool _check_confused_attack(bool stationary)
 
     if (bad_mons)
     {
-        string prompt = "";
-        prompt += "Are you sure you want to ";
-        prompt += !stationary ? "stumble around" : "swing wildly";
-        prompt += " while confused and next to ";
-
-        string name = remove_prepended_the(bad_mons->name(DESC_PLAIN));
-        if (!starts_with(bad_adj, "your"))
-            bad_adj = "the " + bad_adj;
-        prompt += bad_adj + name + bad_suff;
-        prompt += "?";
+        // 日本語の語順に合わせて、動作ごとに文を分けている。
+        // bad_adj は日本語の連体修飾(「あなたの従者である」など)
+        const string name = bad_adj + bad_mons->name(DESC_PLAIN) + bad_suff;
+        string prompt = make_stringf(!stationary
+            ? jtransc("Are you sure you want to stumble around while confused "
+                      "and next to %s?")
+            : jtransc("Are you sure you want to swing wildly while confused "
+                      "and next to %s?"),
+            name.c_str());
 
         if (penance)
             prompt += jtrans("This could place you under penance!");
@@ -538,8 +537,8 @@ bool prompt_dangerous_portal(dungeon_feature_type ftype)
                      "Continue?"), abyss_default_depth(true)).c_str(), false, 'n');
     }
     case DNGN_ENTER_GULCH:
-        return yesno("If you enter this portal, the magical contamination on the "
-                     "other side will temporarily mutate you thrice. Continue?", false, 'n');
+        return yesno(jtransc("If you enter this portal, the magical contamination on the "
+                     "other side will temporarily mutate you thrice. Continue?"), false, 'n');
     default:
         return true;
     }
@@ -750,7 +749,7 @@ void east_wind_expose_monster(monster* mon)
     if (!mon->is_firewood() && !mon->wont_attack())
     {
         if (!mon->has_ench(ENCH_EXPOSED) && you.can_see(*mon))
-            mprf("A bitter wind exposes %s.", mon->name(DESC_THE).c_str());
+            mprf(jtransc("A bitter wind exposes %s."), mon->name(DESC_THE).c_str());
         mon->add_ench(mon_enchant(ENCH_EXPOSED, &you, random_range(30, 50)));
     }
 }
@@ -780,13 +779,13 @@ static bool _check_beholders(const coord_def& pos, bool quiet = false)
     if (monster* beholder = you.get_beholder(pos))
     {
         if (!quiet)
-            mprf("You cannot move away from %s!", beholder->name(DESC_THE).c_str());
+            mprf(jtransc("You cannot move away from %s!"), beholder->name(DESC_THE).c_str());
         return true;
     }
     else if (monster* fearmonger = you.get_fearmonger(pos))
     {
         if (!quiet)
-            mprf("You cannot move closer to %s!", fearmonger->name(DESC_THE).c_str());
+            mprf(jtransc("You cannot move closer to %s!"), fearmonger->name(DESC_THE).c_str());
         return true;
     }
 
@@ -813,7 +812,7 @@ static void _xom_do_spellstride(const coord_def& pos)
     if (monster* mon = create_monster(mg))
     {
         mon->props[SPELL_DMG_OVERRIDE_KEY] = dmg;
-        mprf("You trail magic in your wake.");
+        mpr(jtrans("You trail magic in your wake."));
     }
 
     pay_mp(1);
@@ -1095,10 +1094,19 @@ static bool _handle_player_step(const coord_def& targ, int& delay, const int del
             const monster* current = monster_at(you.pos());
             if (!current || !fedhas_passthrough(current))
             {
-                mprf("You %s slowly and carefully through the %s.",
-                        _get_move_verb(rampaging).c_str(),
-                    mons_genus(mon->type) == MONS_FUNGUS ? "fungus"
-                                                         : "plants");
+                // 移動の動詞は「歩いて移動」などの名詞形([move verb]、player.txt)
+                const string verb = tagged_jtrans("[move verb]",
+                                                  _get_move_verb(rampaging));
+                if (mons_genus(mon->type) == MONS_FUNGUS)
+                {
+                    mprf(jtransc("You %s slowly and carefully through the fungus."),
+                         verb.c_str());
+                }
+                else
+                {
+                    mprf(jtransc("You %s slowly and carefully through the plants."),
+                         verb.c_str());
+                }
             }
         }
         else
@@ -1244,10 +1252,12 @@ void move_player_action(coord_def move)
     // Print a message, if rampaging.
     if (num_steps > 1 && mon_target)
     {
-        mprf("You %s towards %s%s!",
-                move_verb.c_str(),
+        // 日本語の語順に合わせて引数を入れ替えている(相手、速さ、移動の動詞)。
+        // move_verb は check_moveto() に渡すので英語のまま
+        mprf(jtransc("You %s towards %s%s!"),
                 mon_target->name(DESC_THE, true).c_str(),
-                did_tailwind ? " with incredible speed" : "");
+                did_tailwind ? jtransc(" with incredible speed") : "",
+                tagged_jtrans("[move verb]", move_verb).c_str());
 
         // Prevent full-LoS stabbing with Seven League Boots.
         if (you.unrand_equipped(UNRAND_SEVEN_LEAGUE_BOOTS))

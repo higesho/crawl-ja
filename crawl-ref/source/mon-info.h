@@ -537,6 +537,8 @@ protected:
     string _mname_j() const;
     string _base_name() const;
     string _apply_adjusted_description(description_level_type desc, const string& s) const;
+    string _apply_adjusted_description_j(description_level_type desc, const string& s) const;
+    vector<string> _attributes(bool ja) const;
 
     void _populate_as_generic();
     void _add_name_info(const monster* m, int milev);

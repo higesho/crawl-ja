@@ -532,9 +532,9 @@ static void _handle_xom_mannequins(int time_taken)
                 god_speaks(GOD_XOM, getSpeakString("Xom mannequin gift").c_str());
 
             if (created_count > 1)
-                mpr("Some mannequins begin to dance....");
+                mpr(jtrans("Some mannequins begin to dance...."));
             else if (created_count > 0)
-                mpr("A mannequin begins to dance....");
+                mpr(jtrans("A mannequin begins to dance...."));
 
             you.props.erase(XOM_MANNEQUIN_TROUPE);
         }
@@ -566,7 +566,7 @@ static void _handle_xom_battleshape()
         if (battleshape = create_monster(mg))
         {
             you.props[CHAOS_BATTLESHAPE_KEY].get_int() = battleshape->mid;
-            mprf("A chaotic battlecube coalesces beside you.");
+            mpr(jtrans("A chaotic battlecube coalesces beside you."));
         }
     }
     // If a battleshape exists and the battle is over, start to time it out.
@@ -608,7 +608,7 @@ void player_reacts_to_monsters()
         if (you.constricted_type == CONSTRICT_ROOTS)
             mprf(jtransc("The roots around you sink back into the ground."));
         else if (you.constricted_type == CONSTRICT_BVC)
-            mprf("The zombie hands constricting you return to the earth.");
+            mpr(jtrans("The zombie hands constricting you return to the earth."));
 
         you.stop_being_constricted(true);
     }
@@ -1201,7 +1201,7 @@ static void _decrement_durations()
 
     if (you.duration[DUR_MEDUSA_COOLDOWN] && you.hp == you.hp_max)
     {
-        mprf(MSGCH_DURATION, "You feel your defences recover.");
+        mprf(MSGCH_DURATION, jtransc("You feel your defences recover."));
         you.duration[DUR_MEDUSA_COOLDOWN] = 0;
     }
 

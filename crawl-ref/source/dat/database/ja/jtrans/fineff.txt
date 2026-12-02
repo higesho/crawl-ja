@@ -106,3 +106,51 @@ You consecrate your suffering and invoke the rites of blood!
 
 あなたは己の苦痛を捧げ、血の儀式を執り行った！
 %%%%
+# 0.35 で増えた文
+%s of the Royal Jelly's fragments survive.
+
+『ロイヤルジェリー』の破片のうち%s体がまだ生き残っている。
+%%%%
+%s breaks apart into shimmering stars!
+
+%sはきらめく星々となって砕け散った！
+%%%%
+# 引数: 持ち主の(〜の)、[shooting star]weapon/orb の訳
+%s %s unleashes a flurry of shooting stars!
+
+%s%sから流れ星が次々と放たれた！
+%%%%
+[shooting star]weapon
+
+武器
+%%%%
+[shooting star]orb
+
+宝珠
+%%%%
+ unleashes a burst of psychic force!
+
+は念動力の波動を解き放った！
+%%%%
+# 引数: "and slip away " の訳または空
+You shed your tail %sto distract predators!
+
+あなたは捕食者の気をそらすために尻尾を切り離し%sた！
+%%%%
+and slip away
+
+、するりと逃れ
+%%%%
+Your assassin centipede leaps free of your %s with a hiss!
+
+暗殺ムカデがシュッと音を立ててあなたの%sから飛び出した！
+%%%%
+Your assassin centipede withers and dies.
+
+暗殺ムカデは萎びて死んだ。
+%%%%
+# knockback() の原因名(actor.cc で [zap] 付きで引く)
+[zap]psychic force
+
+念動力
+%%%%

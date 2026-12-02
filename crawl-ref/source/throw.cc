@@ -860,14 +860,16 @@ static void _player_shoot(ranged_attack_beam &pbolt, bool allow_salvo)
     const bool do_salvo = allow_salvo
                             && (you.duration[DUR_SALVO] && is_range_weapon(item)
                                 || is_unrandom_artefact(item, UNRAND_ZEPHYR));
-    const string proj_name = do_salvo ? make_stringf("a salvo of %ss", pbolt.atk.projectile_name().c_str())
-                                      : article_a(pbolt.atk.projectile_name()).c_str();
+    // 日本語版: 投射物の名前は [zap] で訳す(冠詞・複数形は不要)
+    const string proj_name = do_salvo
+        ? make_stringf(jtransc("a salvo of %ss"), zap_name_jc(pbolt.atk.projectile_name()))
+        : zap_name_j(pbolt.atk.projectile_name());
 
     // Create message.
-    mprf("You %s %s%s.",
-          is_thrown ? "throw" : "shoot" ,
-          proj_name.c_str(),
-          you.current_vision == 0 ? " into the darkness" : "");
+    // 日本語の語順に合わせて引数を入れ替えている(暗闇へ、投射物)
+    mprf(jtransc(is_thrown ? "You throw %s%s." : "You shoot %s%s."),
+          you.current_vision == 0 ? jtransc(" into the darkness") : "",
+          proj_name.c_str());
 
     pbolt.beam.set_is_tracer(false);
 

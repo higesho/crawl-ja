@@ -5887,7 +5887,7 @@ bool shoot_through_actor(const actor* agent, const actor* target, bool announce)
         if (agent->is_player() && testbits(mon->flags, MF_GUARDIAN))
         {
             if (announce)
-                mpr("Your guardian avoids your attack.");
+                mpr(jtrans("Your guardian avoids your attack."));
             return true;
         }
 
@@ -5974,7 +5974,7 @@ bool could_harm(const actor* agent, const actor* target, bool announce_important
     {
         if (announce_mundane && you.can_see(*target))
         {
-            string msg = make_stringf(" permits no harm to come to the repentant %s.",
+            string msg = make_stringf(jtransc(" permits no harm to come to the repentant %s."),
                                       target->name(DESC_PLAIN).c_str());
             simple_god_message(msg.c_str());
         }

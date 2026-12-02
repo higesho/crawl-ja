@@ -64,3 +64,21 @@ Prayed at the altar of an unknown god.
 
 未知の神の祭壇で祈った。
 %%%%
+# 0.35 で増えた文
+# %s は下の 2 つを「か」でつないだもの
+Praying here may force you to %s. Pray anyway?
+
+ここで祈ると、%sことになるかもしれません。それでも祈りますか？
+%%%%
+leave your current form
+
+今の変身を解く
+%%%%
+remove some of your equipment
+
+装備の一部を外す
+%%%%
+%s dispels your loathsome form.
+
+%sはあなたの忌まわしい姿を払いのけた。
+%%%%

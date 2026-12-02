@@ -790,3 +790,60 @@ __NONE
 
 に試薬を投げつけ
 %%%%
+# 0.35 で増えた文
+You can't see anything to fire at!
+
+撃つ対象が見えない！
+%%%%
+You can't see anything to scorch!
+
+焦がせる対象が見えない！
+%%%%
+You cannot harm %s.
+
+あなたは%sを傷つけられない。
+%%%%
+A giggling sprite leaps out and plays with %s.
+
+クスクス笑う妖精が飛び出し、%sとじゃれ合った。
+%%%%
+You can't see a target there. Cast anyway?
+
+そこには対象が見えない。それでも呪文を唱えますか？
+%%%%
+Your magnetic shrapnel fails to attach to any target and your spell fizzles.
+
+磁化した破片はどの対象にも付着せず、呪文は立ち消えた。
+%%%%
+You anchor yourself in place and focus your resilience into a mighty blast.
+
+あなたはその場に踏みとどまり、自らの堅牢さを強大な爆風へと集中させはじめた。
+%%%%
+You can't tap into the dragon vein in your current state.
+
+今の状態では竜脈の力を引き出せない。
+%%%%
+You don't have enough magical energy left to tap into this dragon vein.
+
+この竜脈の力を引き出すだけの魔力が残っていない。
+%%%%
+You attempt to draw power from the ground, but there is nothing in range to harm.
+
+あなたは大地から力を引き出そうとしたが、範囲内に傷つけられる相手がいない。
+%%%%
+You draw %s magic from the ground and channel it!
+
+あなたは大地から%sの魔力を引き出し、解き放った！
+%%%%
+[zap]blast of jade fragments
+
+翡翠の破片
+%%%%
+[zap]blast of jade shards
+
+翡翠の破片
+%%%%
+[stop attack prompt]create a bog
+
+の周りを沼地に変え
+%%%%

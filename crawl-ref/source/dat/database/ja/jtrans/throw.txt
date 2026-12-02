@@ -104,3 +104,7 @@ You hear a hand cannon's boom.
 
 あなたはハンドキャノンの轟音を耳にした。
 %%%%
+a salvo of %ss
+
+%sの一斉射撃
+%%%%

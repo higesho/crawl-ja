@@ -2,6 +2,7 @@
 
 #ifdef USE_TILE_LOCAL
 
+#include "database.h"
 #include "tilereg-stat.h"
 
 #include "command.h"
@@ -50,7 +51,8 @@ bool StatRegion::update_tip_text(string& tip)
 
     const int status = status_light_at(m_mouse_cell.x, m_mouse_cell.y);
     status_info inf;
-    if (status >= 0 && fill_status_info(status, inf))
+    // 日本語版: 説明は英語の light_text をキーに引くので英語のまま埋める
+    if (status >= 0 && fill_status_info_en(status, inf))
     {
         // Strip any formatting, as the tooltip doesn't handle it.
         tip = formatted_string::parse_string(

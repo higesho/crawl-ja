@@ -244,3 +244,11 @@ protects your slime from harm.
 
 は植物が傷つくのを防いだ。
 %%%%
+Your guardian avoids your attack.
+
+あなたの守護者はあなたの攻撃をかわした。
+%%%%
+ permits no harm to come to the repentant %s.
+
+は悔い改めた%sに危害が及ぶことを許さない。
+%%%%

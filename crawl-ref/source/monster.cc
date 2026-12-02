@@ -854,8 +854,8 @@ void monster::equip_message(item_def &item) const
 
 void monster::unequip_weapon_message(item_def &item) const
 {
-    const string str = " unwields " +
-                        item.name(DESC_A, false, false, true, false) + ".";
+    const string str = make_stringf(jtransc(" unwields %s."),
+                        item.name(DESC_A, false, false, true, false).c_str());
     const bool need_msg = simple_monster_message(*this, str.c_str());
 
     const int brand = get_weapon_brand(item);
@@ -892,8 +892,8 @@ void monster::unequip_weapon_message(item_def &item) const
 
 void monster::unequip_armour_message(item_def &item) const
 {
-    const string str = " takes off " +
-                        item.name(DESC_A) + ".";
+    const string str = make_stringf(jtransc(" takes off %s."),
+                                    item.name(DESC_A).c_str());
     simple_monster_message(*this, str.c_str());
 }
 
@@ -5408,9 +5408,9 @@ bool monster::doom(int amount)
         enchant_type ench = random_choose(ENCH_SLOW, ENCH_VITRIFIED, ENCH_WEAK, ENCH_BLIND, ENCH_DRAINED);
         if (you.can_see(*this))
         {
-            mprf("Doom befalls %s, leaving %s %s.", name(DESC_THE).c_str(),
-                 pronoun(PRONOUN_OBJECTIVE).c_str(),
-                 ench == ENCH_DRAINED ? "deeply drained" :
+            // 日本語版: 代名詞の引数は不要なので外している
+            mprf(jtransc("Doom befalls %s, leaving it %s."), name(DESC_THE).c_str(),
+                 ench == ENCH_DRAINED ? jtransc("deeply drained") :
                  description_for_ench(ench).c_str());
         }
 
@@ -6259,7 +6259,7 @@ void monster::react_to_damage(const actor *oppressor, int damage,
     {
         if (you.can_see(*this))
         {
-            mprf("A bracing wind gives %s the strength to keep fighting!",
+            mprf(jtransc("A bracing wind gives %s the strength to keep fighting!"),
                  name(DESC_THE).c_str());
             add_ench(mon_enchant(ENCH_REGENERATION, this, random_range(80, 110)));
             add_ench(mon_enchant(ENCH_ORB_COOLDOWN, this, random_range(550, 750)));

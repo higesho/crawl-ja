@@ -222,6 +222,7 @@ int show_description(const describe_info &inf, const tile_def *tile,
                                    || lastch == CK_LEFT || lastch == CK_RIGHT))
         {
             desc_sw->current() = more_sw->current() = 1 - desc_sw->current();
+        }
         else if (!extra.empty() && lastch == '!')
         {
             show_extra = !show_extra;
@@ -1108,10 +1109,19 @@ static string _describe_demon(const string& name, bool flying, colour_t colour,
     // 文に分けて組み立てる。部位の訳は [demon *] タグ付きキー。
     ostringstream description;
 
+    // descriptor はゾムが作る王の "most pitiful"(xom.cc)。訳は [pan lord desc]。
+    // 日本語の語順に合わせて名前を先に渡す
     if (!descriptor.empty())
-        description << "One of the " << descriptor << " lords of Pandemonium, " << name << " has ";
+    {
+        description << make_stringf(jtransc("%s, one of the %s lords of Pandemonium."),
+                           name.c_str(),
+                           tagged_jtrans("[pan lord desc]", descriptor).c_str());
+    }
     else
-        description << "One of the many lords of Pandemonium, " << name << " has ";
+    {
+        description << make_stringf(jtransc("One of the many lords of Pandemonium, %s."),
+                                    name.c_str());
+    }
 
     const string body = tagged_jtrans("[demon body]",
                                       HRANDOM_ELEMENT(body_types, 2));
@@ -1141,7 +1151,7 @@ static string _describe_demon(const string& name, bool flying, colour_t colour,
         description << jtrans(" It changes colour whenever you look at it.");
 
     if (!descriptor.empty())
-        description << "\n\nIt seems like it would really prefer not to be here right now.";
+        description << jtrans_notrim("\n\nIt seems like it would really prefer not to be here right now.");
 
     return description.str();
 }
@@ -1338,9 +1348,10 @@ static string _your_skill_desc(skill_type skill, bool show_target_button,
 static string _xl_cost_desc(int experience)
 {
     const int level_diff = xp_to_level_diff(experience / 10, 10);
-    return make_stringf("%s %d.%d XLs",
-                        (you.experience_level + (level_diff + 9) / 10) > 27
-                            ? "the equivalent of" : "about",
+    // 日本語版: 「経験レベルおよそ%d.%d分」の形を辞書で引く
+    return make_stringf(jtransc((you.experience_level + (level_diff + 9) / 10) > 27
+                                ? "the equivalent of %d.%d XLs"
+                                : "about %d.%d XLs"),
                         level_diff / 10, level_diff % 10);
 }
 
@@ -1376,10 +1387,9 @@ static string _skill_target_desc(skill_type skill, int scaled_target,
     else
         description += make_stringf(jtransc("At a training level of %d%% "), training);
 
-    const bool equiv = (you.experience_level + (level_diff + 9) / 10) > 27;
     description += make_stringf(
-        "you %sreach %d.%d in %s.",
-            hypothetical ? "would " : "",
+        jtransc(hypothetical ? "you would reach %d.%d in %s."
+                             : "you reach %d.%d in %s."),
             scaled_target / 10, scaled_target % 10,
             _xl_cost_desc(diffs.skill_experience).c_str());
     if (you.wizard)
@@ -1402,7 +1412,7 @@ static void _append_skill_target_desc(string &description, skill_type skill,
     scaled_target = min(scaled_target, 270);
     if (!base && skill_points_for_level(skill, scaled_target) < 0)
     {
-        description += prefix + make_stringf("You cannot currently reach %d.%d.",
+        description += prefix + make_stringf(jtransc("You cannot currently reach %d.%d."),
                                              scaled_target / 10,
                                              scaled_target % 10);
         return;
@@ -1649,17 +1659,19 @@ static void _append_penalty(string &description, const item_def *source,
     if (!source)
         return;
     description += "\n";
-    description += uppercase_first(source->name(DESC_YOUR));
+    const string name = source->name(DESC_YOUR);
 
     if (penalty >= penalty_scale)
     {
-        description += make_stringf(" slows your attacks with this weapon by %.1f",
-                       penalty / (10.0f * penalty_scale));
+        description += make_stringf(jtransc("%s slows your attacks with this weapon by %.1f."),
+                       name.c_str(), penalty / (10.0f * penalty_scale));
     }
     else
-        description += " slightly slows your attacks with this weapon";
-
-    description += ".";
+    {
+        description += make_stringf(
+            jtransc("%s slightly slows your attacks with this weapon."),
+            name.c_str());
+    }
 }
 
 // Max damage from a magical staff with a given amount of staff & evo skill
@@ -1711,9 +1723,9 @@ static string _player_staff_damage_string(const item_def &item)
     // "normally" get some without training Evocations.
     if (you.get_mutation_level(MUT_NO_ARTIFICE))
     {
-        return make_stringf("Your inability to use magical devices prevents you"
-                            " from drawing on the full power of this staff in "
-                            "melee.");
+        return jtrans("Your inability to use magical devices prevents you"
+                      " from drawing on the full power of this staff in "
+                      "melee.");
     }
 
     const stave_type staff = static_cast<stave_type>(item.sub_type);
@@ -1725,19 +1737,23 @@ static string _player_staff_damage_string(const item_def &item)
 
     if (proc_chance == 0 || maxdam == 0)
     {
-        return make_stringf("Your skills are insufficient to deal any "
-                            "additional %s damage using this staff.",
-                            _staff_damage_type_string(staff).c_str());
+        return make_stringf(jtransc("Your skills are insufficient to deal any "
+                                    "additional %s damage using this staff."),
+                            tagged_jtransc("[staff dam]",
+                                           _staff_damage_type_string(staff)));
     }
 
-    return make_stringf("At your current Evocations and %s skills, it has a "
-                        "%d%% chance to deal up to %d additional %s damage%s.",
-                        skill_name(staff_skill(staff)),
+    // 日本語: 地の杖は「ダメージ」の後ろに「(飛行中の相手には軽減される)」を付ける
+    return make_stringf(jtransc("At your current Evocations and %s skills, it has a "
+                                "%d%% chance to deal up to %d additional %s damage%s."),
+                        skill_name_jc(staff_skill(staff)),
                         proc_chance,
                         maxdam,
-                        _staff_damage_type_string(staff).c_str(),
-                        staff == STAFF_EARTH ? " that is resisted by flying"
-                        : "");
+                        tagged_jtransc("[staff dam]",
+                                       _staff_damage_type_string(staff)),
+                        staff == STAFF_EARTH
+                            ? jtransc(" that is resisted by flying")
+                            : "");
 }
 
 static void _append_weapon_stats(string &description, const item_def &item)
@@ -1783,7 +1799,7 @@ static void _append_weapon_stats(string &description, const item_def &item)
                             body_armour_penalty, penalty_scale);
         }
         else
-            would_slow.push_back("heavy armour");
+            would_slow.push_back(tagged_jtrans("[would slow]", "heavy armour"));
     }
 
     const item_def *shield = you.shield();
@@ -1797,15 +1813,18 @@ static void _append_weapon_stats(string &description, const item_def &item)
                             you.adjusted_shield_penalty(penalty_scale), penalty_scale);
         }
         else
-            would_slow.push_back("a shield");
+            would_slow.push_back(tagged_jtrans("[would slow]", "a shield"));
     }
 
     if (!would_slow.empty())
     {
-        description += "\nWearing "
-                       + comma_separated_line(would_slow.begin(),
-                                              would_slow.end(), " or ")
-                       + " would reduce your attack speed with this weapon.";
+        // 日本語: 「重い鎧や盾を身に着けると〜」
+        const string slow_j = join_strings(would_slow.begin(),
+                                           would_slow.end(),
+                                           tagged_jtransc("[would slow]", "or"));
+        description += make_stringf(
+            jtrans_notrimc("\nWearing %s would reduce your attack speed with this weapon."),
+            slow_j.c_str());
     }
 
     const bool want_player_stats = !is_useless_item(item) && crawl_state.need_save;
@@ -2134,8 +2153,8 @@ static string _equipment_property_change_description(const item_def &item,
     if (item.base_type == OBJ_ARMOUR && get_armour_slot(item) != SLOT_OFFHAND
         || cur.ac != next.ac)
     {
-        description += "\nYour AC would "
-                       + _describe_point_diff(cur.ac, next.ac) + ".";
+        description += make_stringf(jtrans_notrimc("\nYour AC would %s."),
+                           _describe_point_diff(cur.ac, next.ac).c_str());
     }
 
     // Always display EV line on non-orb armour, even if there is no change
@@ -2143,15 +2162,15 @@ static string _equipment_property_change_description(const item_def &item,
     if (item.base_type == OBJ_ARMOUR && item.sub_type != ARM_ORB
         || cur.ev != next.ev)
     {
-        description += "\nYour EV would "
-                       + _describe_point_diff(cur.ev, next.ev) + ".";
+        description += make_stringf(jtrans_notrimc("\nYour EV would %s."),
+                           _describe_point_diff(cur.ev, next.ev).c_str());
     }
 
     // Always display SH line on shields, even if there is no change
     if (is_shield(item) || cur.sh != next.sh)
     {
-        description += "\nYour SH would "
-                       + _describe_point_diff(cur.sh, next.sh) + ".";
+        description += make_stringf(jtrans_notrimc("\nYour SH would %s."),
+                           _describe_point_diff(cur.sh, next.sh).c_str());
     }
 
     if (fail_change != 0)
@@ -2184,8 +2203,8 @@ static string _equipment_property_change_description(const item_def &item,
     {
         // We round attack delay to the nearest aut to match what is displayed
         // elsewhere.
-        description += "\nYour attack delay would "
-            + _describe_point_diff(cur.delay / 10, next.delay / 10, true) + ".";
+        description += make_stringf(jtrans_notrimc("\nYour attack delay would %s."),
+            _describe_point_diff(cur.delay / 10, next.delay / 10, true).c_str());
     }
 
     return description;
@@ -2239,9 +2258,11 @@ static string _spell_fail_change_list(FixedVector<int, MAX_KNOWN_SPELLS> cur_fai
 
     // Otherwise, generate a complete list of all non-trivial changes
     string desc;
-    desc = make_stringf("%s, your spell failure would %s:\n",
-                        condition.c_str(),
-                        fail_change < 0 ? "worsen" : "improve");
+    // condition は呼び出し側で訳した「このアイテムを外すと」など
+    desc = make_stringf(jtrans_notrimc(fail_change < 0
+                            ? "%s, your spell failure would worsen:\n"
+                            : "%s, your spell failure would improve:\n"),
+                        condition.c_str());
 
     // Sort spells by degree of change in their fail rates (and then by
     // absolute fail rate after that)
@@ -2303,8 +2324,8 @@ static string _spell_fail_change_description(const item_def &item,
         new_fail = you.preview_stats_with_specific_item(100, item).fail;
 
     return _spell_fail_change_list(_spell_fail_rates(), new_fail,
-                                   make_stringf("If you %s this item",
-                                                remove ? "removed" : "equipped"));
+                                   jtrans(remove ? "If you removed this item"
+                                                 : "If you equipped this item"));
 }
 
 static string _equipment_property_change(const item_def &item)
@@ -2490,10 +2511,10 @@ static string _warlock_mirror_reflect_desc()
     const int reflect_chance_numer = (100 - (scaled_SH % 100)) * SH * omnireflect_chance_denom(SH+1) + (scaled_SH % 100) * (SH+1) * omnireflect_chance_denom(SH);
     const int reflect_chance_denom = omnireflect_chance_denom(SH) * omnireflect_chance_denom(SH+1);
     const int reflect_chance = reflect_chance_numer / reflect_chance_denom;
-    return "\n\nWith your current SH, it has a " + to_string(reflect_chance * 2 / 5) +
-           "% chance to reflect explosive projectiles and a " + to_string(reflect_chance) +
-           "% chance to reflect attacks against your willpower and other normally "
-           "unblockable effects.";
+    return make_stringf(jtrans_notrimc("\n\nWith your current SH, it has a %d%% "
+           "chance to reflect explosive projectiles and a %d%% chance to reflect "
+           "attacks against your willpower and other normally unblockable effects."),
+           reflect_chance * 2 / 5, reflect_chance);
 }
 
 static string _armour_ego_key(special_armour_type ego)
@@ -2608,8 +2629,9 @@ static string _describe_armour(const item_def &item, bool verbose, bool monster)
             const int evp = -property(item, PARM_EVASION);
             const char* cumber_desc = evp < 100 ? "slightly " :
                                       evp > 100 ? "greatly " : "";
+            description += "\n\n";
             description += make_stringf(
-                "\n\nIt is cumbersome to wear, and %simpedes the evasion, "
+                jtransc("It is cumbersome to wear, and %simpedes the evasion, "
                 "spellcasting ability, and attack speed of the wearer. "
                 "These penalties are reduced by the wearer's Shields skill "
                 "and Strength; mastering Shields eliminates penalties."),
@@ -2762,7 +2784,7 @@ static string _rarity_to_str(item_rarity_type rarity)
     case RARITY_VERY_COMMON:
         return tagged_jtrans("[rarity]", "very common");
     case RARITY_NONE:
-        return "not found normally";
+        return tagged_jtrans("[rarity]", "not found normally");
     default:
         return "buggy";
     }
@@ -2777,12 +2799,12 @@ string describe_item_rarity(const item_def &item, bool terse)
         return desc;
 
     if (rarity == RARITY_NONE)
-        return "It cannot be found normally.";
+        return jtrans("It cannot be found normally.");
     else
     {
-        return make_stringf("It is %s %s.",
-                            article_a(desc).c_str(),
-                            item.base_type == OBJ_POTIONS ? "potion" : "scroll");
+        return make_stringf(jtransc(item.base_type == OBJ_POTIONS
+                                        ? "It is %s potion." : "It is %s scroll."),
+                            desc.c_str());
     }
 }
 
@@ -2871,12 +2893,16 @@ static string _describe_item_curse(const item_def &item)
     if (curses.empty())
         return jtrans_notrim("\nIt has a curse placed upon it.");
 
-    ostringstream desc;
+    // 日本語の技能名で並べ直す(呼び出し側で文の形を変えるため)
+    vector<string> skills;
+    for (const CrawlStoreValue& val : curses)
+        for (skill_type sk : curse_skills(val))
+            if (!is_useless_skill(sk))
+                skills.push_back(skill_name_j(sk));
 
-    desc << "\nIt bears a divine curse which improves your skill at ";
-    desc << desc_curse_skills(curses) << ".";
-
-    return desc.str();
+    return make_stringf(jtrans_notrimc("\nIt bears a divine curse which "
+                                       "improves your skill at %s."),
+                        join_strings(skills.begin(), skills.end(), "、").c_str());
 }
 
 static string _describe_gizmo(const item_def &item)
@@ -2960,8 +2986,8 @@ static string _cannot_use_reason(const item_def &item, bool temp=true)
         // can still be outright forbidden by your god.
         if (god_forbids_item(item, temp))
         {
-            return make_stringf("%s forbids the use of this item.",
-                                uppercase_first(god_name(you.religion)).c_str());
+            return make_stringf(jtransc("%s forbids the use of this item."),
+                                god_name_jc(you.religion));
         }
         return "";
     }
@@ -3558,27 +3584,18 @@ static vector<string> _feat_action_strings(const vector<command_type>& actions,
                 || feat_is_gate(feat)
                 || feat == DNGN_TRANSPORTER))
         {
-            if (cmd == CMD_GO_DOWNSTAIRS && feat_is_altar(feat))
-                return string("(>)pray");
-            else if (cmd == CMD_GO_DOWNSTAIRS &&
-                (feat == DNGN_ENTER_SHOP
-                    || feat_is_portal(feat)
-                    || feat_is_gate(feat)
-                    || feat == DNGN_TRANSPORTER))
-            {
-                // XX disable for portals without item? The command still works.
-                return string("(>)enter");
-            }
-            else if (cmd == CMD_GO_DOWNSTAIRS && feat == DNGN_PURIFIED_MUTATION_CATALYST)
-                return string("(>)imbibe");
-            else if (cmd == CMD_GO_UPSTAIRS && feat_is_gate(feat))
-                return string("(<)exit");
-            else
-                return act_str.at(cmd);
-        },
-        ", or ") + ".";
+            // XX disable for portals without item? The command still works.
+            strs.emplace_back("(>)enter");
+        }
+        else if (cmd == CMD_GO_DOWNSTAIRS && feat == DNGN_PURIFIED_MUTATION_CATALYST)
+            strs.emplace_back("(>)imbibe");
+        else if (cmd == CMD_GO_UPSTAIRS && feat_is_gate(feat))
+            strs.emplace_back("(<)exit");
+        else
+            strs.push_back(act_str.at(cmd));
+    }
+    return strs;
 }
-
 
 static vector<command_type> _allowed_feat_actions(const coord_def &pos)
 {
@@ -3777,26 +3794,27 @@ void get_feature_desc(const coord_def &pos, describe_info &inf, bool include_ext
     {
         if (you.religion == GOD_ZIN)
         {
-            long_desc += make_stringf(
+            long_desc += jtrans_notrim(
             "\nYour adherence to the laws of Zin forbids you from using "
               "such a device.");
         }
         else if (you.form == transformation::death)
         {
-            long_desc += make_stringf(
+            long_desc += jtrans_notrim(
             "\nYou must first come back to life before you may mutate.");
         }
         else if (you.is_lifeless_undead()
              || you.get_mutation_level(MUT_MUTATION_RESISTANCE) == 3)
         {
-            long_desc += make_stringf(
+            long_desc += jtrans_notrim(
             "\nThis is completely useless to you, as you cannot mutate.");
         }
         else
         {
+            long_desc += "<w>\n";
             long_desc += make_stringf(
-                      "<w>\nWhile standing here, you can crack open %s with "
-                      "the</w> <cyan>%s</cyan> <w>key</w>.", desc_the.c_str(),
+                      jtransc("While standing here, you can crack open %s with "
+                      "the</w> <cyan>%s</cyan> <w>key</w>."), desc_j.c_str(),
                        command_to_string(CMD_GO_DOWNSTAIRS).c_str());
         }
     }
@@ -3806,12 +3824,12 @@ void get_feature_desc(const coord_def &pos, describe_info &inf, bool include_ext
         if (mark)
         {
             dice_def dmg = zap_damage(ZAP_SPIKE_LAUNCHER, mark->power, mark->owner != MID_PLAYER, false);
-            long_desc += make_stringf("\nIt does %dd%d damage.", dmg.num, dmg.size);
+            long_desc += make_stringf(jtrans_notrimc("\nIt does %dd%d damage."), dmg.num, dmg.size);
         }
     }
     else if (feat_is_dragon_vein(feat))
     {
-        long_desc += make_stringf("\nIt inflicts %s damage when channelled.",
+        long_desc += make_stringf(jtrans_notrimc("\nIt inflicts %s damage when channelled."),
                         spell_damage_string(dragon_vein_to_spell(feat),
                                             false, calc_spell_power(SPELL_DRAGON_VEINS)).c_str());
     }
@@ -3821,7 +3839,7 @@ void get_feature_desc(const coord_def &pos, describe_info &inf, bool include_ext
         if (mark)
         {
             dice_def dmg = zap_damage(ZAP_ICE_THORNS, mark->power, mark->source_mid != MID_PLAYER, false);
-            long_desc += make_stringf("\nStepping on it inflicts %dd%d damage.", dmg.num, dmg.size);
+            long_desc += make_stringf(jtrans_notrimc("\nStepping on it inflicts %dd%d damage."), dmg.num, dmg.size);
         }
     }
 
@@ -4105,10 +4123,8 @@ void describe_feature_type(dungeon_feature_type feat)
 {
     describe_info inf;
     string name = feature_description(feat, "", DESC_A, NUM_BRANCHES);
-    string title = uppercase_first(name);
-    if (!ends_with(title, ".") && !ends_with(title, "!") && !ends_with(title, "?"))
-        title += ".";
-    inf.title = title;
+    // 見出しは日本語の地形名(name は説明文 DB の検索キーなので英語のまま)
+    inf.title = feature_description_j(feat, "", DESC_PLAIN, NUM_BRANCHES);
     inf.body << getLongDescription(name);
 #ifdef USE_TILE
     const tileidx_t idx = tileidx_feature_base(feat);
@@ -4779,20 +4795,42 @@ static string _player_spell_stats(const spell_type spell)
     const string defence_string = spell_defence_string(spell);
     const string resist_string = spell_resist_string(spell);
     // TODO: generalize this pattern? It's very common in descriptions
-    int padding = (acc != -1 || !defence_string.empty()) ? 8
-                   : damage_string.size() ? 6 : 5;
-    padding = max(padding, static_cast<int>(effect.first.size()));
-    description += make_stringf("\n\n%*s: ", padding, "Power");
+    // 日本語の見出しは表示幅で右揃えにする
+    const string lbl_power = tagged_jtrans("[spell stat]", "Power");
+    const string lbl_effect = effect.first.empty() ? ""
+                              : tagged_jtrans("[spell stat]", effect.first);
+    const string lbl_damage = tagged_jtrans("[spell stat]", "Damage");
+    const string lbl_acc = tagged_jtrans("[spell stat]", "Accuracy");
+    const string lbl_range = tagged_jtrans("[spell stat]", "Range");
+    const string lbl_noise = tagged_jtrans("[spell stat]", "Noise");
+    const string lbl_defences = tagged_jtrans("[spell stat]", "Defences");
+    const string lbl_resists = tagged_jtrans("[spell stat]", "Resists");
+    int padding = max(strwidth(lbl_power),
+                      max(strwidth(lbl_range), strwidth(lbl_noise)));
+    if (!lbl_effect.empty())
+        padding = max(padding, strwidth(lbl_effect));
+    if (acc != -1)
+        padding = max(padding, strwidth(lbl_acc));
+    if (damage_string.size())
+        padding = max(padding, strwidth(lbl_damage));
+    if (!defence_string.empty())
+        padding = max(padding, strwidth(lbl_defences));
+    if (!resist_string.empty())
+        padding = max(padding, strwidth(lbl_resists));
+    description += "\n\n" + align_right(lbl_power, padding) + ": ";
     description += spell_power_string(spell);
 
     if (!effect.first.empty())
     {
-        description += make_stringf("\n%*s: %s", padding, effect.first.c_str(),
-                                    effect.second.c_str());
+        description += "\n" + align_right(lbl_effect, padding) + ": "
+                       + effect.second;
 
         const string max_effect = spell_max_effect_string(spell);
         if (!max_effect.empty())
-            description += " (max power: " + max_effect + ")";
+        {
+            description += make_stringf(jtrans_notrimc(" (max power: %s)"),
+                                        max_effect.c_str());
+        }
     }
     if (damage_string != "")
     {
@@ -4813,21 +4851,18 @@ static string _player_spell_stats(const spell_type spell)
 
     const string range_str = spell_range_string(spell);
     if (!range_str.empty())
-    {
-        description += make_stringf("\n%*s: %s", padding, "Range",
-                                    range_str.c_str());
-    }
-    description += make_stringf("\n%*s: ", padding, "Noise");
+        description += "\n" + align_right(lbl_range, padding) + ": " + range_str;
+    description += "\n" + align_right(lbl_noise, padding) + ": ";
     description += spell_noise_string(spell);
     if (!defence_string.empty())
     {
-        description += make_stringf("\n%*s: %s", padding, "Defences",
-                                    defence_string.c_str());
+        description += "\n" + align_right(lbl_defences, padding) + ": "
+                       + defence_string;
     }
     if (!resist_string.empty())
     {
-        description += make_stringf("\n%*s: %s", padding, "Resists",
-                                    resist_string.c_str());
+        description += "\n" + align_right(lbl_resists, padding) + ": "
+                       + resist_string;
     }
     description += "\n";
     return description;
@@ -4846,7 +4881,9 @@ static string _get_skill_training_change(skill_type skill,
 
     const int scaled_cur_skill = you.skill(skill, 10, true);
     const bool mastering = scaled_cur_skill >= 26 * 10;
-    const char* msg = mastering ? "mastering" : "training 1 level of";
+    const string msg_j = tagged_jtrans("[skill change]",
+                             mastering ? "mastering" : "training 1 level of");
+    const char* msg = msg_j.c_str();
 
     preview_skill_level(skill, scaled_cur_skill + 10);
 
@@ -4866,51 +4903,58 @@ static string _get_skill_training_change(skill_type skill,
     if (spell_fail_details)
     {
         *spell_fail_details = _spell_fail_change_list(cur_fail, new_fail,
-                                  mastering ? "If you mastered this skill"
-                                            : "If you trained 1 level of this skill");
+                                  jtrans(mastering ? "If you mastered this skill"
+                                                   : "If you trained 1 level of this skill"));
     }
 
     string description;
     if (skill == SK_ARMOUR)
     {
-        description = make_stringf("\nWith your current stats and equipment, %s "
+        description = make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
                                    "this skill would increase your AC by %.1f and "
-                                   "your EV by %.1f.",
+                                   "your EV by %.1f."),
                                    msg, ac_diff, ev_diff);
     }
     else if (skill == SK_DODGING)
     {
-        description = make_stringf("\nWith your current stats and equipment, %s "
-                                   "this skill would increase your EV by %.1f.",
+        description = make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
+                                   "this skill would increase your EV by %.1f."),
                                    msg, ev_diff);
     }
     else if (skill == SK_SHIELDS)
     {
-        description = make_stringf("\nWith your current stats and equipment, %s "
-                                   "this skill would increase your SH by %.1f.",
+        description = make_stringf(jtrans_notrimc("\nWith your current stats and equipment, %s "
+                                   "this skill would increase your SH by %.1f."),
                                    msg, sh_diff);
     }
 
+    // 日本語: 英語は語を足して文を作るので、文の組み合わせごとに訳を引く。
+    // 「現在の能力値と装備では、このスキルを%sと、」+「呪文の失敗率が〜する。」
     if (fail_change != 0)
     {
         if (description.empty())
         {
-            description = make_stringf("\nWith your current stats and "
-                                       "equipment, %s this skill would", msg);
+            description = make_stringf(jtrans_notrimc("\nWith your current stats and "
+                                       "equipment, %s this skill would"), msg);
         }
         else
-            description += "\nIt would also";
-        description += (fail_change > 0) ? " worsen" : " improve";
-        description += " your spell failure";
+            description += jtrans_notrim("\nIt would also");
+
         if (visible_fail_change == 0)
-            description += " trivially.";
+        {
+            description += jtrans(fail_change > 0
+                                  ? "[skill fail]worsen your spell failure trivially."
+                                  : "[skill fail]improve your spell failure trivially.");
+        }
         else
         {
-            description += make_stringf(" by up to %d%%%s.",
+            description += make_stringf(jtransc(fail_change > 0
+                                  ? "[skill fail]worsen your spell failure by up to %d%%%s."
+                                  : "[skill fail]improve your spell failure by up to %d%%%s."),
                                         abs(visible_fail_change),
                                         spell_fail_details
                                         && !spell_fail_details->empty()
-                                        ? " (press '!' for details)" : "");
+                                        ? jtransc(" (press '!' for details)") : "");
         }
     }
 
@@ -4934,7 +4978,7 @@ string get_skill_description(skill_type skill, bool need_title,
     const int target = you.get_training_target(skill);
     if (target > 0 && target <= 270 && target > you.skill(skill, 10, false, false))
     {
-        result +=  make_stringf("\nYour current training target is %.1f.",
+        result +=  make_stringf(jtrans_notrimc("\nYour current training target is %.1f."),
                                 target / 10.0);
 
         _append_skill_target_desc(result, skill, target, 0);
@@ -4946,7 +4990,7 @@ string get_skill_description(skill_type skill, bool need_title,
     if (base_target > 0 && base_target <= 270
         && base_target > you.skill(skill, 10, true))
     {
-        result += make_stringf("\nYour current base training target is %.1f.",
+        result += make_stringf(jtrans_notrimc("\nYour current base training target is %.1f."),
                                base_target / 10.0);
 
         _append_skill_target_desc(result, skill, base_target, 0, true);
@@ -4980,8 +5024,8 @@ string get_skill_description(skill_type skill, bool need_title,
     if (is_forbidden_skill(skill))
     {
         result += "\n";
-        result += uppercase_first(god_name(you.religion))
-                  + " forbids the training of this skill.";
+        result += make_stringf(jtransc("%s forbids the training of this skill."),
+                               god_name_jc(you.religion));
     }
 
     return result;
@@ -5132,8 +5176,8 @@ static string _spell_fail_training_desc(spell_type spell)
     const int max_level = MAX_SKILL_LEVEL * 10;
     if (_spell_fail_at_level(spell, skills, max_level) > target_fail)
     {
-        return make_stringf("You cannot reach a failure rate of %d%% for "
-                            "this spell by training only its schools.\n",
+        return make_stringf(jtrans_notrimc("You cannot reach a failure rate of %d%% for "
+                            "this spell by training only its schools.\n"),
                             target_fail);
     }
 
@@ -5158,12 +5202,14 @@ static string _spell_fail_training_desc(spell_type spell)
         if (you.skill(sk, 10, false, false) < min(level, max_modified_skill_level(sk)))
             to_train.insert(sk);
 
-    string desc = make_stringf("With your current stats and equipment, "
+    // skill_names() は日本語のスキル名を並べる
+    string desc = make_stringf(jtransc("With your current stats and equipment, "
                                "training %s to %d.%d would reduce your "
-                               "failure rate to %d%%.",
+                               "failure rate to %d%%."),
                                skill_names(to_train).c_str(),
                                level / 10, level % 10, target_fail);
-    desc += make_stringf(" This would take %s.", _xl_cost_desc(experience).c_str());
+    desc += make_stringf(jtrans_notrimc(" This would take %s."),
+                         _xl_cost_desc(experience).c_str());
     return desc + "\n";
 }
 
@@ -5188,10 +5234,14 @@ static string _player_spell_desc(spell_type spell)
 
     if (!_divine_casting())
     {
-        description << "Miscasting this spell causes magic contamination"
-                    << (fail_severity(spell) ?
-                        " and also " + _miscast_damage_string(spell) : "")
-                    << ".\n";
+        if (fail_severity(spell))
+        {
+            description << make_stringf(jtrans_notrimc("Miscasting this spell causes "
+                                "magic contamination and also %s.\n"),
+                                _miscast_damage_string(spell).c_str());
+        }
+        else
+            description << jtrans_notrim("Miscasting this spell causes magic contamination.\n");
 
         description << _spell_fail_training_desc(spell);
     }
@@ -5270,11 +5320,11 @@ static string _player_spell_desc(spell_type spell)
 
     if (!you_can_memorise(spell))
     {
-        description << "\nYou cannot "
-                    << (you.has_spell(spell) ? "cast" : "memorise")
-                    << " this spell: "
-                    << desc_cannot_memorise_reason(spell)
-                    << "\n";
+        // 理由(desc_cannot_memorise_reason)は句点付きの日本語
+        description << make_stringf(jtrans_notrimc(you.has_spell(spell)
+                            ? "\nYou cannot cast this spell: %s\n"
+                            : "\nYou cannot memorise this spell: %s\n"),
+                            desc_cannot_memorise_reason(spell).c_str());
     }
     else if (casting_is_useless(spell, true))
     {
@@ -5670,13 +5720,24 @@ void describe_bane(bane_type bane)
     show_description(inf);
 }
 
+// 「[item adj]of <エゴ>」の訳(「火炎の」)から末尾の「の」を除く
+static string _item_adj_ego_j(const string &name)
+{
+    string adj = tagged_jtrans("[item adj]", "of " + name);
+    if (ends_with(adj, "の"))
+        adj.erase(adj.size() - strlen("の"));
+    return adj;
+}
+
 void describe_weapon_ego(brand_type wpn)
 {
     describe_info inf;
     string ego_key = _weapon_ego_key(wpn);
     string ego_desc = getEgoString(ego_key);
 
-    inf.title = uppercase_first(ego_key);
+    // 見出しは「火炎(武器のエゴ)」の形。ego_key は説明文 DB の検索キー
+    inf.title = make_stringf(jtransc("%s (weapon ego)"),
+                    _item_adj_ego_j(brand_type_name(wpn, false)).c_str());
     inf.body << ego_desc;
 
     show_description(inf);
@@ -5688,7 +5749,8 @@ void describe_armour_ego(special_armour_type arm)
     string ego_key = _armour_ego_key(arm);
     string ego_desc = getEgoString(ego_key);
 
-    inf.title = uppercase_first(ego_key);
+    inf.title = make_stringf(jtransc("%s (armour ego)"),
+                    _item_adj_ego_j(special_armour_type_name(arm, false)).c_str());
     inf.body << ego_desc;
 
     show_description(inf);
@@ -5700,7 +5762,9 @@ void describe_missile_ego(special_missile_type msl)
     string ego_key = _missile_ego_key(msl);
     string ego_desc = getEgoString(ego_key);
 
-    inf.title = uppercase_first(ego_key);
+    inf.title = make_stringf(jtransc("%s (missile ego)"),
+                    tagged_jtransc("[missile brand]",
+                                   special_missile_type_name(msl, MBN_BRAND)));
     inf.body << ego_desc;
 
     show_description(inf);
@@ -6095,13 +6159,20 @@ static void _add_attack_flavour_desc(string& desc, attack_flavour flavour,
         desc += tagged_jtrans("[attack flavour]", base_desc);
     if (flav_dam && attack.flavour != AF_PURE_FIRE)
     {
-        const string dmg_desc = make_stringf(" (max %d%s)",
-                                             flav_dam,
-                                             attk_mult > 1 ? " each" : "");
+        const string dmg_desc = make_stringf(jtrans_notrimc(attk_mult > 1
+                                                 ? " (max %d each)"
+                                                 : " (max %d)"),
+                                             flav_dam);
 
         // XXX: If we need to do much more of this, use a more general solution.
-        if (attack.flavour == AF_MINIPARA || attack.flavour == AF_POISON_PARALYSE)
-            desc.insert(desc.find("poison") + 7, dmg_desc);
+        // 日本語: 「毒と一瞬の麻痺」の「毒」の後ろに入れる
+        const string poison_j = tagged_jtrans("[attack flavour]", "poison");
+        const size_t poison_pos = desc.rfind(poison_j);
+        if ((attack.flavour == AF_MINIPARA || attack.flavour == AF_POISON_PARALYSE)
+            && poison_pos != string::npos)
+        {
+            desc.insert(poison_pos + poison_j.size(), dmg_desc);
+        }
         else
             desc += dmg_desc;
     }
@@ -6249,11 +6320,11 @@ static void _attacks_table_row(const monster_info &mi, mon_attack_desc_info &di,
     {
         if (reach > 1)
             range_desc += " ";
-        range_desc += "(Cleave)";
+        range_desc += jtrans("(Cleave)");
     }
 
     di.range_descriptions.emplace_back(range_desc);
-    di.range_width = max(di.range_width, range_desc.size());
+    di.range_width = max(di.range_width, (size_t) strwidth(range_desc));
 
     // Part 4: The "Bonus" column
     // Describe any additional effects from a monster's attack flavour
@@ -6360,8 +6431,8 @@ static void _attacks_table_row_throwing(const monster_info &mi,
 
     di.damage_descriptions.emplace_back(dam_desc);
     di.bonus_descriptions.emplace_back(bonus_desc);
-    di.damage_width = max(di.damage_width, dam_desc.size());
-    di.bonus_width = max(di.bonus_width, bonus_desc.size());
+    di.damage_width = max(di.damage_width, (size_t) strwidth(dam_desc));
+    di.bonus_width = max(di.bonus_width, (size_t) strwidth(bonus_desc));
 
     di.range_descriptions.emplace_back(to_string(LOS_RADIUS));
     di.needs_range_desc = true;
@@ -6386,11 +6457,15 @@ static void _build_table_of_attacks(mon_attack_desc_info &di,
     // Note: columns are separated by (a minimum of) 2 spaces
 
     // First, the table header
-    result << padded_str(di.plural ? "Attacks" : "Attack",
-                         di.attk_desc_width + 2)
-           << padded_str("Max Damage", di.damage_width + 2);
+    // 日本語は表示幅で揃える(chop_string は幅に満たない分を空白で埋める)
+    result << chop_string(jtrans(di.plural ? "Attacks" : "Attack"),
+                          di.attk_desc_width + 2)
+           << chop_string(jtrans("Max Damage"), di.damage_width + 2);
     if (di.needs_range_desc)
-        result << padded_str("Range", di.range_width + 2);
+    {
+        result << chop_string(tagged_jtrans("[spell stat]", "Range"),
+                              di.range_width + 2);
+    }
     if (di.has_any_bonus)
     {
         result << chop_string(jtrans(di.flavour_without_dam ? "Bonus"
@@ -6453,12 +6528,15 @@ static string _monster_attacks_description(const monster_info& mi)
     result << "\n";
 
     // Assign minimum column widths according to the lengths of their headers.
-    di.attk_desc_width = di.plural ? 7 : 6;         // "Attack"/"Attacks"
-    di.damage_width   = 10;                         // "Max Damage"
-    di.range_width = di.needs_range_desc ? 5 : 0;   // "Range"
+    // (日本語の見出しの表示幅)
+    di.attk_desc_width = strwidth(jtrans(di.plural ? "Attacks" : "Attack"));
+    di.damage_width   = strwidth(jtrans("Max Damage"));
+    di.range_width = di.needs_range_desc
+                     ? max(5, strwidth(tagged_jtrans("[spell stat]", "Range")))
+                     : 0;
     di.bonus_width = !di.has_any_bonus      ? 0     // no bonus column
-                   : di.flavour_without_dam ? 5     // "Bonus"
-                                            : 19;   // "After Damaging Hits"
+                   : di.flavour_without_dam ? strwidth(jtrans("Bonus"))
+                                            : strwidth(jtrans("After Damaging Hits"));
 
     // Get the info for the table of attacks
     for (int i = 0; i < MAX_NUM_ATTACKS; ++i)
@@ -7093,9 +7171,15 @@ static string _monster_stat_description(const monster_info& mi, bool mark_spells
     pr.AddCell(tagged_jtrans("[mon stat]", "Int"),
                tagged_jtrans("[intelligence]", intelligence_description(mi.intel())));
     if (mi.is(MB_SICK) || mi.is(MB_NO_REGEN))
-        pr.AddCell("Regen", "None");
+    {
+        pr.AddCell(tagged_jtrans("[mon stat]", "Regen"),
+                   tagged_jtrans("[mon stat]", "None"));
+    }
     else if (mons_class_fast_regen(mi.type) || mi.is(MB_REGENERATION) || mi.is(MB_GUARDIAN))
-        pr.AddCell("Regen", make_stringf("%d/turn", mi.regen_rate(1)));
+    {
+        pr.AddCell(tagged_jtrans("[mon stat]", "Regen"),
+                   make_stringf(jtransc("%d/turn"), mi.regen_rate(1)));
+    }
                                         // (Wait, what's a 'turn'?)
 
     pr.Print(result);
@@ -7248,7 +7332,7 @@ static string _monster_stat_description(const monster_info& mi, bool mark_spells
     // check item use to exclude ranged dancing weapons, who will fire in melee
     // range, but don't really "use" a weapon.
     if (mons_class_flag(mi.type, M_PREFER_RANGED) && mi.itemuse() > MONUSE_OPEN_DOORS)
-        result << uppercase_first(pronoun) << " can use ranged and thrown weapons in melee range.\n";
+        result << jtrans_notrim("It can use ranged and thrown weapons in melee range.\n");
 
     if (mons_class_flag(mi.type, M_ACID_SPLASH))
         result << jtrans_notrim("It inflicts 1d5 acid damage when struck in melee.\n");
@@ -7313,14 +7397,17 @@ static string _monster_stat_description(const monster_info& mi, bool mark_spells
     if (mi.type == MONS_BATTLESPHERE || mi.type == MONS_CHAOS_BATTLESHAPE)
     {
         dice_def dam = battlesphere_damage_from_hd(mi.hd);
-        result << "Projectile damage: " << dam.num << "d" << dam.size << "\n";
+        result << make_stringf(jtrans_notrimc("Projectile damage: %dd%d\n"),
+                               dam.num, dam.size);
         if (mi.type == MONS_CHAOS_BATTLESHAPE)
         {
             dam = zap_damage(ZAP_CHAOS_BATTLESHAPE_FINALE, you.experience_level, false, false);
-            result << "Chaos blast: " << dam.num << "d" << dam.size << "\n";
+            result << make_stringf(jtrans_notrimc("Chaos blast: %dd%d\n"),
+                                   dam.num, dam.size);
 
             dam = zap_damage(ZAP_SHOOTING_STAR, 30 + you.experience_level * 3, false, false);
-            result << "Shooting stars: " << dam.num << "d" << dam.size << "\n";
+            result << make_stringf(jtrans_notrimc("Shooting stars: %dd%d\n"),
+                                   dam.num, dam.size);
         }
     }
     else if (mi.type == MONS_BURSTSHROOM)
@@ -7328,7 +7415,8 @@ static string _monster_stat_description(const monster_info& mi, bool mark_spells
         const dice_def dam = mi.summoner_id == MID_PLAYER
             ? get_form(transformation::spore)->get_special_damage(false)
             : zap_damage(ZAP_BURSTSPORE, mi.hd * 10, true, false);
-        result << "Spore damage: " << dam.num << "d" << dam.size << "\n";
+        result << make_stringf(jtrans_notrimc("Spore damage: %dd%d\n"),
+                               dam.num, dam.size);
     }
 
     // Flying monsters can't be forced to fall into liquids these days.
@@ -7521,7 +7609,8 @@ void get_monster_db_desc(const monster_info& mi, describe_info &inf,
         break;
 
     case MONS_SPLINTERFROST_BARRICADE:
-        inf.body << "\nIt deals " << _desc_splinterfrost_dam(mi) << " damage when destroyed.\n";
+        inf.body << make_stringf(jtrans_notrimc("\nIt deals %s damage when destroyed.\n"),
+                                 _desc_splinterfrost_dam(mi).c_str());
         break;
 
     case MONS_PROGRAM_BUG:
@@ -7590,19 +7679,17 @@ void get_monster_db_desc(const monster_info& mi, describe_info &inf,
     if (mi.is(MB_KNOWN_INVIS))
     {
         inf.body << "\n<magenta>"
-                 << It << " " << is << " currently invisible to you and "
-                 << "you have merely inferred " << mi.pronoun(PRONOUN_POSSESSIVE)
-                 << " position. " << uppercase_first(mi.pronoun(PRONOUN_POSSESSIVE))
-                 << " current health and status is unknown to you and your"
-                    " accuracy and defence against " << mi.pronoun(PRONOUN_POSSESSIVE)
-                 << " attacks is reduced. </magenta>";
+                 << jtrans("It is currently invisible to you and you have "
+                           "merely inferred its position. Its current health "
+                           "and status is unknown to you and your accuracy and "
+                           "defence against its attacks is reduced.")
+                 << "</magenta>";
     }
     else if (mi.is(MB_REMEMBERED_INVIS))
     {
         inf.body << "\n<magenta>"
-                 << It << " " << is << " currently invisible to you and "
-                 << mi.pronoun(PRONOUN_POSSESSIVE) << " true position is unknown, "
-                 << "but " << it << " was last observed here."
+                 << jtrans("It is currently invisible to you and its true "
+                           "position is unknown, but it was last observed here.")
                  << "</magenta>";
     }
 
@@ -8529,11 +8616,11 @@ static string _describe_talisman_form(transformation form_type)
     else if (form_type == transformation::death)
         pr.AddCell(lbl("Will"), "+");
     else if (form_type == transformation::vampire)
-        pr.AddCell("Stealth", "++");
+        pr.AddCell(lbl("Stealth"), "++");
     else if (form_type == transformation::spider
              || form_type == transformation::hypnogecko)
     {
-        pr.AddCell("Stealth", "+");
+        pr.AddCell(lbl("Stealth"), "+");
     }
     else if (form_type == transformation::aqua)
         pr.AddCell(lbl("Reach"), "+2");
@@ -8554,19 +8641,19 @@ static string _describe_talisman_form(transformation form_type)
         pr.AddCell(lbl("Melee damage"), "-50%", RED);
     }
     else if (form_type == transformation::fortress_crab)
-        pr.AddCell("Armour egos", "x2");
+        pr.AddCell(lbl("Armour egos"), "x2");
     else if (form_type == transformation::vision
              && !you.has_mutation(MUT_DAYSTALKER))
     {
-        pr.AddCell("LoS", "+1");
+        pr.AddCell(lbl("LoS"), "+1");
     }
     else if (form_type == transformation::jademantle)
-        pr.AddCell("Non-elemental magic skill", "-33%", RED);
+        pr.AddCell(lbl("Non-elemental magic skill"), "-33%", RED);
 
     if (form_type == transformation::vampire || form_type == transformation::sphinx
         || form_type == transformation::vision)
     {
-        pr.AddCell("SInv", "+");
+        pr.AddCell(lbl("SInv"), "+");
     }
 
     // Don't output extra blank lines if there's no content.

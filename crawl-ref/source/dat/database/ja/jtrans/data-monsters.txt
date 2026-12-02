@@ -3123,3 +3123,92 @@ The Unspeakable
 
 に変化した『地獄のサーペント』
 %%%%
+# 0.35 で追加(mon-data.h)
+abyssal acolyte
+
+深淵の侍祭
+%%%%
+herald of the Abyss
+
+深淵の伝令
+%%%%
+elementalist
+
+精霊使い
+%%%%
+assassin centipede
+
+暗殺ムカデ
+%%%%
+Boreas
+
+『ボレアス』
+%%%%
+Goji
+
+『ゴジ』
+%%%%
+chaos battleshape
+
+混沌の戦闘体
+%%%%
+fungal shambler
+
+菌類の徘徊者
+%%%%
+glowmurk ghast
+
+淀光の亡霊
+%%%%
+hypnotail
+
+催眠の尻尾
+%%%%
+airy jade
+
+風の翡翠
+%%%%
+earthen jade
+
+地の翡翠
+%%%%
+fiery jade
+
+炎の翡翠
+%%%%
+icy jade
+
+氷の翡翠
+%%%%
+mannequin
+
+マネキン
+%%%%
+mongrel wurm
+
+雑種ワーム
+%%%%
+roaming sludgefish
+
+徘徊する汚泥魚
+%%%%
+rusted inspector
+
+錆びた検査官
+%%%%
+scrapshell chimera
+
+屑殻キメラ
+%%%%
+sewage sovereign
+
+下水の君主
+%%%%
+stack of scrap
+
+ガラクタの山
+%%%%
+telencephalon
+
+終脳
+%%%%

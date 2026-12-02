@@ -32,3 +32,7 @@ You become untethered in space!
 
 うえに砕け散り、さらに傷を負わせた
 %%%%
+[proj prefix]wind-blessed
+
+風に祝福された
+%%%%

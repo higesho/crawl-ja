@@ -177,12 +177,12 @@ Sif Muna
 
 # en:
 #   Sif Muna the Loreminder is a contemplative but powerful deity, served by those
-#   who seek magical knowledge. Followers who triumph over their foes can call upon
-#   the Loreminder for magical power and the ability to cast spells beyond their
-#   magical training. The devout are rewarded with a supply of spellbooks taken
-#   directly from Sif Muna's legendary library.
+#   who seek magical knowledge. Followers who tirelessly pursue new horizons can
+#   call upon the Loreminder for magical power and the ability to cast spells
+#   beyond their magical training. The devout are rewarded with a supply of
+#   spellbooks taken directly from Sif Muna's legendary library.
 知識の守護者シフ・ムーナは瞑想的ではあるが強力な神であり、魔法の知識を探求する者たちが仕えている。
-敵に打ち勝った信徒は、知識の守護者に魔力と、自らの魔法の修練を超えた呪文を唱える力を求めることができる。
+新たな地平をたゆまず追い求める信徒は、知識の守護者に魔力と、自らの魔法の修練を超えた呪文を唱える力を求めることができる。
 敬虔な者には、シフ・ムーナの伝説の書庫から直接取り出された魔法書が与えられる。
 %%%%
 the Shining One
@@ -232,12 +232,13 @@ Xom
 #   Xom is a wild and unpredictable god of chaos, who seeks not worshippers but
 #   playthings with which to toy. Many choose to follow Xom in the hope of
 #   receiving fabulous rewards and mighty powers, but Xom is nothing if not
-#   capricious. There is nothing a follower can do to influence Xom's mood.
+#   capricious - throwing followers into peril almost as readily as saving them
+#   from it.
 ゾムは荒々しく予想の付かない混沌神であり、
 信徒ではなく玩具にするための慰みものを求めている。
 多くの者が強大な力と素晴らしい贈り物を得ることを求めてゾムを信仰するが、
 ゾムは気まぐれそのものである。
-ゾムの機嫌に影響を及ぼすことができた信徒は存在しない。
+信徒を危機から救うのと同じくらい気軽に、信徒を危機に放り込むのだ。
 %%%%
 Yredelemnul
 
@@ -282,15 +283,15 @@ Fedhas powers
 
 # en:
 #   Plants and fungi will not attack Fedhas' worshippers without provocation.
-#   Worshippers may walk through plants or fungi, and even fire missiles or spells
-#   through them without causing harm. Fedhas grants powers to temporarily grow a
-#   menagerie of plant allies whose strength and duration increase with Invocations
-#   skill. Worshippers may grow a protective wall of briar patches as well as
-#   ballistomycetes that fire damaging spores whose explosions confuse living
-#   creatures. Devout followers can overgrow a stretch of solid terrain with a
-#   cluster of plant allies or even summon a mighty oklob plant.
+#   Worshippers may walk slowly through plants or fungi, and even fire missiles or
+#   spells through them without causing harm. Fedhas grants powers to temporarily
+#   grow a menagerie of plant allies whose strength and duration increase with
+#   Invocations skill. Worshippers may grow a protective wall of briar patches as
+#   well as ballistomycetes that fire damaging spores whose explosions confuse
+#   living creatures. Devout followers can overgrow a stretch of solid terrain with
+#   a cluster of plant allies or even summon a mighty oklob plant.
 植物や菌類は、挑発しない限りフェダスの信徒を攻撃しない。
-信徒は植物や菌類を通り抜けることができ、飛び道具や呪文でさえ、それらを傷つけることなく通して放つことができる。
+信徒は植物や菌類の間をゆっくりと通り抜けることができ、飛び道具や呪文でさえ、それらを傷つけることなく通して放つことができる。
 フェダスは、さまざまな植物の味方を一時的に生やす力を授ける。その強さと持続時間は祈祷スキルに応じて増す。
 信徒は身を守る茨の茂みの壁や、爆発して生き物を混乱させる有害な胞子を放つ放出菌糸を生やすことができる。
 敬虔な信徒は、固い地形の一帯を植物の味方の群れで覆い尽くしたり、強力なオクロブ草を呼び出したりすることさえできる。
@@ -320,21 +321,19 @@ the Shining One powers
 # en:
 #   Followers of the Shining One are surrounded by a halo that reveals their
 #   enemies to them. Followers will gain power by killing evil beings, and with
-#   growing piety their life force will be protected. The Shining One will keep
-#   summoned and charmed allies on their side longer, should the allies prove
-#   worthy of the crusade. Followers will gain use of a divine shield to protect
-#   them in battle. Later, they can channel blasts of cleansing flame that are
-#   particularly damaging to unholy beings, and can call upon powerful divine
-#   beings as temporary allies. Highly pious followers may request the Shining
-#   One's blessing upon a weapon. The Shining One may occasionally directly
-#   intervene to save a follower's life.
+#   growing piety their life force will be protected. Followers will gain use of a
+#   divine shield to protect them in battle. Later, they can channel blasts of
+#   cleansing flame that are particularly damaging to unholy beings, and can call
+#   upon powerful divine beings as temporary allies. Highly pious followers may
+#   request the Shining One's blessing upon a weapon. The Shining One will sometimes
+#   grant fervor and protection to any allies a follower leads in the righteous
+#   crusade and even occasionally intervene directly to save a follower's life.
 輝けるものの信徒は敵の存在を見破る光輪に包まれている。
 信徒は邪悪なる存在を殺すことにより力を手にし、信仰が高まるにつれてその生命力が守られるようになる。
-召喚され魅了された仲間が聖戦の価値を証明したならば、輝けるものはその存在を長く保てるようにする。
 信徒は戦闘中に自身を守る神聖なる盾を使うことができる。
 そして、信徒は不浄なる存在に特に害を与える浄化の炎を繰り出すことや、強力な神聖なる存在を一時的な味方として呼び出す事ができる。
 非常に敬虔な信徒は輝けるものの祝福をその武器に受けることができる。
-輝けるものは信徒の生命を守るために直接介入することがある。
+輝けるものは、信徒が正義の聖戦に率いる味方に熱情と加護を授けることがあり、ときには信徒の生命を守るために直接介入することさえある。
 %%%%
 Uskayaw powers
 
@@ -369,14 +368,17 @@ Vehumet powers
 Xom powers
 
 # en:
-#   To worship Xom is to live riskily. In a good mood Xom may shower worshippers
-#   with gifts, while at other times this capricious god could decide to “spice
-#   things up a little” and send worshippers to their doom. If such toys of Xom
-#   prove to be interesting, so much the better; if not, well, there'll be other
-#   playthings...
-ゾムを信仰することは危険な生き方である。
-良い気分の時のゾムは贈り物を信徒に浴びせるだろうが、また別の場合には、この気まぐれの神は“少しスパイスを加えよう”と決めて、信徒を悲運に送り込むかもしれない。
-もしそのようなゾムのおもちゃが関心をつなぎ止めていられるならそれでよい。そうでなければ、ああ、次のおもちゃが用意されることだろう……
+#   Mortals who attract Xom's interest through their devotion will be granted
+#   powerful chaos blessings, enhancing their combat abilities in unique ways so
+#   as to better amuse their god. However, to invite Xom's attention is to live
+#   dangerously; while favoured pets may be showered with boons, Xom may also
+#   decide to make their lives more 'interesting' from time to time, creating deadly
+#   peril where none previously existed. If such toys survive, so much the better;
+#   if not, well, there'll be other playthings...
+信仰によってゾムの関心を引いた定命の者は、強力な混沌の祝福を授かる。それは神をより楽しませるべく、独特なやり方で戦闘能力を高めるものだ。
+しかし、ゾムの注目を招くことは危険な生き方である。
+お気に入りのペットは恩恵を浴びせられるかもしれないが、ゾムはときおり彼らの人生をより“面白く”しようと決め、それまで存在しなかった命がけの危機を作り出すこともある。
+もしそのようなおもちゃが生き延びるならそれでよい。そうでなければ、ああ、次のおもちゃが用意されることだろう……
 %%%%
 Zin powers
 
@@ -606,16 +608,18 @@ Zin
 Ashenzari powers
 
 # en:
-#   Ashenzari exhorts followers to curse their possessions, periodically offering
-#   these curses to worshippers as they explore. These curses grant improvements
-#   to specific skills, but cursed equipment cannot normally be enchanted and can
-#   only be removed by shattering it forever. As worshippers equip more cursed
-#   equipment, Ashenzari will grant increasing knowledge of the surrounding dungeon.
-#   Eventually, Ashenzari will reveal the invisible, grant clarity of mind, and
-#   protect worshippers from the Dungeon's malevolent forces.
-アシェンザリは信徒に持ち物を呪うよう勧め、探索するにつれて定期的にそうした呪いを信徒に提示する。
-これらの呪いは特定のスキルを向上させるが、呪われた装備は通常は強化することができず、永遠に砕くことでしか外せない。
-信徒が呪われた装備を多く身につけるほど、アシェンザリは周囲の迷宮についてより多くの知識を授ける。
+#   Ashenzari exhorts followers to chain themselves as their god is chained,
+#   periodically offering insight and knowledge in exchange for sharing in the
+#   divine curse. By ritually binding equipment to themselves, worshippers are
+#   granted improvements to specific skills, but that equipment can no longer
+#   be enchanted normally and can only be removed by shattering it forever.
+#   As worshippers bind more of their equipment, Ashenzari will grant increasing
+#   knowledge of the surrounding dungeon. Eventually, Ashenzari will reveal the
+#   invisible, grant clarity of mind, and protect worshippers from the Dungeon's
+#   malevolent forces.
+アシェンザリは、自らが鎖に繋がれているように信徒にも自らを鎖で縛るよう勧め、神の呪いを分かち合う見返りとして、定期的に洞察と知識を授けることを申し出る。
+装備を儀式によって自らに呪縛すると、信徒は特定のスキルを向上させてもらえるが、その装備はもはや通常の方法では強化できず、永遠に砕くことでしか外せない。
+信徒が呪縛する装備が多くなるほど、アシェンザリは周囲の迷宮についてより多くの知識を授ける。
 やがてアシェンザリは見えないものを明らかにし、心の明晰さをもたらし、迷宮の悪意ある力から信徒を守るようになる。
 %%%%
 Beogh powers
@@ -655,14 +659,14 @@ Gozag powers
 # en:
 #   For Gozag, both flesh and spirit are inferior to wealth, and therefore all
 #   monsters are turned to gold upon death. Other monsters may then be briefly
-#   distracted by imaginings of great wealth. Stalwarts can purchase immediate help
-#   in the form of potions, and may also pay to attract shopkeepers into the
-#   dungeon. Particularly well-off adherents may bribe the inhabitants of a branch
-#   of the dungeon to turn a blind eye to their presence, or even to change their
-#   allegiance.
+#   distracted by imaginings of great wealth. Stalwarts may purchase short-term
+#   blessings to help in the heat of battle and may also pay to attract shopkeepers
+#   into the dungeon. Particularly well-off adherents may bribe the inhabitants of a
+#   branch of the dungeon to turn a blind eye to their presence, or even to change
+#   their allegiance.
 ゴザーグにとって肉体も精神も富に劣るものであり、それゆえすべてのモンスターは死ぬと金貨に変わる。
 すると他のモンスターは、莫大な富を思い描いて一時的に気を取られることがある。
-忠実な信徒は薬という形で即座に助けを買うことができ、金を払って商人を迷宮に呼び寄せることもできる。
+忠実な信徒は激しい戦いの最中に役立つ短時間の祝福を買うことができ、金を払って商人を迷宮に呼び寄せることもできる。
 特に裕福な信徒は、迷宮の分岐の住人を買収して自分の存在を見逃させたり、さらには寝返らせたりすることもできる。
 %%%%
 Ignis powers
@@ -928,16 +932,16 @@ Gozag wrath
 
 # en:
 #   The first of Gozag's punishments is commercial: all shops opened through
-#   Gozag's intervention shut their doors forever. The disloyal are advised to
-#   finish their shopping before they launch their betrayal. For as long as Gozag
-#   remains angered, ex-worshippers may sometimes be bedazzled by the glint of coin,
-#   and their potions will have a chance to fail when quaffed. Any foes that are
-#   encountered may also be granted potions of their own to assist them against
-#   those who resign from Gozag's service.
-ゴザーグの最初の罰は商業的なものである。ゴザーグの仲介で開いた店はすべて永遠に扉を閉ざす。
+#   Gozag's intervention shut their doors forever and half of the ex-worshipper's
+#   gold is deducted as a cancellation fee. The disloyal are advised to finish
+#   their shopping before they launch their betrayal. For as long as Gozag remains
+#   angered, ex-worshippers may sometimes be bedazzled by the glint of coin and any
+#   foes that are encountered may also be granted complimentary blessings of their
+#   own to assist them against those who resign from Gozag's service.
+ゴザーグの最初の罰は商業的なものである。ゴザーグの仲介で開いた店はすべて永遠に扉を閉ざし、元信徒の所持金の半分が解約手数料として差し引かれる。
 不忠義者は、裏切りに踏み切る前に買い物を済ませておくのがよいだろう。
-ゴザーグの怒りが続く間、元信徒はときおり金貨のきらめきに目がくらみ、薬を飲んでも効かないことがある。
-出くわした敵もまた、ゴザーグに仕えるのをやめた者に対抗するために、自分の薬を授かることがある。
+ゴザーグの怒りが続く間、元信徒はときおり金貨のきらめきに目がくらむことがあり、
+出くわした敵もまた、ゴザーグに仕えるのをやめた者に対抗するために、無料の祝福を授かることがある。
 %%%%
 Ignis wrath
 

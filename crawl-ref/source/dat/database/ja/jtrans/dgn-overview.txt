@@ -115,3 +115,7 @@ Do what?
 
 階に注釈をつける
 %%%%
+<darkgrey>*You can no longer be shafted in this branch</darkgrey>
+
+<darkgrey>*この分岐ではもう縦穴に落ちることはない</darkgrey>
+%%%%

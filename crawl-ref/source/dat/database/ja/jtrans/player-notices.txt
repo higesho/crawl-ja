@@ -112,3 +112,14 @@ manifests with a bang!
 
 が爆発とともに現れた！
 %%%%
+# 0.35 で増えた文
+# %s はモンスターの一覧
+%s ambushes you!
+
+%sがあなたを待ち伏せていた！
+%%%%
+# 訳では代名詞を使わない(2 つ目の %s は訳に無い)
+Gozag grants %s a complimentary blessing in exchange for %s services.
+
+ゴザーグは%sに、その働きと引き換えに無償の祝福を授けた。
+%%%%

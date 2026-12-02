@@ -1,5 +1,4 @@
 # rand_arm.txt(主に防具の語彙)。0.19-ja の訳を移し、0.34 で増えた項目を追訳。
-
 %%%%
 _armour_animal_
 
@@ -228,6 +227,8 @@ _armour_animal_
 #
 #   Minokawa
 #
+#
+#   Armchairtaur
 #
 #   Giraffataur
 #
@@ -521,6 +522,8 @@ _armour_animal_
 野生のハギス
 
 雪男
+
+安楽椅子タウロス
 %%%%
 _flower_name_
 
@@ -717,6 +720,8 @@ _good_or_divine_
 #
 #   Curiosity
 #
+#   Eucatastrophe
+#
 #   Freedom
 #
 #   Fun
@@ -829,6 +834,8 @@ _good_or_divine_
 見えざる手
 
 神の意志
+
+大団円
 %%%%
 _armour_name_shielding_
 

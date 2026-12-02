@@ -566,8 +566,10 @@ fire vortex
 fungus
 
 # en:
-#   A lumpy grey fungus, growing well in the dank underground dungeon.
-塊になった灰色の菌類だ。暗く湿った地下迷宮で活発に生育する。
+#   A lumpy {{ if you.branch() == "Gulch" then return "mauve"; else return "grey";
+#   end }} fungus, growing well in the dank underground dungeon.
+塊になった{{ if you.branch() == "Gulch" then return "藤色の"; else return "灰色の";
+end }}菌類だ。暗く湿った地下迷宮で活発に生育する。
 %%%%
 glowing shapeshifter
 
@@ -2789,9 +2791,10 @@ lightning spire
 living spell
 
 # en:
-#   A spell, waiting to cast itself at the first foe that enters its range. Once
-#   it does, it'll dissipate into the ether.
-射程に入った最初の敵に自らを唱えようと待ち構えている呪文だ。唱えられると、エーテルの中へと消え去る。
+#   A spell given ephemeral form, waiting only for a suitable target to enter its
+#   range. It will dissipate the moment it casts itself at a foe (or even if swapped
+#   with by an ally).
+束の間の形を与えられた呪文で、ふさわしい標的が射程に入るのをひたすら待っている。敵に向けて自らを唱えた瞬間に(あるいは味方と位置を入れ替えられただけでも)消え去る。
 %%%%
 lost soul
 
@@ -3157,7 +3160,7 @@ Nergalle
 #   a lie, she nonetheless seems to be on a first-name basis with many of them.
 #
 #   More than any other orc still breathing, she knows the blood and sacrifice it
-#   took to make this place a refuge for her kind. She will not brook it being
+#   took to make this place a refuge for her kind. She will not brook its being
 #   intruded upon by anyone - least of all you.
 自らの種族の血塗られた歴史を記録することに生涯を捧げてきた、抜け目のない老いたオークだ。彼女は、ダンジョンへの大移住の中で命を落とした最後の一人に至るまで、すべてのオークの名と行いを知っていると称している。たとえそれが嘘だとしても、彼女はその多くと名前で呼び合う仲であったようだ。
 
@@ -3924,7 +3927,7 @@ phalanx beetle
 #   a shield. It projects a kinetic barrier around its creator while adjacent to
 #   them, increasing their armour class.
 #
-#   It will never voluntarily leave its creator's side, and if forcibly seperated,
+#   It will never voluntarily leave its creator's side, and if forcibly separated,
 #   will prioritise returning to them over any other concerns.
 盾に似た強化金属の板に覆われた、精巧な機械仕掛けの甲虫だ。創造主に隣接している間、その周囲に運動エネルギーの障壁を張り巡らせ、創造主のACを高める。
 
@@ -4852,9 +4855,14 @@ thorn hunter
 
 # en:
 #   A predatory marsh plant, possessed of motility and a rudimentary intelligence.
-#   It ensnares its prey with protrusions of spiny brambles and then skewers the
-#   trapped creatures with its razor-sharp thorns.
-運動能力と初歩的な知性を備えた、捕食性の湿地植物だ。とげだらけの茨を突き出して獲物を絡め取り、捕らえた生物を剃刀のように鋭い棘で串刺しにする。
+#   It ensnares its prey in rings of spiny brambles and then skewers the trapped
+#   creatures with its razor-sharp thorns.
+#
+#   When injured or approached by enemies, it can even raise these brambles as a
+#   barricade around itself.
+運動能力と初歩的な知性を備えた、捕食性の湿地植物だ。とげだらけの茨の輪で獲物を絡め取り、捕らえた生物を剃刀のように鋭い棘で串刺しにする。
+
+傷を負ったり敵に近づかれたりすると、この茨を自分の周りに防壁としてせり上げることさえある。
 %%%%
 toadstool
 
@@ -5242,9 +5250,9 @@ yellow draconian
 ynoxinul
 
 # en:
-#   A winged demon covered in shiny metallic scales. It has a legion of minor
-#   demons under its command.
-光沢のある金属の鱗に覆われた、翼を持つデーモンだ。下級デーモンの大群を配下に従えている。
+#   A winged demon covered in shiny metallic scales. It has a legion of minor demons
+#   at its command, which it impels to savage fury.
+光沢のある金属の鱗に覆われた、翼を持つデーモンだ。下級デーモンの大群を配下に従え、猛烈な狂暴へと駆り立てる。
 %%%%
 zykzyl
 
@@ -5645,4 +5653,217 @@ The Unspeakable
 #   approaches. It is the jaws of the abyss. It brings forth crawling chaos from
 #   within. It is the last sight you will ever see.
 それが近づくにつれ、星々の耳をつんざく咆哮の向こうから、惑星たちの残響が聞こえてくる。それは深淵の顎だ。それは内から這い寄る混沌を生み出す。それはあなたが目にする最後の光景である。
+%%%%
+Boreas
+
+# en:
+#   A muscular gale centaur, armoured from head to flank in heavy steel. He claims
+#   direct lineage from the North Wind itself and the blustering squall which
+#   wreathes him cows most who'd dare to doubt.
+#
+#   Prideful and fierce in equal measure, any obstacle between him and the Orb
+#   exists only to be trampled over.
+重い鋼で頭から脇腹までを鎧った、筋骨たくましい疾風セントールだ。彼は北風そのものの直系の子孫を自称しており、その身を取り巻く荒れ狂う突風を前にして、それを疑おうとする者の大半は怖気づいてしまう。
+
+誇り高さと獰猛さを等しく備え、彼とオーブの間にあるいかなる障害も、踏みつぶされるためだけに存在している。
+%%%%
+Goji
+
+# en:
+#   An intrepid goblin who has somehow managed to tame a ghost moth as his mount.
+#   While the elaborate snarl of ropes he is using to remain upright on it surely
+#   undermines the moth's own mobility, even a hobbled ghost moth can be a deadly
+#   adversary.
+#
+#   And Goji? Well. He's also here.
+どういうわけか幽体蛾を乗騎として手なずけることに成功した、勇猛なゴブリンだ。蛾の上で体を起こしていられるように彼が使っている入り組んだロープの絡まりは、間違いなく蛾自身の機動力を損なっているが、足かせをはめられた幽体蛾であっても恐るべき敵となりうる。
+
+それでゴジは？ まあ、その、彼もいる。
+%%%%
+abyssal acolyte
+
+# en:
+#   A missionary in the service of Lugonu, with remnants of its headless body
+#   spilling from a roaming spatial rift. It seeks to teach others the joy and
+#   strength of slowly decoupling from this particular plane of reality.
+ルゴヌに仕える伝道者で、首のない体の残骸が、さまよう空間の裂け目からこぼれ出している。この現実の次元から少しずつ切り離されていくことの喜びと力を、他の者に教えようとしている。
+%%%%
+airy jade
+
+# en:
+#   A floating shard of crystaline jade which resonates with your air magic.
+あなたの風の魔術に共鳴する、宙に浮かぶ翡翠の結晶のかけらだ。
+%%%%
+assassin centipede monster
+
+# en:
+#   An oversized insect with dagger-sharp forcipules and a great abundance of limbs.
+#   Its sting injects crippling toxins whose potency increases as they mature.
+短剣のように鋭い顎肢と、おびただしい数の脚を持つ巨大な虫だ。その毒針は相手の体を蝕む毒を注ぎ込み、その毒は時間がたつにつれて強まっていく。
+%%%%
+chaos battleshape
+
+# en:
+#   A scintillating and ever-changing prism of pure chaos that resonates with its
+#   partner's actions.
+#
+#   Each time its partner performs a melee attack, it will launch a barrage of
+#   chaotic energy at a random enemy and change its form. After doing this several
+#   times, it will become fully charged and stop resonating with attacks.
+#
+#   If its partner casts a spell in this state, it will violently release its stored
+#   power with an effect that scales to the level of spell used:
+#
+#    Level 1-4: Blast 3 random enemies with chaos.\n
+#   Level 5-7: Blast 5 random enemies with chaos and create shooting stars.\n
+#   Level 8-9: Blast 7 random enemies with chaos explosions and create even more shooting stars.
+純粋な混沌でできた、きらめきながら絶えず姿を変えるプリズムで、相棒の行動に共鳴する。
+
+相棒が近接攻撃を行うたびに、ランダムな敵に混沌のエネルギーの弾幕を放ち、形を変える。これを何度か繰り返すと完全に充填され、攻撃に共鳴しなくなる。
+
+この状態で相棒が呪文を唱えると、蓄えた力を激しく解き放つ。その効果は使った呪文のレベルに応じて大きくなる:
+
+ レベル1-4: ランダムな敵3体を混沌で撃つ。\n
+レベル5-7: ランダムな敵5体を混沌で撃ち、流れ星を生み出す。\n
+レベル8-9: ランダムな敵7体を混沌の爆発で撃ち、さらに多くの流れ星を生み出す。
+%%%%
+earthen jade
+
+# en:
+#   A floating shard of crystaline jade which resonates with your earth magic.
+あなたの地の魔術に共鳴する、宙に浮かぶ翡翠の結晶のかけらだ。
+%%%%
+elementalist
+
+# en:
+#   A humanoid construct of insubstantial memory, floating through the air. Though
+#   perhaps somewhat changed in shape and bearing few discernable features, still
+#   it seems somehow to resemble a mage from the distantly remembered past, skilled
+#   with destructive elemental magic.
+実体のない記憶で作られた人型の構築物で、宙を漂っている。いくらか形は変わり、見分けのつく特徴もほとんどないが、それでもどこか、遠い昔の記憶にある、破壊的な元素魔法に長けた魔術師に似ているように思える。
+%%%%
+fiery jade
+
+# en:
+#   A floating shard of crystaline jade which resonates with your fire magic.
+あなたの炎の魔術に共鳴する、宙に浮かぶ翡翠の結晶のかけらだ。
+%%%%
+fungal shambler
+
+# en:
+#   Through considerable effort, certain strains of fungi may be cultivated and
+#   mutated to ravenously parasitise living tissue. This particular variety has
+#   consumed the flesh and possessions of whatever intruder was fed to it and now
+#   serves as a roving guard, wielding scavenged armaments and its own explosive
+#   spores.
+並々ならぬ努力によって、ある種の菌類は、生きた組織に貪欲に寄生するよう培養され、変異させられることがある。この品種は、餌として与えられた侵入者の肉と所持品を喰らい尽くし、今では拾い集めた武具と自らの爆発する胞子を振るう、徘徊する番兵として仕えている。
+%%%%
+glowmurk ghast
+
+# en:
+#   A shuddering, shimmering apparition borne from the drowned dead, repeatedly
+#   called to this plane by some cruel mystic experiment. It will share its memories
+#   and experiences of drowning in tainted waters with whatever it first touches,
+#   then dissipate.
+溺死者から生まれた、震えながら揺らめく亡霊だ。何らかの残酷な神秘の実験によって、繰り返しこの次元へと呼び出されている。最初に触れたものに、汚れた水で溺れた記憶と経験を分け与え、そして消え去る。
+%%%%
+herald of the abyss
+
+# en:
+#   A mutated devotee of Lugonu, warped by years of living in the Abyss. It has
+#   ascended into an exalted representative of Lugonu's spite against the rest of
+#   all existence and solemnly tears apart reality in Lugonu's name.
+アビスで長年暮らすうちに歪められた、変異したルゴヌの信奉者だ。存在するもの全てに対するルゴヌの悪意を体現する崇高な代弁者へと昇りつめ、ルゴヌの名のもとに厳かに現実を引き裂く。
+%%%%
+hypnotail
+
+# en:
+#   The shed tail of a hypnogecko, still pulsing with mesmerising colours and
+#   compelling any nearby predators to focus their attention on it instead of the
+#   unfortunate lizard it once belonged to.
+催眠ヤモリが切り離した尻尾だ。今も幻惑的な色に脈打っており、近くの捕食者の注意を、かつての持ち主である不運なトカゲではなく、自分へと引きつけずにはおかない。
+%%%%
+icy jade
+
+# en:
+#   A floating shard of crystaline jade which resonates with your ice magic.
+あなたの氷の魔術に共鳴する、宙に浮かぶ翡翠の結晶のかけらだ。
+%%%%
+mannequin
+
+# en:
+#   A wooden theatre prop that moves as if possessed by a glimmer of another
+#   creature's skill and memory. It leaps to and fro with grace that is far from
+#   wooden, but its abilities often prove too much for its body - slowly falling
+#   apart with every action it takes besides moving.
+#
+#   It refuses to acknowledge any instructions besides its own instinct.
+別の生き物の技と記憶のかすかな名残に取り憑かれたかのように動く、木製の舞台小道具だ。木偶とは程遠い優雅さで跳ね回るが、その能力は体にはしばしば荷が重すぎ、移動以外の行動をとるたびに少しずつ崩れていく。
+
+自らの本能以外のいかなる指示も聞き入れようとしない。
+%%%%
+mongrel wurm
+
+# en:
+#   A serpentine crossbreed, blending traits of lesser dragons and countless other
+#   creatures that nature never intended to interbreed. Its many stunted limbs
+#   struggle to propel its grime-coated body, while its oversized scaleless head
+#   wheezes with the pressure of clashing breath weapons.
+下級の竜や、自然が交わらせるつもりなどなかった無数の生き物の特徴が混ざり合った、蛇のような雑種だ。いじけた何本もの脚で汚れにまみれた体を懸命に進め、鱗のない巨大な頭は、ぶつかり合うブレスの圧力にぜいぜいと喘いでいる。
+%%%%
+roaming sludgefish
+
+# en:
+#   A mutant sewer fish whose continuous exposure to wild magic has given it an
+#   appetite for magic itself. It swims through the air in a telekinetic bubble
+#   of the very sludge that gave birth to it, seeking out exotic prey from which
+#   to siphon novel magic.
+暴走する魔力に絶えずさらされたせいで、魔力そのものを好んで食らうようになった、変異した下水の魚だ。自らを生み出した汚泥そのものでできた念動力の泡に包まれて宙を泳ぎ、目新しい魔力を吸い取れる珍しい獲物を探し回っている。
+%%%%
+rusted inspector
+
+# en:
+#   A slithering metal construct, once built to monitor for mutated entities
+#   encroaching upon the Vaults and long-since abandoned. While it can still dampen
+#   most unwanted magic, a lack of proper maintenance has led to its becoming coated
+#   with a highly corrosive mystic rust.
+宝物庫に忍び寄る変異した存在を監視するために造られ、とうの昔に打ち捨てられた、這い進む金属の構築物だ。今でも望ましくない魔法の大半を抑え込むことができるが、まともな整備がされなかったせいで、強い腐食性を持つ神秘の錆に覆われてしまった。
+%%%%
+scrapshell chimera
+
+# en:
+#   A living engine of aquatic animal flesh fused with a colossal mass of bewitched
+#   metal scrap. Such hybrid terrors are perhaps the most successful experiments
+#   conducted in these tainted waters: its necromantically-attuned shell and a diet
+#   of furious drowned thieves has granted even this thrashing beast the ability to
+#   control the sunken souls of its countless victims.
+水棲動物の肉と、魔力を帯びた金属くずの巨大な塊とが融合した、生ける機関だ。このような雑種の怪物は、この汚れた水で行われた実験の中でもおそらく最も成功した例だろう。死霊術に調律された殻と、怒り狂う溺れた盗人たちという餌のおかげで、このもがき暴れる獣でさえ、数えきれぬ犠牲者の沈んだ魂を操る力を得ている。
+%%%%
+sewage sovereign
+
+# en:
+#   A hulking mutant swine who feasts like a king upon the abundant fungus of
+#   its realm and lords over its other denizens with brute force and unstoppable
+#   bulk.
+領地にふんだんに生える菌類を王のように貪り、他の住人たちを腕力と止めようのない巨体で支配する、巨大な変異した豚だ。
+%%%%
+stack of scrap
+
+# en:
+#   A tarnished towering mess of half-assembled constructs and spare broken parts.
+組み立て途中の構築物や壊れた予備部品が、くすんだ色のまま高く積み上がったガラクタの山だ。
+%%%%
+telencephalon
+
+# en:
+#   An abandoned arcane experiment, its original purpose more inscrutable than most.
+#   Made of magical crystal fused with mutant brain tissue, it bobs about
+#   autonomously and erratically, sparking all the while.
+#
+#   When badly damaged, it will unleash a staggering telekinetic shockwave, knocking
+#   back those in its surroundings and inflicting irresistible confusion on any who
+#   might harm it.
+打ち捨てられた秘術の実験の産物で、その本来の目的は他のものに輪をかけて不可解だ。魔法の水晶と変異した脳組織が融合してできており、絶えず火花を散らしながら、勝手気ままに不規則に漂っている。
+
+大きな傷を負うと、よろめくほどの念動力の衝撃波を放ち、周囲の者を吹き飛ばし、自分を傷つけうる者すべてに抵抗できない混乱を与える。
 %%%%

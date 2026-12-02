@@ -1427,7 +1427,8 @@ public:
      */
     string get_description(bool past_tense) const override
     {
-        return make_stringf("Your third eye %s open.", past_tense ? "was" : "is");
+        return past_tense ? jtrans("Your third eye was open.")
+                          : jtrans("Your third eye is open.");
     }
 
     /**
@@ -1435,7 +1436,7 @@ public:
      */
     string transform_message() const override
     {
-        return "Your third eye opens!";
+        return jtrans("Your third eye opens!");
     }
 
     /**
@@ -1443,7 +1444,7 @@ public:
      */
     string get_untransform_message() const override
     {
-        return "Your third eye closes.";
+        return jtrans("Your third eye closes.");
     }
 };
 
@@ -1460,8 +1461,8 @@ public:
      */
     string get_description(bool past_tense) const override
     {
-        return make_stringf("Jade crystal %s your upper body.",
-                            past_tense ? "shrouded" : "shrouds");
+        return past_tense ? jtrans("Jade crystal shrouded your upper body.")
+                          : jtrans("Jade crystal shrouds your upper body.");
     }
 
     /**
@@ -1469,7 +1470,7 @@ public:
      */
     string transform_message() const override
     {
-        return "A mantle of jade grows out of you.";
+        return jtrans("A mantle of jade grows out of you.");
     }
 
     /**
@@ -1477,7 +1478,7 @@ public:
      */
     string get_untransform_message() const override
     {
-        return "Your mantle of jade crumbles away.";
+        return jtrans("Your mantle of jade crumbles away.");
     }
 
     // HP of crystals
@@ -1536,8 +1537,8 @@ public:
      */
     string get_description(bool past_tense) const override
     {
-        return make_stringf("Your head %s a mane of billowing mist.",
-                            past_tense ? "was" : "is");
+        return past_tense ? jtrans("Your head was a mane of billowing mist.")
+                          : jtrans("Your head is a mane of billowing mist.");
     }
 
     /**
@@ -1545,7 +1546,7 @@ public:
      */
     string transform_message() const override
     {
-        return "Your head dissolves into a mane of billowing mist!";
+        return jtrans("Your head dissolves into a mane of billowing mist!");
     }
 
     /**
@@ -1553,7 +1554,7 @@ public:
      */
     string get_untransform_message() const override
     {
-        return "Your head returns to normal.";
+        return jtrans("Your head returns to normal.");
     }
 
     // Maximum range of the cloud spew (multiplied by 10, so that 55 is randomly
@@ -2107,8 +2108,8 @@ bool check_transform_into(transformation which_trans, bool involuntary,
                      && (which_trans == transformation::vampire
                         || which_trans == transformation::death))
     {
-        if (!yesno("Becoming undead will pull you out of death's doorway! "
-                   "Transform anyway?", true, 'n'))
+        if (!yesno(jtransc("Becoming undead will pull you out of death's doorway! "
+                   "Transform anyway?"), true, 'n'))
         {
             return false;
         }
@@ -2123,8 +2124,8 @@ bool check_transform_into(transformation which_trans, bool involuntary,
         {
             if (inv.is_type(OBJ_POTIONS, POT_MIST))
             {
-                if (!yesno("Leaving this form will destroy all of your potions of mist! "
-                           "Transform anyway?", true, 'n'))
+                if (!yesno(jtransc("Leaving this form will destroy all of your potions of mist! "
+                           "Transform anyway?"), true, 'n'))
                 {
                     return false;
                 }
@@ -2214,7 +2215,7 @@ static void _on_enter_form(transformation which_trans)
         break;
 
     case transformation::vision:
-        mpr("You can see so much more now....");
+        mpr(jtrans("You can see so much more now...."));
         update_vision_range();
         break;
 
@@ -2293,7 +2294,7 @@ static void _enter_form(int dur, transformation which_trans, bool using_talisman
         && you.duration[DUR_POISONING])
     {
         you.duration[DUR_POISONING] = 0;
-        mprf(MSGCH_RECOVERY, "You are no longer poisoned.");
+        mprf(MSGCH_RECOVERY, jtransc("You are no longer poisoned."));
         you.redraw_hit_points = true;
     }
 
@@ -2530,7 +2531,7 @@ void untransform(bool skip_move, bool scale_hp, bool preserve_equipment,
     }
     else if (old_form == transformation::vision)
     {
-        mpr("Your vision is no longer so expansive.");
+        mpr(jtrans("Your vision is no longer so expansive."));
         update_vision_range();
     }
     else if (old_form == transformation::jademantle)
@@ -2549,7 +2550,7 @@ void untransform(bool skip_move, bool scale_hp, bool preserve_equipment,
             {
                 if (inv.is_type(OBJ_POTIONS, POT_MIST))
                 {
-                    mprf(MSGCH_WARN, "%s evaporate!", inv.name(DESC_YOUR).c_str());
+                    mprf(MSGCH_WARN, jtransc("%s evaporate!"), inv.name(DESC_YOUR).c_str());
                     dec_inv_item_quantity(inv.link, inv.quantity);
                 }
             }
@@ -2991,7 +2992,7 @@ static monster* _jademantle_make_crystal(monster_type type, bool quiet)
         you.props.erase(JADEMANTLE_CRYSTAL_REVIVAL_KEY + to_string(mon->type));
 
         if (!quiet)
-            mprf("%s finishes recrystalising.", mon->name(DESC_THE).c_str());
+            mprf(jtransc("%s finishes recrystalising."), mon->name(DESC_THE).c_str());
 
         return mon;
     }
@@ -3114,7 +3115,7 @@ void jademantle_crystal_charge(spell_type spell)
                                           : TILE_BOLT_DEFAULT_BLACK);
 
         draw_ring_animation(crystal->pos(), 3, beam.colour, beam.colour, true, 25, wave_tile);
-        mprf(MSGCH_DURATION, "%s surges with power!", crystal->name(DESC_THE).c_str());
+        mprf(MSGCH_DURATION, jtransc("%s surges with power!"), crystal->name(DESC_THE).c_str());
 
         shuffle_array(targs);
         for (size_t i = 0; i < targs.size() && i < 3; ++i)
@@ -3137,7 +3138,7 @@ void jademantle_crystal_charge(spell_type spell)
     if (did_charge && already_charged == 3)
     {
         draw_ring_animation(you.pos(), 3, ETC_JADE, ETC_JADE, false, 35);
-        mprf(MSGCH_DURATION, "Your mantle thrums with power.");
+        mprf(MSGCH_DURATION, jtransc("Your mantle thrums with power."));
         const int dur = random_range(15, 20);
         you.increase_duration(DUR_RESISTANCE, dur);
         you.duration[DUR_INDOMITABLE] += get_form()->get_effect_chance() * random_range(90, 110);
@@ -3207,7 +3208,7 @@ void mistmane_distill_potions(int tiles_explored)
                 // XXX: Have to do this manually or we'll get an unlinked item
                 //      error (since it was never on the floor).
                 dec_mitm_item_quantity(pot, 1);
-                mprf("You condense the dungeon air into a potion of mist.");
+                mprf(jtransc("You condense the dungeon air into a potion of mist."));
             }
             else
                 destroy_item(pot, true);
@@ -3240,7 +3241,8 @@ cloud_type mistmane_cloud_type(potion_type potion)
 
 void mistmane_quaff_potion(potion_type potion)
 {
-    mprf("The potion decomposes into %s within you.", cloud_type_name(mistmane_cloud_type(potion)).c_str());
+    mprf(jtransc("The potion decomposes into %s within you."),
+         tagged_jtransc("[cloud]", cloud_type_name(mistmane_cloud_type(potion))));
     you.props[MISTMANE_VAPOUR_KEY].get_int() = potion;
     you.duration[DUR_VAPOURISE] = random_range(40, 60);
 }
@@ -3293,6 +3295,6 @@ void mistmane_spew_potion(const coord_def& target)
         place_cloud(ctype, p, div_rand_round(base_dur * get_form()->get_cloud_duration(), 100), &you);
     }
 
-    mprf("%s billows from you!", cloud_type_name(ctype, true).c_str());
+    mprf(jtransc("%s billows from you!"), tagged_jtransc("[cloud]", cloud_type_name(ctype, true)));
     you.duration[DUR_VAPOURISE] = 0;
 }

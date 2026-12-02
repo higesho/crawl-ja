@@ -444,32 +444,32 @@ static void _describe_cell(const map_control_state &m_state)
     const coord_def &cpos = m_state.lpos.pos;
     const map_cell &cell = env.map_knowledge(cpos);
     msgwin_clear_temporary();
-    mprf(MSGCH_PROMPT, "Press: ? - help, v - describe, . - travel");
+    mprf(MSGCH_PROMPT, jtransc("Press: ? - help, v - describe, . - travel"));
 
     // If viewing the level we are on, player-centered coordinates.
     if (Options.monster_item_view_coordinates && m_state.on_level)
     {
         const coord_def relpos = cpos - you.pos();
-        mprf(MSGCH_PLAIN, "Location (%d, %d)", relpos.x, -relpos.y);
+        mprf(MSGCH_PLAIN, jtransc("Location (%d, %d)"), relpos.x, -relpos.y);
     }
 
     const string mon = cell_monster_description(cpos);
     if (!mon.empty())
-        mprf(MSGCH_EXAMINE, "<cyan>Here:</cyan> %s", uppercase_first(mon).c_str());
+        mprf(MSGCH_EXAMINE, jtransc("<cyan>Here:</cyan> %s"), uppercase_first(mon).c_str());
 
     const string items = cell_items_description(cpos);
     if (!items.empty())
         mprf(MSGCH_EXAMINE, "%s", items.c_str());
 
-    string desc = feature_description(cell.feat()).c_str();
+    string desc = feature_description_j(cell.feat());
     if (!desc.empty())
-        mprf(MSGCH_EXAMINE_FILTER, "%s.", desc.c_str());
+        mprf(MSGCH_EXAMINE_FILTER, "%s。", desc.c_str());
 
     const cloud_type cloud = cell.cloud();
     if (cloud != CLOUD_NONE)
     {
-        mprf(MSGCH_EXAMINE, "There is a cloud of %s here.",
-             cloud_type_name(cloud).c_str());
+        mprf(MSGCH_EXAMINE, jtransc("There is a cloud of %s here."),
+             tagged_jtransc("[cloud]", cloud_type_name(cloud)));
     }
 
     flush_prev_message();
@@ -492,13 +492,13 @@ static pair<string, string> _describe_top_thing_in_cell(const coord_def &cpos)
     {
         if (!out.empty())
             return {out, etc};
-        out = cloud_type_name(cell.cloud());
+        out = tagged_jtrans("[cloud]", cloud_type_name(cell.cloud()));
     }
     if (is_terrain_interesting(cell.feat()))
     {
         if (!out.empty())
             return {out, etc};
-        feat = feature_description(cell.feat());
+        feat = feature_description_j(cell.feat());
     }
     if (cell.item())
     {
@@ -540,10 +540,11 @@ static void _draw_title(const map_control_state &m_state, const int columns)
     string pstr, descr, extra;
     if (!m_state.always_show_stairs)
         tie(descr, extra) = _describe_top_thing_in_cell(cpos);
+    // 階の名前は日本語版(describe_j)を使う
     if (descr.empty())
-        extra = level_id::current().describe(true, true);
+        extra = level_id::current().describe_j(true, true);
     else
-        extra += " (" + level_id::current().describe(false, true) + ")";
+        extra += " (" + level_id::current().describe_j(false, true) + ")";
     // If viewing the level we are on, player-centered coordinates.
     if (Options.monster_item_view_coordinates && m_state.on_level)
     {

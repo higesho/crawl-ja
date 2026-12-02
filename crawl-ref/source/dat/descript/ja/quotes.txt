@@ -4,7 +4,6 @@
 # 伝承、DCSS 開発者による文)だけを訳す。それ以外は ja/ に項目を作らず、
 # 英語版がそのまま表示される(一覧は ja-work/quotes-untranslated.txt)。
 # 一つの項目に複数の引用があり一部だけ訳せるものは、訳せない引用を英語のまま残す。
-
 %%%%
 A broken pillar
 
@@ -4082,4 +4081,43 @@ zombie
 “They’re not afraid! No matter what we do, no matter how many we kill, they will
  never, ever be afraid!”
     -Max Brooks, _World War Z: An Oral History of the Zombie War_. 2006.
+%%%%
+Bend Time ability
+
+# en:
+#   “The touch of time does more than the club of Hercules.”
+#       -James Branch Cabell, “The Way of Ecben”. 1929.
+「時の手触りは、ヘラクレスの棍棒よりも多くを成し遂げる」
+    ――ジェイムズ・ブランチ・キャベル『エクベンの道』(1929年)
+%%%%
+__s_suffix
+
+# en:
+#   “Ere the worm pierce your winding-sheet, ere the spider
+#    Make a thin curtain for your epitaphs.”
+#       - John Webster, _The White Devil_, V, 6. 1612.
+「蛆虫がお前たちの経帷子を食い破る前に、蜘蛛が
+  お前たちの墓碑銘に薄い帳を掛ける前に」
+    ――ジョン・ウェブスター『白い悪魔』第5幕第6場(1612年)
+%%%%
+clockwork bee
+
+# en:
+#   <Launch Clockwork Bee spell>
+<Launch Clockwork Bee spell>
+%%%%
+dormant clockwork bee
+
+# en:
+#   <Launch Clockwork Bee spell>
+<Launch Clockwork Bee spell>
+%%%%
+raven
+
+# en:
+#   “The Hatter opened his eyes very wide on hearing this; but all he said was ‘Why
+#   is a raven like a writing-desk?’”
+#       -Lewis Carroll, Alice’s Adventures in Wonderland
+「帽子屋はこれを聞くと目をまんまるに見開いたが、言ったのはこれだけだった。『カラスが書き物机に似ているのはなぜだ?』」
+    ――ルイス・キャロル『不思議の国のアリス』
 %%%%

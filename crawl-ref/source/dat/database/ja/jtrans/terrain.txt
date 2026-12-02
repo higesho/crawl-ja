@@ -118,3 +118,11 @@ The exit collapses.
 
 出口が崩れ落ちた。
 %%%%
+Your icy thorns crumble before %s.
+
+あなたの氷の棘は%sの前で崩れ去った。
+%%%%
+The icy thorns crumble before %s.
+
+氷の棘は%sの前で崩れ去った。
+%%%%

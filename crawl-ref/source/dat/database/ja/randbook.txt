@@ -1,6 +1,5 @@
 # randbook.txt(ランダム呪文書の名前)。0.19-ja の訳を移し、0.34 で増えたキーを追訳。
 # randbook.cc が日本語の語順(「<所有者>の」+<形容>+<題>+「の」+<書>)で組み立てる。
-
 %%%%
 book appearance
 
@@ -784,190 +783,188 @@ starting level book
 
 # en:
 #   w:2
-#   @_the_book_magic_@ 101
-#   
-#   @_the_book_magic_@ for @_beginners_@
-#   
-#   @_the_book_magic_@, Part @level@
-#   
-#   @_the_book_magic_@, Volume @level@
-#   
+#   @_the_subject_@ 101
+#
+#   @_the_subject_@ for @_beginners_@
+#
+#   @_the_subject_@, Part @level@
+#
+#   @_the_subject_@, Volume @level@
+#
 #   A @book_name@ Starting Spells
-#   
-#   A Beginning Course on @_the_book_magic_@
-#   
-#   A Prolegomenon to @_the_book_magic_@
-#   
-#   A Tutorial on @_the_book_magic_@
-#   
-#   An Exordium to @_the_book_magic_@
-#   
-#   An Initiation into @_the_book_magic_@
-#   
-#   An Induction into @_the_book_magic_@
-#   
-#   An Introduction to @_the_book_magic_@
-#   
+#
+#   A Beginning Course on @_the_subject_@
+#
+#   A Prolegomenon to @_the_subject_@
+#
+#   A Tutorial on @_the_subject_@
+#
+#   An Exordium to @_the_subject_@
+#
+#   An Initiation into @_the_subject_@
+#
+#   An Induction into @_the_subject_@
+#
+#   An Introduction to @_the_subject_@
+#
 #   w:2
-#   Anyone Can Learn @_the_book_magic_@
-#   
-#   Beginning @_the_book_magic_@
-#   
-#   Commencing @_the_book_magic_@
-#   
-#   Dabbling in @_the_book_magic_@
-#   
-#   Elementary @_book_magic_@
-#   
+#   Anyone Can Learn @_the_subject_@
+#
+#   Beginning @_the_subject_@
+#
+#   Commencing @_the_subject_@
+#
+#   Dabbling in @_the_subject_@
+#
+#   Elementary @_subject_@
+#
 #   w:2
-#   Even @_beginners_@ Can Learn @_the_book_magic_@!
-#   
-#   First Steps in @_the_book_magic_@
-#   
-#   Practicing @_the_book_magic_@
-#   
-#   Preliminaries of @_the_book_magic_@
-#   
-#   Simple @_book_magic_@
-#   
+#   Even @_beginners_@ Can Learn @_the_subject_@!
+#
+#   First Steps in @_the_subject_@
+#
+#   Practicing @_the_subject_@
+#
+#   Preliminaries of @_the_subject_@
+#
+#   Simple @_subject_@
+#
 #   w:2
-#   So You Want to Learn @_the_book_magic_@
-#   
-#   Starting @_the_book_magic_@
-#   
-#   The Basics of @_the_book_magic_@
-@_beginners_@にもわかる@_the_book_magic_@
+#   So You Want to Learn @_the_subject_@
+#
+#   Starting @_the_subject_@
+#
+#   The Basics of @_the_subject_@
+@_beginners_@にもわかる@_the_subject_@
 
 w:2
-@_the_book_magic_@について 入門編
+@_the_subject_@について 入門編
 
-@_the_book_magic_@の初心者コース
+@_the_subject_@の初心者コース
 
-@_the_book_magic_@ 第1巻
+@_the_subject_@ 第1巻
 
-@_the_book_magic_@解説書
+@_the_subject_@解説書
 
 
-@_the_book_magic_@はじめの一歩
+@_the_subject_@はじめの一歩
 %%%%
 easy level book
 
 # en:
-#   @_book_magic_@ and How To Use It
-#   
-#   @_the_book_magic_@ and You
-#   
-#   @_the_book_magic_@ Continued
-#   
-#   @_the_book_magic_@ in Simple Steps
-#   
-#   @_the_book_magic_@, Part @level@
-#   
-#   @_the_book_magic_@, Volume @level@
-#   
-#   A @book_name@ Supplementary Spells
-#   
-#   A Primer on @_the_book_magic_@
-#   
-#   An Early Guide to @_the_book_magic_@
-#   
-#   Continuing @_the_book_magic_@
-#   
-#   Easy @_book_magic_@
-#   
-#   Everyday @_book_magic_@
-#   
-#   More @_book_magic_@
-#   
-#   More Studies in @_the_book_magic_@
-#   
-#   Performing Successful @_book_magic_@
-#   
-#   Quotidian @_book_magic_@
-#   
+#   @_the_subject_@ and How To Use It
+#
+#   @_the_subject_@ and You
+#
+#   @_the_subject_@ Continued
+#
+#   @_the_subject_@ in Simple Steps
+#
+#   @_the_subject_@, Part @level@
+#
+#   @_the_subject_@, Volume @level@
+#
+#   A Primer on @_the_subject_@
+#
+#   An Early Guide to @_the_subject_@
+#
+#   Continuing @_the_subject_@
+#
+#   Easy @_subject_@
+#
+#   Everyday @_subject_@
+#
+#   More @_subject_@
+#
+#   More Studies in @_the_subject_@
+#
+#   Performing Successful @_subject_@
+#
+#   Quotidian @_subject_@
+#
 #   w:2
-#   The Antepenultimate Guide to @_the_book_magic_@
-#   
-#   The Foundations of @_the_book_magic_@
-#   
-#   The Fundamentals of @_the_book_magic_@
-#   
+#   The Antepenultimate Guide to @_the_subject_@
+#
+#   The Foundations of @_the_subject_@
+#
+#   The Fundamentals of @_the_subject_@
+#
 #   w:2
-#   The Joy of @_book_magic_@
-#   
-#   The Keys to @_the_book_magic_@
-@_the_book_magic_@読本
+#   The Joy of @_subject_@
+#
+#   The Keys to @_the_subject_@
+@_the_subject_@読本
 
-@_the_book_magic_@簡単ガイド
+@_the_subject_@簡単ガイド
 
 
-@_the_book_magic_@の基礎
+@_the_subject_@の基礎
 
-かんたん@_the_book_magic_@
+かんたん@_the_subject_@
 
-@_the_book_magic_@について 第@level@巻
+@_the_subject_@について 第@level@巻
 
-続・@_the_book_magic_@
+続・@_the_subject_@
 
 w:1
-@_the_book_magic_@とその使い方
+@_the_subject_@とその使い方
 %%%%
 moderate level book
 
 # en:
-#   @_the_book_magic_@, Part @level@
-#   
-#   @_the_book_magic_@, Volume @level@
-#   
+#   @_the_subject_@, Part @level@
+#
+#   @_the_subject_@, Volume @level@
+#
 #   A @book_name@ Spells
-#   
-#   Advanced @_book_magic_@
-#   
-#   Advanced Steps in @_the_book_magic_@
-#   
-#   Even More @_book_magic_@
-#   
-#   Experienced @_book_magic_@
-#   
-#   Further Progress in @_the_book_magic_@
-#   
-#   Further Steps in @_the_book_magic_@
-#   
-#   Improving Your @_book_magic_@
-#   
-#   Practical @_book_magic_@
-#   
-#   Progressing With @_book_magic_@
-#   
-#   Sophisticated @_book_magic_@
-#   
-#   The Advanced Guide to @_the_book_magic_@
-#   
-#   The Path to @_the_book_magic_@
-#   
+#
+#   Advanced @_subject_@
+#
+#   Advanced Steps in @_the_subject_@
+#
+#   Even More @_subject_@
+#
+#   Experienced @_subject_@
+#
+#   Further Progress in @_the_subject_@
+#
+#   Further Steps in @_the_subject_@
+#
+#   Improving Your @_subject_@
+#
+#   Practical @_subject_@
+#
+#   Progressing With @_subject_@
+#
+#   Sophisticated @_subject_@
+#
+#   The Advanced Guide to @_the_subject_@
+#
+#   The Path to @_the_subject_@
+#
 #   w:2
-#   The Penultimate Guide to @_the_book_magic_@
-#   
-#   The Second Course in @_book_magic_@
-#   
-#   Useful @_book_magic_@
-#   
+#   The Penultimate Guide to @_the_subject_@
+#
+#   The Second Course in @_subject_@
+#
+#   Useful @_subject_@
+#
 #   w:2
-#   Yet Another @book_noun@ About @_the_book_magic_@
-@_the_book_magic_@ 応用編
+#   Yet Another @book_noun@ About @_the_subject_@
+@_the_subject_@ 応用編
 
-@_the_book_magic_@上級ガイド
+@_the_subject_@上級ガイド
 
 
-@_the_book_magic_@について 第@level@巻
+@_the_subject_@について 第@level@巻
 
-上級@_the_book_magic_@
+上級@_the_subject_@
 
 
 
 
 w:1
-@_book_magic_@ 上達編
+@_the_subject_@ 上達編
 %%%%
 _powerful_caster_
 
@@ -1147,56 +1144,56 @@ _testament_noun_
 _difficult level book owner_
 
 # en:
-#   @_the_book_magic_@, Part @level@
-#   
-#   @_the_book_magic_@, Volume @level@
-#   
+#   @_the_subject_@, Part @level@
+#
+#   @_the_subject_@, Volume @level@
+#
 #   A @book_name@ Superlative Spells
-#   
-#   A Thorough Guide to @_the_book_magic_@
-#   
-#   Mastering @_the_book_magic_@
-#   
-#   Mastery of @_the_book_magic_@
-#   
-#   The Final @book_noun@ of @_the_book_magic_@
-#   
-#   The Final @_book_noun_on_@ on @_the_book_magic_@
-#   
-#   The @_last_or_lost_@ Secrets of @_the_book_magic_@
-#   
+#
+#   A Thorough Guide to @_the_subject_@
+#
+#   Mastering @_the_subject_@
+#
+#   Mastery of @_the_subject_@
+#
+#   The Final @book_noun@ of @_the_subject_@
+#
+#   The Final @_book_noun_on_@ on @_the_subject_@
+#
+#   The @_last_or_lost_@ Secrets of @_the_subject_@
+#
 #   The @book_noun@ of Greatest Risks and Utility
-#   
-#   The Arcane Secrets of @_book_magic_@
-#   
-#   The Highest Levels of @_the_book_magic_@
-#   
-#   The Intricacies of @_the_book_magic_@
-#   
-#   The Ultimate Guide to @_the_book_magic_@
-#   
-#   Total Understanding of @_the_book_magic_@
-@_the_book_magic_@総覧
+#
+#   The Arcane Secrets of @_subject_@
+#
+#   The Highest Levels of @_the_subject_@
+#
+#   The Intricacies of @_the_subject_@
+#
+#   The Ultimate Guide to @_the_subject_@
+#
+#   Total Understanding of @_the_subject_@
+@_the_subject_@総覧
 
-@_the_book_magic_@の@_last_or_lost_@秘密
+@_the_subject_@の@_last_or_lost_@秘密
 %%%%
 difficult level book
 
 # en:
 #   w:50
 #   @_difficult level book owner_@
-#   
+#
 #   The @_last_or_lost_@ @book_noun@ of @_the_powerful_caster_@
-#   
+#
 #   w:5
-#   @_the_book_magic_@ of @_the_powerful_caster_@
-#   
+#   @_the_subject_@ of @_the_powerful_caster_@
+#
 #   w:5
 #   The @_last_or_lost_@ @_testament_noun_@ of @_the_powerful_caster_@
-#   
+#
 #   w:5
 #   The @_occult_adjective_@ @_testament_noun_@ of @_the_powerful_caster_@
-#   
+#
 #   w:1
 #   A @book_noun@ from @_the_powerful_caster_@ to @player_name@
 w:50
@@ -1520,96 +1517,98 @@ Fire
 
 # en:
 #   Accelerants
-#   
+#
 #   Anthracomancy
-#   
+#
 #   Arson
-#   
+#
 #   Ashes
-#   
+#
 #   Burning
-#   
+#
 #   Calefaction
-#   
+#
 #   Causimancy
-#   
+#
 #   Cinders
-#   
+#
 #   Combustion
-#   
+#
 #   Conflagration
-#   
+#
+#   Ebullition
+#
 #   Embers
-#   
+#
 #   Fever
-#   
+#
 #   Fire
-#   
+#
 #   Flame
-#   
+#
 #   Flames
-#   
+#
 #   Heat
-#   
+#
 #   Hyperthermia
-#   
+#
 #   Ignition
-#   
+#
 #   Immolation
-#   
+#
 #   Incandescence
-#   
+#
 #   Incineration
-#   
+#
 #   Kindling
-#   
+#
 #   Lava
-#   
+#
 #   Oxidation
-#   
+#
 #   Phlogiston
-#   
+#
 #   Pyromancy
-#   
+#
 #   Pyromania
-#   
+#
 #   Soot
-#   
+#
 #   Sparks
-#   
+#
 #   w:2
 #   Thermatology
-#   
+#
 #   Wildfire
-#   
+#
 #   the Arsonist
-#   
+#
 #   the Blaze
-#   
+#
 #   the Bonfire
-#   
+#
 #   the Burn
-#   
+#
 #   the Coals
-#   
+#
 #   the Dragon
-#   
+#
 #   the Inferno
-#   
+#
 #   the Pyre
-#   
+#
 #   the Pyromaniac
-#   
+#
 #   the Salamander
-#   
+#
 #   the Summer
-#   
+#
 #   the Sun
-#   
+#
 #   the Torch
-#   
+#
 #   the Tropics
-#   
+#
 #   the Volcano
 猛火
 
@@ -1624,6 +1623,8 @@ Fire
 点火
 
 放火魔
+
+沸騰
 %%%%
 Hexes
 
@@ -1723,64 +1724,90 @@ Hexes
 Ice
 
 # en:
+#   Absolute Zero
+#
 #   Algor
-#   
+#
 #   Chilblains
-#   
+#
 #   Cold
-#   
+#
 #   Congelation
-#   
+#
 #   Cryomancy
-#   
+#
+#   Frazil
+#
 #   Firn
-#   
+#
 #   Freezing
-#   
+#
+#   Frigidity
+#
 #   Frost
-#   
+#
 #   Frostbite
-#   
+#
 #   Glaciation
-#   
+#
 #   Graupel
-#   
+#
 #   Hail
-#   
+#
 #   Hoarfrost
-#   
+#
 #   Hypothermia
-#   
+#
 #   Ice
-#   
+#
+#   Infrigidation
+#
+#   Kibes
+#
+#   Névé
+#
+#   Perniones
+#
 #   Refrigeration
-#   
+#
 #   Rime
-#   
+#
 #   Snow
-#   
+#
 #   the Blizzard
-#   
+#
 #   the Chill
-#   
+#
+#   the Cold Snap
+#
 #   the Crevasse
-#   
+#
 #   the Deep Freeze
-#   
+#
+#   the Floe
+#
+#   the Frost Giant
+#
 #   the Glacier
-#   
+#
 #   the Iceberg
-#   
+#
 #   the Icicle
-#   
+#
+#   the Mountaintop
+#
+#   the Polar Bear
+#
 #   the Serac
-#   
+#
+#   the Shard Shrike
+#
 #   the Snowflakes
-#   
+#
 #   the Tundra
-#   
+#
 #   the Wendigo
-#   
+#
 #   the Winter
 氷結
 
@@ -1792,6 +1819,32 @@ Ice
 
 
 凍傷
+
+絶対零度
+
+晶氷
+
+寒気
+
+冷却
+
+あかぎれ
+
+万年雪
+
+しもやけ
+
+寒波
+
+流氷
+
+霜の巨人
+
+山頂
+
+白熊
+
+破片の百舌
 %%%%
 Necromancy
 
@@ -3402,199 +3455,253 @@ Ice adj
 
 # en:
 #   Algid
-#   
+#
+#   Algific
+#
 #   Alpine
-#   
+#
 #   Arctic
-#   
+#
 #   Azure
-#   
+#
+#   Benumbed
+#
 #   Bitter
-#   
+#
 #   Bleak
-#   
+#
 #   Boreal
-#   
+#
 #   Brumal
-#   
+#
+#   Cauldrife
+#
 #   Chilled
-#   
+#
 #   Chilling
-#   
+#
 #   Chilly
-#   
+#
 #   Cold
-#   
+#
 #   Congealing
-#   
+#
 #   Crystallised
-#   
+#
+#   Encoldened
+#
 #   Freezing
-#   
+#
 #   Frigid
-#   
+#
 #   Frigorific
-#   
+#
 #   Frore
-#   
+#
 #   Frostbitten
-#   
+#
 #   Frostbound
-#   
+#
 #   Frosty
-#   
+#
 #   Frozen
-#   
+#
 #   Gelid
-#   
+#
 #   Glacial
-#   
+#
+#   Hibernal
+#
 #   Hiemal
-#   
+#
 #   Hyperborean
-#   
+#
 #   Hypothermic
-#   
+#
 #   Icebound
-#   
+#
 #   Iced
-#   
+#
 #   Icy
-#   
+#
+#   Key-cold
+#
+#   Nithering
+#
 #   Nival
-#   
+#
+#   Nivean
+#
 #   Niveous
-#   
+#
+#   Nixious
+#
 #   Numb
-#   
+#
+#   Ourie
+#
 #   Polar
-#   
+#
 #   Shivering
-#   
+#
+#   Shrammed
+#
+#   Snowblind
+#
 #   Snowing
-#   
+#
 #   Snowy
-#   
+#
 #   Snow-white
-#   
+#
+#   Subnivean
+#
 #   Subzero
-#   
+#
 #   White
-#   
+#
 #   Wintry
 凍てつく
+
+冷え冷えとした
+
+かじかんだ
+
+寒がりの
+
+冷やされた
+
+冬の
+
+鍵のように冷たい
+
+凍え死にそうな
+
+雪の
+
+雪害の
+
+震える
+
+凍えきった
+
+雪盲の
+
+雪の下の
 %%%%
 Necromancy adj
 
 # en:
 #   Bloodied
-#   
+#
 #   Bloody
-#   
+#
 #   Caliginous
-#   
+#
 #   Charnel
-#   
+#
 #   Creeping
-#   
+#
 #   w:2
 #   Creepy
-#   
+#
 #   Cruentate
-#   
+#
 #   Dark
-#   
+#
 #   Dead
-#   
+#
 #   Deathly
-#   
+#
 #   Decaying
-#   
+#
 #   Dismal
-#   
+#
 #   Doomed
-#   
+#
 #   Evil
-#   
+#
 #   Fatal
-#   
+#
 #   Funereal
-#   
+#
 #   Ghastly
-#   
+#
 #   Ghoulish
-#   
+#
 #   Gloomy
-#   
+#
 #   Grave
-#   
+#
 #   Grim
-#   
+#
 #   Grisly
-#   
+#
 #   Horrible
-#   
+#
 #   Horrid
-#   
+#
 #   Imbrued
-#   
+#
+#   Integumentary
+#
 #   Lethal
-#   
+#
 #   Lifeless
-#   
+#
 #   Loathsome
-#   
+#
 #   Macabre
-#   
+#
 #   Malignant
-#   
+#
 #   Morbid
-#   
+#
 #   Mortal
-#   
+#
 #   Mortuary
-#   
+#
 #   Necrotic
-#   
+#
 #   Posthumous
-#   
+#
 #   Postmortem
-#   
+#
 #   Rotting
-#   
+#
 #   Quickened
-#   
+#
 #   Sanguinary
-#   
+#
 #   Sanguinolent
-#   
+#
 #   Saturnine
-#   
+#
 #   Sepulchral
-#   
+#
 #   Shadowy
-#   
+#
 #   Sinister
-#   
+#
 #   Somber
-#   
+#
 #   w:2
 #   Spooky
-#   
+#
 #   Spectral
-#   
+#
 #   Stygian
-#   
+#
 #   Tenebrous
-#   
+#
 #   Twisted
-#   
+#
 #   Undead
-#   
+#
 #   Unholy
-#   
+#
 #   Vile
-#   
+#
 #   Wicked
 暗黒の
 
@@ -3611,6 +3718,8 @@ w:5
 
 w:5
 ねじくれた
+
+外皮の
 %%%%
 Alchemy adj
 
@@ -4435,22 +4544,26 @@ w:30
 Earth owner
 
 # en:
+#   Brom
+#
 #   Jorgrun
-#   
+#
 #   Lehudib
-#   
+#
 #   Lee
-#   
+#
 #   Leda
-#   
+#
 #   Roxanne
-#   
+#
 #   __NONE
 @Lehudib@
 
 @Lee@
 
 @Roxanne@
+
+ブロム
 
 __NONE
 %%%%
@@ -4482,17 +4595,21 @@ Air owner
 
 # en:
 #   the Cloud Mage
-#   
+#
 #   Maxwell
-#   
+#
 #   Nikola
-#   
+#
+#   Vhi
+#
 #   __NONE
 雲烟の魔術師
 
 マクスウェル
 
 ニコラ
+
+ヴィー
 
 __NONE
 %%%%
@@ -4806,4 +4923,190 @@ Ozocubu
 Roxanne
 
 ロクサーヌ
+%%%%
+Random
+
+# en:
+#   the @_occult_adjective_@ Arts
+#
+#   the @_occult_adjective_@ Practices
+#
+#   the @_occult_adjective_@ Rites
+#
+#   the @_occult_adjective_@ Traditions
+#
+#   the @_occult_adjective_@ Truths
+#
+#   the Hermit's Heritage
+#
+#   the Histories of Mysteries
+#
+#   the Magician's Craft
+#
+#   the Mind of the Magus
+#
+#   the Power of Words
+#
+#   the Rites and Rhymes
+#
+#   the Sigils and Symbols
+#
+#   the Wisdom of the Ancients
+#
+#   the Wizard's Wisdom
+#
+#   the Words of Power
+#
+#   @_occult_adjective_@ Insight
+#
+#   @_occult_adjective_@ Knowledge
+#
+#   @_occult_adjective_@ Power
+#
+#   @_occult_adjective_@ Understanding
+#
+#   @_occult_adjective_@ Wisdom
+#
+#   Casting
+#
+#   Gnosis
+#
+#   Hermeneutics
+#
+#   Hermetics
+#
+#   w:2
+#   Hocus-Pocus
+#
+#   Incantation
+#
+#   Magic
+#
+#   Magical Power
+#
+#   Mysticism
+#
+#   Occultism
+#
+#   Sorcery
+#
+#   Sortilege
+#
+#   Spellcasting
+#
+#   Spellcraft
+#
+#   Spellweaving
+#
+#   Spellwork
+#
+#   Thaumaturgy
+#
+#   Theurgy
+#
+#   Willworking
+#
+#   Witchcraft
+#
+#   Witchery
+#
+#   Wizarding
+#
+#   Wizardry
+@_occult_adjective_@技法
+
+@_occult_adjective_@修法
+
+@_occult_adjective_@儀式
+
+@_occult_adjective_@伝統
+
+@_occult_adjective_@真理
+
+隠遁者の遺産
+
+神秘の歴史
+
+魔術師の技
+
+魔導師の精神
+
+言葉の力
+
+儀式と韻文
+
+印章と象徴
+
+古の叡智
+
+魔法使いの知恵
+
+力ある言葉
+
+@_occult_adjective_@洞察
+
+@_occult_adjective_@知識
+
+@_occult_adjective_@力
+
+@_occult_adjective_@理解
+
+@_occult_adjective_@叡智
+
+詠唱
+
+グノーシス
+
+解釈学
+
+ヘルメス学
+
+w:2
+ちちんぷいぷい
+
+呪文
+
+魔法
+
+魔力
+
+神秘主義
+
+オカルティズム
+
+魔術
+
+籤占い
+
+呪文詠唱
+
+呪文術
+
+呪文織り
+
+呪法
+
+奇蹟術
+
+神働術
+
+意志の業
+
+魔女術
+
+魔女の業
+
+魔法使いの業
+
+魔道
+%%%%
+Forgecraft owner
+
+# en:
+#   Nazja
+#
+#   __NONE
+ナジャ
+
+__NONE
 %%%%

@@ -2390,14 +2390,14 @@ void tso_maybe_bless_follower()
     if (protection_targ && (!fervor_targ || coinflip()))
     {
         flash_tile(protection_targ->pos(), YELLOW, 35);
-        string msg = make_stringf(" blesses %s with protection!", protection_targ->name(DESC_THE).c_str());
+        string msg = make_stringf(jtransc(" blesses %s with protection!"), protection_targ->name(DESC_THE).c_str());
         simple_god_message(msg.c_str());
         protection_targ->add_ench(mon_enchant(ENCH_DIVINE_SHIELD, &you, random_range(100, 150), random_range(4, 7)));
     }
     else if (fervor_targ)
     {
         flash_tile(fervor_targ->pos(), YELLOW, 35);
-        string msg = make_stringf(" blesses %s with fervor!", fervor_targ->name(DESC_THE).c_str());
+        string msg = make_stringf(jtransc(" blesses %s with fervor!"), fervor_targ->name(DESC_THE).c_str());
         simple_god_message(msg.c_str());
 
         fervor_targ->speed_increment += 30;

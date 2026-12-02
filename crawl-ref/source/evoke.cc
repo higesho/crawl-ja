@@ -37,6 +37,7 @@
 #include "item-prop.h"
 #include "items.h"
 #include "item-use.h"
+#include "japanese.h"
 #include "level-state-type.h"
 #include "libutil.h"
 #include "losglobal.h"
@@ -293,8 +294,9 @@ static bool _box_of_beasts()
         return true;
     }
 
-    mprf("...and %s %s out!",
-         mons->name(DESC_A).c_str(), mons->airborne() ? "flies" : "leaps");
+    mprf(mons->airborne() ? jtransc("...and %s flies out!")
+                          : jtransc("...and %s leaps out!"),
+         mons->name(DESC_A).c_str());
 
     return true;
 }
@@ -978,7 +980,7 @@ static bool _centipede_bauble(item_def& item)
 
     if (!room_in_inventory(wpn))
     {
-        mpr("You don't have enough room in your inventory!");
+        mpr(jtrans("You don't have enough room in your inventory!"));
         destroy_item(index);
         return false;
     }
@@ -1025,8 +1027,8 @@ string cannot_evoke_item_reason(const item_def *item, bool temp, bool ident,
     {
         if (god_forbids)
             *god_forbids = true;
-        return make_stringf("%s forbids the use of this item.",
-                            uppercase_first(god_name(you.religion)).c_str());
+        return make_stringf(jtransc("%s forbids the use of this item."),
+                            god_name_jc(you.religion));
     }
 
     if (item->base_type == OBJ_BAUBLES)
@@ -1038,7 +1040,7 @@ string cannot_evoke_item_reason(const item_def *item, bool temp, bool ident,
         {
             if (temp && you.skill(SK_SHAPESHIFTING) < CENTIPEDE_BAUBLE_MINSKILL)
             {
-                return make_stringf("you need at least %s shapeshifting skill to use this effectively.",
+                return make_stringf(jtransc("you need at least %s shapeshifting skill to use this effectively."),
                                     to_string(CENTIPEDE_BAUBLE_MINSKILL).c_str());
             }
 
@@ -1049,7 +1051,7 @@ string cannot_evoke_item_reason(const item_def *item, bool temp, bool ident,
             if (!can_equip_item(dummy, temp, &reason))
                 return reason;
             if (you.allies_forbidden())
-                return "allies are forbidden to you.";
+                return jtrans("allies are forbidden to you.");
         }
 
         // XXX: Centipede bauble isn't actually changing you into flux form, of course,
@@ -1139,8 +1141,8 @@ bool evoke_item(item_def& item, dist *preselect)
                 if (!check_transform_into(transformation::flux, false))
                     return false;
 
-                mprf("You crush the flux bauble in your %s and feel its energy "
-                    "flooding your body.", you.hand_name(false).c_str());
+                mprf(jtransc("You crush the flux bauble in your %s and feel its energy "
+                    "flooding your body."), you.hand_name(false).c_str());
                 ASSERT(in_inventory(item));
                 dec_inv_item_quantity(item.link, 1);
                 transform(0, transformation::flux, true);

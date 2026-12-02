@@ -1398,12 +1398,13 @@ void elyvilon_divine_alms(monster& target)
         {
             timer.duration += random_range(150, 250);
             target.update_ench(timer);
-            msg = make_stringf(" and grants %s more time in this world.",
+            // 訳では代名詞を使わない(訳に %s は無い)
+            msg = make_stringf(jtransc(" and grants %s more time in this world."),
                                target.pronoun(PRONOUN_OBJECTIVE).c_str());
         }
     }
 
-    mprf("The light of Elyvilon comforts %s%s.",
+    mprf(jtransc("The light of Elyvilon comforts %s%s."),
          target.name(DESC_THE).c_str(), msg.c_str());
 }
 
@@ -1412,7 +1413,7 @@ void elyvilon_divine_vigour()
     if (you.duration[DUR_DIVINE_VIGOUR])
         return;
 
-    mprf("%s grants you and your allies divine vigour.",
+    mprf(jtransc("%s grants you and your allies divine vigour."),
          god_name_jc(GOD_ELYVILON));
 
     const int vigour_amt = 1 + you.skill_rdiv(SK_INVOCATIONS, 1, 3);
@@ -2420,7 +2421,8 @@ static string ashenzari_curse_knowledge_list()
 
     const CrawlVector& curses = you.props[CURSE_KNOWLEDGE_KEY].get_vector();
 
-    return comma_separated_fn(curses.begin(), curses.end(), curse_name);
+    return comma_separated_fn(curses.begin(), curses.end(), curse_name,
+                              "と", "、");
 }
 
 string desc_curse_skills(const CrawlVector& curse)
@@ -2436,7 +2438,8 @@ string desc_curse_skills(const CrawlVector& curse)
                 trainable.push_back(sk);
     }
 
-    return comma_separated_fn(trainable.begin(), trainable.end(), skill_name);
+    return comma_separated_fn(trainable.begin(), trainable.end(),
+                              skill_name_j, "、", "、");
 }
 
 /**
@@ -2490,13 +2493,13 @@ void ashenzari_offer_new_curse()
                                 make_stringf(jtransc("[curse offer] of %s"),
                                              curse_names.c_str());
 
-    mprf(MSGCH_GOD, "Ashenzari invites you to chain yourself with knowledge%s.",
+    mprf(MSGCH_GOD, jtransc("Ashenzari invites you to chain yourself with knowledge%s."),
                     offer_string.c_str());
 }
 
 static void _do_curse_item(item_def &item)
 {
-    mprf("You bind %s in chains and feel the brush of Ashenzari's sight against your mind.",
+    mprf(jtransc("You bind %s in chains and feel the brush of Ashenzari's sight against your mind."),
          item.name(DESC_YOUR).c_str());
     item.flags |= ISFLAG_CURSED;
 
@@ -2525,7 +2528,7 @@ static void _do_curse_item(item_def &item)
  */
 bool ashenzari_bind_item()
 {
-    const string prompt_msg = make_stringf("Bind which item? (Esc to abort)");
+    const string prompt_msg = jtrans("Bind which item? (Esc to abort)");
     const int item_slot = prompt_invent_item(prompt_msg.c_str(),
                                              menu_type::invlist,
                                              OSEL_CURSABLE, OPER_ANY);
@@ -2536,7 +2539,7 @@ bool ashenzari_bind_item()
 
     if (!item_is_selected(item, OSEL_CURSABLE))
     {
-        mprf(MSGCH_PROMPT, "You cannot bind that!");
+        mprf(MSGCH_PROMPT, jtransc("You cannot bind that!"));
         return false;
     }
 
@@ -2559,7 +2562,7 @@ bool ashenzari_bind_item()
  */
 bool ashenzari_shatter_item()
 {
-    int item_slot = prompt_invent_item("Unbind and destroy which item?",
+    int item_slot = prompt_invent_item(jtransc("Unbind and destroy which item?"),
                                        menu_type::invlist,
                                        OSEL_CURSED_WORN, OPER_ANY);
     if (prompt_failed(item_slot))
@@ -2569,14 +2572,14 @@ bool ashenzari_shatter_item()
 
     if (!item_is_selected(item, OSEL_CURSED_WORN))
     {
-        mprf(MSGCH_PROMPT, "You cannot unchain and destroy that!");
+        mprf(MSGCH_PROMPT, jtransc("You cannot unchain and destroy that!"));
         return false;
     }
 
     if (item_is_melded(item))
     {
-        mprf(MSGCH_PROMPT, "You cannot shatter the chains on %s while it is "
-                           "melded with your body!",
+        mprf(MSGCH_PROMPT, jtransc("You cannot shatter the chains on %s while it is "
+                           "melded with your body!"),
              item.name(DESC_THE).c_str());
         return false;
     }
@@ -2584,7 +2587,7 @@ bool ashenzari_shatter_item()
     if (!yesno(make_stringf(jtransc("Really remove and destroy %s?%s"),
                             item.name(DESC_THE).c_str(),
                             you.props.exists(AVAILABLE_CURSE_KEY) ?
-                                " Ashenzari will withdraw the current offer of knowledge!"
+                                jtransc(" Ashenzari will withdraw the current offer of knowledge!")
                                 : "").c_str(),
                             false, 'n'))
     {
@@ -2596,7 +2599,7 @@ bool ashenzari_shatter_item()
     if (!handle_chain_removal(to_remove, true))
         return false;
 
-    mprf("You shatter the chains binding %s!", item.name(DESC_THE).c_str());
+    mprf(jtransc("You shatter the chains binding %s!"), item.name(DESC_THE).c_str());
 
     for (item_def* _item : to_remove)
     {
@@ -2610,7 +2613,7 @@ bool ashenzari_shatter_item()
     you.props[ASHENZARI_CURSE_PROGRESS_KEY] = 0;
     if (you.props.exists(AVAILABLE_CURSE_KEY))
     {
-        simple_god_message(" withdraws the invitation to bind yourself further.");
+        simple_god_message(jtransc(" withdraws the invitation to bind yourself further."));
         you.props.erase(AVAILABLE_CURSE_KEY);
     }
 
@@ -3541,8 +3544,8 @@ bool gozag_purchase_blessing()
                                          "、", "、");
             choices.push_back({ 'a' + i, line });
         }
-        mprf(MSGCH_PROMPT, "Purchase which blessing?");
-        keyin = toalower(get_ch()) - 'a';
+        keyin = toalower(prompt_choose_key(jtrans("Purchase which blessing?"),
+                                           choices)) - 'a';
         if (keyin < 0 || keyin > GOZAG_MAX_POTIONS - 1)
             continue;
 
@@ -5298,6 +5301,7 @@ string ru_sacrifice_description(ability_type sac)
 }
 
 
+
 bool ru_do_sacrifice(ability_type sac)
 {
     const sacrifice_def &sac_def = _get_sacrifice_def(sac);
@@ -5344,7 +5348,11 @@ bool ru_do_sacrifice(ability_type sac)
                     skill2spell_type(arcane_mutation_to_skill(mut)));
             }
             else
-                sac_text = innate_mut_upgrade_summary(mut);
+            {
+                // マイルストーンは英語、表示は日本語
+                sac_text = innate_mut_upgrade_summary_en(mut);
+                sac_text_j = innate_mut_upgrade_summary(mut);
+            }
         }
         offer_text = make_stringf("%s: %s", jtransc(sac_def.sacrifice_text),
             sac_text_j.c_str());
@@ -5748,7 +5756,7 @@ bool ru_power_leap()
     wave.loudness = 2;
     wave.explode();
 
-    mpr("You perform a powerful leap!");
+    mpr(jtrans("You perform a powerful leap!"));
 
     // we need to exempt the player from damage.
     for (adjacent_iterator ai(you.pos(), false); ai; ++ai)
@@ -5898,7 +5906,8 @@ bool uskayaw_stomp()
     for (adjacent_iterator ai(you.pos()); ai; ++ai)
         adj.push_back(*ai);
 
-    if (warn_about_bad_targets("The shockwave", adj, nullptr, "Stomp anyway?"))
+    if (warn_about_bad_targets(jtransc("The shockwave"), adj, nullptr,
+                               jtransc("Stomp anyway?")))
     {
         canned_msg(MSG_OK);
         return false;

@@ -151,3 +151,21 @@ You feel the power of Zot begin to gather its forces!
 
 あなたはゾットの力がその軍勢を集め始めたのを感じた！
 %%%%
+# 0.35 で増えた文
+# 2 つ目の %s(代名詞)は訳では使わない
+%s writhes as voices assail %s being.
+
+その声に存在そのものを苛まれ、%sは身もだえした。
+%%%%
+%s is distracted by %s.
+
+%sは%sに気を取られた。
+%%%%
+your tail
+
+あなたの尻尾
+%%%%
+ raises briars to defend itself!
+
+は身を守るために茨を生やした！
+%%%%

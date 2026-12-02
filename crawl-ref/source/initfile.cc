@@ -3595,8 +3595,8 @@ void game_options::set_longwalk_range(const string &field)
         int dist;
         if (!parse_int(f.c_str(), dist) || dist < 1)
         {
-            report_error("Bad longwalk_range: \"%s\" (expected los, visible, "
-                         "unlimited, or a positive number)", field.c_str());
+            report_error(jtransc("Bad longwalk_range: \"%s\" (expected los, visible, "
+                         "unlimited, or a positive number)"), field.c_str());
             return;
         }
         longwalk_range = LWR_CONSTANT;

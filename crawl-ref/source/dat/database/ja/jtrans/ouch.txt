@@ -193,3 +193,11 @@ smoke on damage
 
 被弾時に色とりどりの煙が出た
 %%%%
+Protean flesh bursts from your body and begins taking on the form of %s!
+
+変幻する肉があなたの体から噴き出し、%sの姿をとり始めた！
+%%%%
+You feel a bracing wind giving you strength to keep fighting!
+
+身の引き締まる風が、戦い続ける力をあなたに与えてくれるのを感じた！
+%%%%

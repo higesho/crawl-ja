@@ -225,7 +225,7 @@ Abyss
 #   Reportedly, there is some structure to the chaos, as Lugonu seems to concoct
 #   schemes around this place and its denizens.
 #
-#   Portals to the Abyss are found abundantly in the Depths.
+#   Many portals to the Abyss can be found corrupting one floor late in the Dungeon.
 #
 #   The Abyss consists of seven infinite levels. The abyssal rune of Zot can be
 #   found from the third level onwards, and is more common at greater depths.
@@ -241,7 +241,7 @@ Abyss
 #   within the maddening expanse of that realm.
 アビスはまったく奇怪な場所で、絶えず形を変え、ねじれている。あらゆる種類のモンスターで満ちており、その大半は悪魔の類で、侵入者を貪り食うという共通の目的を持っている。またアビスは多くの魔術師にとってのゴミ捨て場でもあり、彼らはあなたのような勇者気取りをこの狂気の試練の場に送り込むことを楽しんでいる。ルゴヌがこの場所とその住人たちを巡って何かを企んでいるらしいことから、この混沌にもなんらかの秩序があるという話だ。
 
-深層にはアビスへの門がたくさんある。
+ダンジョンの後半のある 1 つの階では、多数のアビスへの門がその階を侵食している。
 
 アビスは無限に広がる 7 つの階層からなる。深淵のルーンは 3 階層目以降で見つかり、深い階層ほど見つかりやすい。迷宮へ戻る門はアビスのあちこちにあり、深い階層にいるときや深淵のルーンを持っているときほど見つかりやすい。
 
@@ -424,4 +424,26 @@ Crucible
 #   may be granted passage out once more, should they mete out mutilation equal to
 #   the demonic torturers of this realm.
 肉の坩堝は地獄の穴であり、マクレブに最も献身的な者も、最も憎まれた者も、ここで血によって自らを清めさせられる。正気の定命の者なら、自らここに来ることを選びはしないだろう。それでも、破壊者の最大の怒りを買った犠牲者でさえ、この領域の悪魔の拷問者たちに匹敵するほどの殺戮をなせば、再びここから出ることを許されるかもしれない。
+%%%%
+Gulch
+
+# en:
+#   As the upper Dungeon has its sewer drainage system, so too do the Vaults. These
+#   gutter gulches serve as a containment space for accumulated garbage, various
+#   abandoned experiments, disorderly encroaching pests, and the particularly-broken
+#   corpses of intruders all alike. A great deal of mutagenic energy emanates from
+#   the mystic slag and mouldy waters running through it, such that even crossing
+#   its threshold will temporarily mutate new guests. Still, the widely-renowned
+#   defences of the Vaults would never dismiss any potential security front: mild
+#   maintenance via punished guards manage just barely enough direction to send such
+#   gulch monstrosities at anybody who would dare try to extract hidden riches from
+#   such filthy chambers.
+ダンジョンの上層に下水道があるように、宝物庫にもまた排水の仕組みがある。この汚水溝は、溜まったゴミ、打ち捨てられた様々な実験の産物、無秩序にはびこる害獣、そしてひどく損壊した侵入者の死体を、分け隔てなく閉じ込めておくための場所だ。中を流れる神秘の鉱滓とかび臭い水からは強い変異の力が発散しており、その入口をくぐっただけで、新たな客は一時的に変異してしまう。それでも、名高い宝物庫の守りは、いかなる警備の隙も見逃しはしない。罰として送り込まれた衛兵たちのささやかな管理だけでも、このような汚らわしい部屋から隠された財宝を持ち出そうとする不届き者に、溝の怪物たちをけしかけるにはかろうじて事足りているのだ。
+%%%%
+Arena?
+
+# en:
+#   A gladiatorial arena interpreted through funhouse mirrors, though supposedly the
+#   concessions stand is to die for. Best not to ask how literally.
+びっくりハウスの鏡を通して見たような剣闘士の闘技場。もっとも、売店の品は死ぬほどおいしいらしい。どこまで文字どおりの意味なのかは、聞かないほうがよい。
 %%%%

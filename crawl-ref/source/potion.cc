@@ -705,13 +705,13 @@ public:
     {
         if (you.is_lifeless_undead())
         {
-            mpr("You feel slightly irritated.");
+            mpr(jtrans("You feel slightly irritated."));
             return false;
         }
 
         const int dur = _scale_pot_duration(random_range(20, 30), is_potion);
 
-        mpr("You gain both the wisdom and the impatience of a great sage.");
+        mpr(jtrans("You gain both the wisdom and the impatience of a great sage."));
         inc_mp(you.max_magic_points);
         you.increase_duration(DUR_BRILLIANCE, dur);
         you.duration[DUR_IRRITATED] = random_range(40, 60);
@@ -900,7 +900,7 @@ public:
             return false;
 
         if (was_known && you.rmut_from_item()
-            && !yesno("Really drink that potion of mutation while resistant to mutation?", false, 'n'))
+            && !yesno(jtransc("Really drink that potion of mutation while resistant to mutation?"), false, 'n'))
         {
             canned_msg(MSG_OK);
             return false;
@@ -936,9 +936,9 @@ public:
         if (reason)
         {
             if (you.has_mutation(MUT_DRUNKEN_BRAWLING))
-                *reason = "There's no one nearby to share it with.";
+                *reason = jtrans("There's no one nearby to share it with.");
             else
-                *reason = "Now is no time to get drunk.";
+                *reason = jtrans("Now is no time to get drunk.");
         }
         return false;
     }
@@ -974,27 +974,27 @@ public:
     {
         const int dur = _scale_pot_duration(random_range(15, 25), is_potion);
         if (you.is_insubstantial())
-            mprf(MSGCH_DURATION, "You become very slightly more insubstantial.");
+            mprf(MSGCH_DURATION, jtransc("You become very slightly more insubstantial."));
         else
-            mprf(MSGCH_DURATION, "Your body becomes insubstantial.");
+            mprf(MSGCH_DURATION, jtransc("Your body becomes insubstantial."));
         you.increase_duration(DUR_INSUBSTANTIAL, dur, 40);
 
         you.stop_being_caught();
         you.stop_being_constricted();
         if (you.duration[DUR_STICKY_FLAME])
         {
-            mprf(MSGCH_RECOVERY, "The liquid fire falls away from your body.");
+            mprf(MSGCH_RECOVERY, jtransc("The liquid fire falls away from your body."));
             end_sticky_flame_player();
         }
         if (you.duration[DUR_PETRIFYING])
         {
-            mprf(MSGCH_RECOVERY, "You body stops petrifying.");
+            mprf(MSGCH_RECOVERY, jtransc("You body stops petrifying."));
             you.duration[DUR_PETRIFYING] = 0;
             you.redraw_evasion = true;
         }
         if (you.duration[DUR_BARBS])
         {
-            mprf(MSGCH_RECOVERY, "The spiked barbs fall from your body.");
+            mprf(MSGCH_RECOVERY, jtransc("The spiked barbs fall from your body."));
             you.duration[DUR_BARBS] = 0;
             you.attribute[ATTR_BARBS_POW] = 0;
             you.props.erase(BARBS_MOVE_KEY);
@@ -1025,7 +1025,7 @@ public:
     {
         const int dur = _scale_pot_duration(random_range(12, 18), is_potion);
         you.duration[DUR_RAMPAGE_MAX] += dur * BASELINE_DELAY;
-        mprf(MSGCH_DURATION, "You feel in a tremendous hurry.");
+        mprf(MSGCH_DURATION, jtransc("You feel in a tremendous hurry."));
 
         return true;
     }
@@ -1285,7 +1285,7 @@ void mons_potion_effect(monster& mon, potion_type potion, const actor& source)
             break;
 
         case POT_MIST:
-            simple_monster_message(mon, " becomes insubstantial!");
+            simple_monster_message(mon, jtransc(" becomes insubstantial!"));
             mon.add_ench(mon_enchant(ENCH_INSUBSTANTIAL, &source, random_range(300, 450)));
             break;
 

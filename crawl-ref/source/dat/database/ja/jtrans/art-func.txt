@@ -417,3 +417,66 @@ You feel supremely confident.
 
 盾
 %%%%
+# ---- 0.35 で増えた固定アーティファクト ----
+# 長弓『ゼファー』
+You feel the wind guiding your aim.
+
+あなたは風が狙いを導いてくれるのを感じた。
+%%%%
+The winds around you sigh wistfully and grow still.
+
+あなたの周りの風は名残惜しげにため息をつき、静まった。
+%%%%
+# 沼の魔女の竜鱗
+The air around you shimmers with cruel toxic glee.
+
+あなたの周りの空気が、残酷な毒々しい歓喜にゆらめいた。
+%%%%
+# 舞台係の剣("... gleams wickedly %s" の %s に下の 3 つのどれかが入る)
+The Stagehand's Sword gleams wickedly %s
+
+舞台係の剣が邪悪にきらめいた。%s
+%%%%
+but you remain visible.
+
+だが、あなたの姿は見えたままだ。
+%%%%
+and you become more transparent.
+
+あなたはさらに透明になった。
+%%%%
+and you slip into invisibility!
+
+あなたは姿を消した！
+%%%%
+# ハナのシミター
+You feel unable to tap into the sword's magical power.
+
+あなたはこの剣の魔力を引き出せないと感じた。
+%%%%
+You feel potentially powerful.
+
+あなたは強大な力を秘めているように感じた。
+%%%%
+You feel a bit dim.
+
+あなたは少し力が鈍ったように感じた。
+%%%%
+# 炉の番人の胸甲
+You feel a strange surge of divine displeasure.
+
+あなたは神の不興が奇妙に高まるのを感じた。
+%%%%
+seems less inclined to favour you.
+
+はあなたに目をかける気が薄れたようだ。
+%%%%
+# 北風の防壁(%s は手の名前)
+You feel a strange kinship with the steel in your %s.
+
+あなたは%sに持った鋼に奇妙な親近感を覚えた。
+%%%%
+You feel a cold wind start to gather around you.
+
+あなたの周りに冷たい風が集まり始めた。
+%%%%

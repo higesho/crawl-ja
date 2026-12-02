@@ -632,9 +632,8 @@ void attack::drain_defender()
         {
             special_damage_message =
                 make_stringf(
-                    "%s %s %s%s",
+                    jtransc("{attacker} {verb} {defender}{!}"),
                     attacker->name(DESC_THE).c_str(),
-                    attacker->conj_verb("drain").c_str(),
                     defender_name(true).c_str(),
                     verb_jc("drain"),
                     attack_strength_punctuation(special_damage).c_str());
@@ -646,10 +645,10 @@ void attack::drain_defender_speed()
 {
     if (needs_message)
     {
-        mprf("%s %s %s vigour!",
+        mprf(jtransc("{attacker} {verb} {defender's} vigour!"),
              attacker->name(DESC_THE).c_str(),
-             attacker->conj_verb("drain").c_str(),
-             defender->name(DESC_ITS).c_str());
+             defender->name(DESC_ITS).c_str(),
+             verb_jc("drain"));
     }
     defender->slow_down(attacker, 5 + random2(7));
 }
@@ -769,8 +768,9 @@ void attack::stab_message()
  */
 string attack::defender_name(bool allow_reflexive)
 {
+    // 日本語では性別で訳し分けない。再帰代名詞は「自分自身」
     if (allow_reflexive && attacker == defender)
-        return attacker->pronoun(PRONOUN_REFLEXIVE);
+        return jtrans("[reflexive]itself");
     else
         return defender->name(DESC_THE);
 }
@@ -1254,7 +1254,7 @@ bool attack::apply_damage_brand(const char *what)
             {
                 if (defender->is_player())
                 {
-                    mprf("%s draws vitality from your wounds!",
+                    mprf(jtransc("%s draws vitality from your wounds!"),
                          attacker->name(DESC_THE).c_str());
                 }
                 else
@@ -1411,10 +1411,8 @@ void attack::calc_elemental_brand_damage(beam_type flavour,
         // XXX: assumes "what" is singular
         // 日本語の語順: 主語、相手、副詞、動詞、句読点
         special_damage_message = make_stringf(
-            "%s %s %s%s%s",
+            jtransc("{attacker} {verb} {defender}{terribly}{!}"),
             what ? what : attacker->name(DESC_THE).c_str(),
-            what ? conjugate_verb(verb, false).c_str()
-                 : attacker->conj_verb(verb).c_str(),
             // Don't allow reflexive if the subject wasn't the attacker.
             defender_name(!what).c_str(),
             flavour == BEAM_FIRE && defender->res_fire() < 0
@@ -1484,7 +1482,7 @@ int attack::player_stab(int damage)
         if (you.has_mutation(MUT_SOUTH_WIND) && !defender->wont_attack())
         {
             if (!you.duration[DUR_TAILWIND])
-                mprf(MSGCH_DURATION, "The winds around you quicken.");
+                mprf(MSGCH_DURATION, "%s", jtransc("The winds around you quicken."));
             you.duration[DUR_TAILWIND] = max(you.duration[DUR_TAILWIND], random_range(50, 90));
         }
     }
@@ -1656,17 +1654,18 @@ string block_event_string(const actor* blocker, const string& projectile,
                           bool reflected)
 {
     const string source = blocker->divinely_shielded()
-        ? make_stringf("%s divine shield", blocker->name(DESC_ITS).c_str())
+        ? make_stringf(jtransc("%s divine shield"), blocker->name(DESC_ITS).c_str())
         : blocker->name(DESC_THE).c_str();
 
-    const bool player = blocker->is_player() && source == "you";
-    const string suffix = reflected && player ? " ...and reflect it back!" :
-                          reflected && !player ? " ...and reflects it back!" :
-                          ".";
+    // 日本語では名前が "you" にならないので、盾でない自分自身かで判定する
+    const bool player = blocker->is_player() && !blocker->divinely_shielded();
+    const string suffix = reflected && player ? jtrans(" ...and reflect it back!") :
+                          reflected && !player ? jtrans(" ...and reflects it back!") :
+                          jtrans("[block suffix].");
 
-    return make_stringf("%s %s %s%s",
+    // 日本語では動詞(block/blocks)を訳文に含める
+    return make_stringf(jtransc("%s blocks %s%s"),
         source.c_str(),
-        player ? "block" : "blocks",
         projectile.c_str(),
         suffix.c_str());
 }

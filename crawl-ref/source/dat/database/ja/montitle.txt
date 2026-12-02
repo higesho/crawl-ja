@@ -515,3 +515,15 @@ Zenata title
 #   Zenata, Seeker of Sheza
 シェザを求める者『ゼナータ』
 %%%%
+Boreas title
+
+# en:
+#   Boreas, Scion of the North Wind
+北風の末裔『ボレアス』
+%%%%
+Goji title
+
+# en:
+#   Goji, Who Cannot Be Seen
+見えざる者『ゴジ』
+%%%%

@@ -28,6 +28,8 @@
 #include "throw.h"
 #include "transform.h"
 #include "traps.h"
+#include "unicode.h" // chop_string
+#include "unwind.h"
 #include "xom.h"
 #include "zot.h" // bezotting_level
 
@@ -958,8 +960,8 @@ bool fill_status_info(int status, status_info& inf)
             if (bonus > 0)
             {
                 double ac = bonus / 100.0;
-                inf.short_text = make_stringf("trickster (+%.1f AC)", ac);
-                inf.long_text = make_stringf("You are bolstered by spread misfortune (+%.1f AC)", ac);
+                inf.short_text = make_stringf(tagged_jtransc("[dur]", "trickster (+%.1f AC)"), ac);
+                inf.long_text = make_stringf(jtransc("You are bolstered by spread misfortune (+%.1f AC)"), ac);
             }
         }
         break;
@@ -1043,25 +1045,25 @@ bool fill_status_info(int status, status_info& inf)
         break;
 
     case DUR_INDOMITABLE:
-        inf.light_text = make_stringf("Indom (%d)", you.duration[DUR_INDOMITABLE] / 100);
-        inf.short_text = make_stringf("indomitable (%d)", you.duration[DUR_INDOMITABLE] / 100);
+        inf.light_text = make_stringf(tagged_jtransc("[dur]", "Indom (%d)"), you.duration[DUR_INDOMITABLE] / 100);
+        inf.short_text = make_stringf(tagged_jtransc("[dur]", "indomitable (%d)"), you.duration[DUR_INDOMITABLE] / 100);
         break;
 
     case DUR_SALVO:
-        inf.light_text = make_stringf("Salvo (%d)", you.props[SALVO_KEY].get_int());
-        inf.short_text = make_stringf("salvo (%d)", you.props[SALVO_KEY].get_int());
+        inf.light_text = make_stringf(tagged_jtransc("[dur]", "Salvo (%d)"), you.props[SALVO_KEY].get_int());
+        inf.short_text = make_stringf(tagged_jtransc("[dur]", "salvo (%d)"), you.props[SALVO_KEY].get_int());
         break;
 
     case STATUS_JADEMANTLE_CRYSTALS:
     {
         if (you.form == transformation::jademantle && you.props.exists(JADEMANTLE_CRYSTAL_KEY))
         {
-            inf.light_text = "Crystals";
+            inf.light_text = tagged_jtrans("[dur]", "Crystals");
             inf.light_colour = LIGHTGREEN;
 
             const int crystals = you.props[JADEMANTLE_CRYSTAL_KEY].get_int();
             inf.light_text_formatted =
-                make_stringf("<%s>Cr<%s>ys<%s>ta<%s>ls",
+                make_stringf(tagged_jtransc("[dur]", "<%s>Cr<%s>ys<%s>ta<%s>ls"),
                             (crystals & (int)spschool::earth) ? "yellow"    : "darkgrey",
                             (crystals & (int)spschool::fire)  ? "lightred"  : "darkgrey",
                             (crystals & (int)spschool::air)   ? "lightcyan" : "darkgrey",
@@ -1075,7 +1077,7 @@ bool fill_status_info(int status, status_info& inf)
         {
             if (you.props.exists(HYPNOGECKO_LOST_TAIL_KEY))
             {
-                inf.light_text = "-Tail";
+                inf.light_text = tagged_jtrans("[dur]", "-Tail");
                 inf.light_colour = YELLOW;
             }
         }
@@ -1085,10 +1087,12 @@ bool fill_status_info(int status, status_info& inf)
     {
         cloud_struct dummy;
         dummy.type = mistmane_cloud_type(static_cast<potion_type>(you.props[MISTMANE_VAPOUR_KEY].get_int()));
-        inf.light_text = "Vapour";
+        inf.light_text = tagged_jtrans("[dur]", "Vapour");
         inf.light_colour = element_colour(get_cloud_colour(dummy), you.pos(), true);
-        inf.short_text = make_stringf("vapourise (%s)", cloud_type_name(dummy.type, true).c_str());
-        inf.long_text = make_stringf("producing %s", cloud_type_name(dummy.type).c_str());
+        inf.short_text = make_stringf(tagged_jtransc("[dur]", "vapourise (%s)"),
+                                      tagged_jtransc("[cloud]", cloud_type_name(dummy.type, true)));
+        inf.long_text = make_stringf(jtransc("producing %s"),
+                                     tagged_jtransc("[cloud]", cloud_type_name(dummy.type)));
     }
     break;
 
@@ -1096,7 +1100,7 @@ bool fill_status_info(int status, status_info& inf)
     {
         if (you.attribute[ATTR_XOM_FLOOR_LOCK] > 0)
         {
-            inf.light_text = make_stringf("Lock (%d)", you.attribute[ATTR_XOM_FLOOR_LOCK]);
+            inf.light_text = make_stringf(tagged_jtransc("[dur]", "Lock (%d)"), you.attribute[ATTR_XOM_FLOOR_LOCK]);
             inf.light_colour = LIGHTMAGENTA;
         }
     }
@@ -1110,9 +1114,9 @@ bool fill_status_info(int status, status_info& inf)
         if (you.attribute[ATTR_XOM_BLESSING] == XOM_BLESSING_SNEAKY
             && you.props.exists(XOM_DISGUISE_RECOVERY_KEY))
         {
-            inf.light_text = "-Disguise";
+            inf.light_text = tagged_jtrans("[dur]", "-Disguise");
             inf.light_colour = YELLOW;
-            inf.short_text = "on disguise cooldown";
+            inf.short_text = tagged_jtrans("[dur]", "on disguise cooldown");
         }
         break;
 
@@ -1146,12 +1150,24 @@ string status_light_description(const status_info& inf)
     trim_string_right(dbdesc);
 
     if (dbdesc.empty())
-        dbdesc = "No description found";
+        dbdesc = jtrans("No description found");
 
-    if (inf.short_text.find(" (expiring)") != string::npos)
-        dbdesc += " (expiring)";
+    // 日本語版: 日本語の short_text では「(時間切れ間近)」の形になっている
+    if (inf.short_text.find(" (expiring)") != string::npos
+        || inf.short_text.find(jtrans_notrim(" (expiring)")) != string::npos)
+    {
+        dbdesc += jtrans_notrim(" (expiring)");
+    }
 
     return dbdesc;
+}
+
+bool fill_status_info_en(int status, status_info& inf)
+{
+    // jtrans() は language = ja 以外では英文をそのまま返すので、
+    // 一時的に英語に切り替えて同じ処理で埋める
+    unwind_var<lang_t> en(Options.language, lang_t::EN);
+    return fill_status_info(status, inf);
 }
 
 static colour_t _gem_light_colour(int d_aut_left)
@@ -1475,45 +1491,47 @@ static void _describe_xom_blessing(status_info& inf)
         case XOM_BLESSING_CLEAVE:
         {
             const brand_type brand = static_cast<brand_type>(you.props[XOM_CLEAVE_BRAND_KEY].get_int());
-            const string suffix = uppercase_first(brand_type_name(brand, true)).substr(0, 1);
-            inf.light_text = "Cleave+";
-            inf.light_text_formatted = make_stringf("<red>C<yellow>l<green>e<cyan>a<lightblue>v<magenta>e<lightmagenta>+<white>%s",
+            // 日本語版: 属性名は短い訳を使い、先頭 1 文字(全角 1 字 = 幅 2)を添える
+            const string brand_j = tagged_jtrans("[item adj terse]", brand_type_name(brand, true));
+            const string suffix = chop_string(uppercase_first(brand_j), 2, false);
+            inf.light_text = tagged_jtrans("[dur]", "Cleave+");
+            inf.light_text_formatted = make_stringf(tagged_jtransc("[dur]", "<red>C<yellow>l<green>e<cyan>a<lightblue>v<magenta>e<lightmagenta>+<white>%s"),
                                                     suffix.c_str());
-            inf.short_text = make_stringf("blessing of cleaving (%s)", brand_type_name(brand, false));
+            inf.short_text = make_stringf(tagged_jtransc("[dur]", "blessing of cleaving (%s)"), brand_j.c_str());
         }
         break;
 
         case XOM_BLESSING_CHAOS_EISEGESIS:
-            inf.light_text = "Eisegesis";
-            inf.light_text_formatted = "<red>E<lightred>i<yellow>s<green>e<cyan>g<lightcyan>e<blue>s<magenta>i<lightmagenta>s";
-            inf.short_text = make_stringf("blessing of eisegesis (%s)",
-                                          spell_title(static_cast<spell_type>(you.props[EISEGESIS_SPELL].get_int())));
+            inf.light_text = tagged_jtrans("[dur]", "Eisegesis");
+            inf.light_text_formatted = tagged_jtrans("[dur]", "<red>E<lightred>i<yellow>s<green>e<cyan>g<lightcyan>e<blue>s<magenta>i<lightmagenta>s");
+            inf.short_text = make_stringf(tagged_jtransc("[dur]", "blessing of eisegesis (%s)"),
+                                          spell_title_jc(static_cast<spell_type>(you.props[EISEGESIS_SPELL].get_int())));
             break;
 
         case XOM_BLESSING_GUARDIAN:
-            inf.light_text = "Guardian";
-            inf.light_text_formatted = "<red>G<lightred>u<yellow>a<green>r<lightgreen>d<blue>i<lightblue>a<lightmagenta>n";
-            inf.short_text = make_stringf("blessing of guardians (%s)",
-                                          mons_type_name(xom_guardian_type(), DESC_PLAIN).c_str());
+            inf.light_text = tagged_jtrans("[dur]", "Guardian");
+            inf.light_text_formatted = tagged_jtrans("[dur]", "<red>G<lightred>u<yellow>a<green>r<lightgreen>d<blue>i<lightblue>a<lightmagenta>n");
+            inf.short_text = make_stringf(tagged_jtransc("[dur]", "blessing of guardians (%s)"),
+                                          mons_type_name_j(xom_guardian_type(), DESC_PLAIN).c_str());
             break;
 
         case XOM_BLESSING_SPELLSTRIDE:
-            inf.light_text = "Spellstride";
-            inf.light_text_formatted = "<red>S<lightred>p<yellow>e<green>l<lightgreen>l<lightcyan>s"
-                                       "<cyan>t<blue>r<lightblue>i<magenta>d<lightmagenta>e";
-            inf.short_text = make_stringf("blessing of spellstride (%s)",
-                                          spell_title(static_cast<spell_type>(you.props[XOM_SPELLSTRIDE_SPELL].get_int())));
+            inf.light_text = tagged_jtrans("[dur]", "Spellstride");
+            inf.light_text_formatted = tagged_jtrans("[dur]", "<red>S<lightred>p<yellow>e<green>l<lightgreen>l<lightcyan>s"
+                                       "<cyan>t<blue>r<lightblue>i<magenta>d<lightmagenta>e");
+            inf.short_text = make_stringf(tagged_jtransc("[dur]", "blessing of spellstride (%s)"),
+                                          spell_title_jc(static_cast<spell_type>(you.props[XOM_SPELLSTRIDE_SPELL].get_int())));
             break;
 
         case XOM_BLESSING_MANNEQUINS:
         {
             const int count = you.props.exists(XOM_MANNEQUIN_TROUPE)
                                 ? you.props[XOM_MANNEQUIN_TROUPE].get_vector().size() : 0;
-            inf.light_text = count > 1 ? "Troupe+" : "Troupe";
+            inf.light_text = tagged_jtrans("[dur]", count > 1 ? "Troupe+" : "Troupe");
             string count_msg = make_stringf("<lightblue>(+%d)</lightblue>", count);
-            inf.light_text_formatted = make_stringf("<red>T<yellow>r<green>o<cyan>u<lightblue>p<magenta>e %s",
+            inf.light_text_formatted = make_stringf(tagged_jtransc("[dur]", "<red>T<yellow>r<green>o<cyan>u<lightblue>p<magenta>e %s"),
                                                     count > 0 ? count_msg.c_str() : "");
-            inf.short_text = "blessing of mannequins";
+            inf.short_text = tagged_jtrans("[dur]", "blessing of mannequins");
             break;
         }
 
@@ -1521,24 +1539,24 @@ static void _describe_xom_blessing(status_info& inf)
         {
             const monster* shape = find_chaos_battleshape();
             const bool charged = shape && shape->has_ench(ENCH_SPELL_CHARGED);
-            inf.light_text = "Battleshape";
-            inf.light_text_formatted = make_stringf("<red>B<lightred>a<yellow>t<green>t<lightgreen>l<cyan>e"
-                                                    "<lightcyan>s<blue>h<lightblue>a<magenta>p<lightmagenta>e%s",
+            inf.light_text = tagged_jtrans("[dur]", "Battleshape");
+            inf.light_text_formatted = make_stringf(tagged_jtransc("[dur]", "<red>B<lightred>a<yellow>t<green>t<lightgreen>l<cyan>e"
+                                                    "<lightcyan>s<blue>h<lightblue>a<magenta>p<lightmagenta>e%s"),
                                                     charged ? "<white>!!!" : "");
-            inf.short_text = "blessing of battleshape";
+            inf.short_text = tagged_jtrans("[dur]", "blessing of battleshape");
             break;
         }
 
         case XOM_BLESSING_PROTEAN:
-            inf.light_text = "Protean";
-            inf.light_text_formatted = "<red>P<yellow>r<green>o<cyan>t<blue>e<lightblue>a<magenta>n";
-            inf.short_text = "blessing of protean form";
+            inf.light_text = tagged_jtrans("[dur]", "Protean");
+            inf.light_text_formatted = tagged_jtrans("[dur]", "<red>P<yellow>r<green>o<cyan>t<blue>e<lightblue>a<magenta>n");
+            inf.short_text = tagged_jtrans("[dur]", "blessing of protean form");
             break;
 
         case XOM_BLESSING_SNEAKY:
-            inf.light_text = "Sneaky";
-            inf.light_text_formatted = "<red>S<yellow>n<green>e<blue>a<lightblue>k<lightmagenta>y";
-            inf.short_text = "blessing of disguise";
+            inf.light_text = tagged_jtrans("[dur]", "Sneaky");
+            inf.light_text_formatted = tagged_jtrans("[dur]", "<red>S<yellow>n<green>e<blue>a<lightblue>k<lightmagenta>y");
+            inf.short_text = tagged_jtrans("[dur]", "blessing of disguise");
             break;
 
         default:

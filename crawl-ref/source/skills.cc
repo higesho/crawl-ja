@@ -1512,7 +1512,7 @@ void update_four_winds(bool force_recheck)
             if (you.wind_category_inc[i]
                 && you.wind_category_weight[i] + 10 >= prevailing_amount)
             {
-                mprf(MSGCH_WARN, "You feel the winds around you beginning to shift...");
+                mprf(MSGCH_WARN, jtransc("You feel the winds around you beginning to shift..."));
                 you.gave_wind_change_warning = true;
                 break;
             }
@@ -1949,13 +1949,13 @@ bool player::set_training_target(const skill_type sk, const int target,
             mpr(jtrans("You can't set training targets!"));
         else if (ranged_target == 0)
         {
-            mprf("Clearing the %sskill training target for %s.",
-                 base ? "base " : "", skill_name(sk));
+            mprf(jtransc("Clearing the %sskill training target for %s."),
+                 base ? jtransc("[skill level]base ") : "", skill_name_jc(sk));
         }
         else
         {
-            mprf("Setting a %sskill training target for %s at %d.%d.",
-                 base ? "base " : "", skill_name(sk),
+            mprf(jtransc("Setting a %sskill training target for %s at %d.%d."),
+                 base ? jtransc("[skill level]base ") : "", skill_name_jc(sk),
                  ranged_target / 10, ranged_target % 10);
         }
     }
@@ -2164,7 +2164,8 @@ string special_conduct_title(skill_type best_skill, uint8_t skill_rank)
         break;
     case transformation::medusa:
         if (best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(11))
-            return species::name(you.species, species::SPNAME_GENUS) + " O' War";
+            // 日本語版: 種族名は skill_title_by_rank() の置換で日本語にする
+            return "@Genus@ O' War";
         break;
     case transformation::sun_scarab:
         if (best_skill == SK_SHAPESHIFTING && player_exclusively_used_form_since(11))
@@ -2598,7 +2599,10 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
 
             // good gods shouldn't traitor title you unless wrath is active
             if (!is_good_god(betrayed_god) || active_penance(betrayed_god))
+            {
                 result = god_title(betrayed_god, species, 0);
+                god_titled = true;
+            }
         }
 
         if (conducts)
@@ -2643,15 +2647,12 @@ string skill_title_by_rank(skill_type best_skill, uint8_t skill_rank,
  *                    along with leading spacing.
  *  @returns the title.
  */
-string player_title(bool use_prefix)
+string player_title(bool /*use_prefix*/)
 {
     // 日本語の称号には冠詞("the ", "La ", ", ")を付けない。
     // 名前との組み立ては表示する側(output.cc など)で行う。
     const skill_type best = best_skill(SK_FIRST_SKILL, SK_LAST_SKILL);
-    const string title =
-            skill_title_by_rank(best, get_skill_rank(you.skills[best]));
-    const string prefix = !use_prefix ? "" : player_title_prefix(title);
-    return prefix + title;
+    return skill_title_by_rank(best, get_skill_rank(you.skills[best]));
 }
 
 // Note: Must including leading spacing, where appropriate, for proper UI formatting.

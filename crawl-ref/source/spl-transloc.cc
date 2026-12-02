@@ -247,7 +247,7 @@ static spret _find_cblink_target(dist &target, bool safe_cancel,
 
         if (crawl_state.seen_hups)
         {
-            mprf("Cancelling %s due to HUP.", verb.c_str());
+            mprf(jtransc("Cancelling %s due to HUP."), verb_j.c_str());
             return spret::seen_hups;
         }
 
@@ -517,7 +517,9 @@ string electric_charge_impossible_reason(bool allow_safe_monsters)
         bool invalid_target = false;
         if (get_electric_charge_landing_spot(you, mi->pos(), &fail_reason, &invalid_target).origin())
         {
-            const bool low_priorty = invalid_target && !ends_with(fail_reason, "properly.");
+            // 「はっきり見えない」理由は優先度を下げる(英語版は "properly." で判定)
+            const bool low_priorty = invalid_target
+                && !ends_with(fail_reason, jtrans("[charge fail suffix]properly."));
             if (!low_priorty || example_reason.empty())
             {
                 example_reason = make_stringf(jtransc("you can't charge at %s because %s"),
@@ -536,7 +538,7 @@ string electric_charge_impossible_reason(bool allow_safe_monsters)
     }
     if (!example_reason.empty() && num_reasons <= 1)
         return lowercase_string(example_reason);
-    return "there are no targets in range which are valid to charge at.";
+    return jtrans("there are no targets in range which are valid to charge at.");
 }
 
 string movement_impossible_reason()
@@ -561,9 +563,9 @@ bool valid_electric_charge_target(const actor& agent, coord_def target, string* 
     {
         if (act && agent.aware_of(*act) && fail_reason)
         {
-            *fail_reason = make_stringf("%s %s visible enough to target properly.",
-                                            act->pronoun(PRONOUN_SUBJECTIVE).c_str(),
-                                            act->conj_verb("aren't").c_str());
+            // 日本語では代名詞でなく名前を使い、動詞は訳文に含める
+            *fail_reason = make_stringf(jtransc("%s %s visible enough to target properly."),
+                                            act->name(DESC_THE).c_str(), "");
         }
         else if (fail_reason)
             *fail_reason = jtrans("You can't see anything there to charge at.");
@@ -998,8 +1000,8 @@ void you_teleport(bool is_hostile, mid_t teleportitis_source)
 
         if (player_in_branch(BRANCH_ABYSS))
         {
-            mprf("You feel the power of the Abyss delaying your translocation%s!",
-                 !you.runes[RUNE_ABYSSAL] ? " and deflecting it away from its rune" : "");
+            mprf(jtransc("You feel the power of the Abyss delaying your translocation%s!"),
+                 !you.runes[RUNE_ABYSSAL] ? jtransc(" and deflecting it away from its rune") : "");
             teleport_delay += 5 + random2(10);
         }
         else if (orb_limits_translocation())
@@ -1401,7 +1403,7 @@ void you_teleport_now(string reason, bool manual_tele, bool wizard_tele)
         randtele = _teleport_player(wizard_tele, reason);
 
     if (need_abyss_rune_warning)
-        mprf(MSGCH_WARN, "You feel the abyssal rune grow more distant.");
+        mprf(MSGCH_WARN, "%s", jtransc("You feel the abyssal rune grow more distant."));
 
     // Xom is amused by teleports that land you in a dangerous place, unless
     // the player is in the Abyss and teleported to escape from all the
@@ -1686,9 +1688,9 @@ spret cast_apportation(int pow, bolt& beam, bool fail)
             ++num_moved;
     }
 
-    mprf("Yoink! You pull the item%s %stowards yourself.",
-         num_moved > 1 ? "s" : "",
-         new_spot != you.pos() ? "partway " : "");
+    mprf(jtransc("Yoink! You pull the item%s %stowards yourself."),
+         num_moved > 1 ? jtransc("[apport]s") : "",
+         new_spot != you.pos() ? jtransc("[apport]partway ") : "");
 
     return spret::success;
 }
@@ -1737,7 +1739,7 @@ spret cast_golubrias_passage(int pow, const coord_def& where, bool fail)
         || (here_candidates.size() == 1 && there_candidates.size() == 1
             && here_candidates[0] == there_candidates[0]))
     {
-        mpr("Creating a passage of Golubria requires sufficient empty space.");
+        mpr(jtrans("Creating a passage of Golubria requires sufficient empty space."));
         return spret::abort;
     }
 
@@ -1862,13 +1864,16 @@ spret cast_gravitas(int pow, const coord_def& where, bool fail)
     // XXX: If this is ever usable from elsewhere than the item, change this.
     mpr(jtrans("You rattle the tambourine."));
 
-    mprf("Waves of gravity draw inward%s%s.",
-         mons || feat_is_solid(env.grid(where)) ? " around " : "",
-         mons ? mons->name(DESC_THE).c_str() :
-                feat_is_solid(env.grid(where)) ? feature_description(env.grid(where),
-                                                                     "",
-                                                                     DESC_THE)
-                                                                    .c_str() : "");
+    // 日本語では「<名前>を中心に、」の順にするため、引数の順を入れ替える
+    const string gravity_centre =
+        mons ? mons->name(DESC_THE) :
+               feat_is_solid(env.grid(where)) ? feature_description_j(env.grid(where),
+                                                                      "",
+                                                                      DESC_THE)
+                                              : "";
+    mprf(jtransc("Waves of gravity draw inward%s%s."),
+         gravity_centre.c_str(),
+         gravity_centre.empty() ? "" : jtransc("[gravitas] around "));
 
     draw_ring_animation(where, radius, LIGHTMAGENTA);
     pull_monsters_inward(where, radius);

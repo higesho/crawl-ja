@@ -2046,3 +2046,65 @@
 
 魔力の簒奪
 %%%%
+# 0.35 で追加(spl-data.h)
+[spell]Bolt of Antimagic
+
+反魔法の矢
+%%%%
+[spell]Bolster
+
+肉体強化
+%%%%
+[spell]Cage of Brambles
+
+茨の檻
+%%%%
+[spell]Dragon Veins
+
+竜脈
+%%%%
+[spell]Dragon Vein (Fire)
+
+竜脈(火)
+%%%%
+[spell]Dragon Vein (Ice)
+
+竜脈(氷)
+%%%%
+[spell]Dragon Vein (Air)
+
+竜脈(風)
+%%%%
+[spell]Dragon Vein (Earth)
+
+竜脈(地)
+%%%%
+[spell]Ice Thorns
+
+氷の棘
+%%%%
+[spell]Murky Legion
+
+濁りの軍勢
+%%%%
+[spell]Sirocco
+
+シロッコ
+%%%%
+[spell]Stampede
+
+暴走
+%%%%
+[spell]Ufetubi Swarm
+
+ウフェトゥビの群れ
+%%%%
+[spell]Touch of Paradox
+
+逆説の手
+%%%%
+# つぶての巻物(scroll of plinking)の効果
+[spell]Plinking
+
+つぶて
+%%%%

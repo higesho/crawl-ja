@@ -213,8 +213,9 @@ air (Air) armour ego
 archery (Archery) armour ego
 
 # en:
-#   It has half the normal encumbrance for the purpose of ranged combat.
-射撃戦闘においては、装備の重さによる妨げが通常の半分になる。
+#   It has one-third the normal encumbrance for the purpose of ranged combat, and
+#   slightly increases ranged damage depending on the wearer's armour skill.
+射撃戦闘においては、装備の重さによる妨げが通常の3分の1になる。また、着用者の甲冑のスキルに応じて、射撃のダメージがわずかに増える。
 %%%%
 attunement (Attunement) armour ego
 
@@ -246,9 +247,11 @@ corrosion resistance (rCorr) armour ego
 death (Death) armour ego
 
 # en:
-#   It empowers your Necromancy spells and improves their success rate, but imposes
-#   a health cost for other magic.
-あなたの死霊術の呪文を強化し、その成功率を高めるが、それ以外の魔法には体力の消費を課す。
+#   It empowers your Necromancy spells and improves their success rate. When you
+#   cast a Necromancy spell, it may drain the life force of susceptible adjacent
+#   enemies to heal you; the chance and power of this effect depend on the spell's
+#   level.
+あなたの死霊術の呪文を強化し、その成功率を高める。死霊術の呪文を唱えると、隣接する影響を受けやすい敵の生命力を吸い取って、あなたを癒すことがある。この効果の確率と強さは、呪文のレベルによって決まる。
 %%%%
 dexterity (Dex+3) armour ego
 
@@ -291,10 +294,10 @@ flying (Fly) armour ego
 glass (Glass) armour ego
 
 # en:
-#   It may vitrify enemies when you injure them, making them more vulnerable to
-#   further damage. Your Evocations skill increases the likelihood and duration of
-#   vitrification.
-敵を傷つけたとき、相手をガラス化させてさらなるダメージを受けやすくすることがある。ガラス化の確率と持続時間は、あなたの発動のスキルによって高まる。
+#   It may vitrify enemies when you deal non-attack damage to them, making them more
+#   vulnerable to further damage. Your Evocations skill increases the likelihood
+#   and duration of vitrification.
+攻撃以外の手段で敵にダメージを与えたとき、相手をガラス化させてさらなるダメージを受けやすくすることがある。ガラス化の確率と持続時間は、あなたの発動のスキルによって高まる。
 %%%%
 guile (Guile) armour ego
 
@@ -361,7 +364,11 @@ mesmerism (Mesmerism) armour ego
 #   When you are struck in melee, it briefly dazes all nearby enemies, then must
 #   recharge by standing still for a while. Its duration, radius, and recharge
 #   speed are improved by your Evocations skill.
+#
+#   It goes briefly dormant whenever you enter a different floor.
 あなたが近接攻撃を受けると、周囲のすべての敵を短時間眩惑させる。その後は、しばらくじっとしていなければ再び使えない。効果の持続時間、範囲、再使用までの速さは、あなたの発動のスキルによって向上する。
+
+別の階に入るたびに、しばらくの間休眠状態になる。
 %%%%
 parrying (Parrying) armour ego
 
@@ -431,9 +438,10 @@ resistance (rC+ rF+) armour ego
 resonance (Resonance) armour ego
 
 # en:
-#   It improves the success rate of your Forgecraft spells and enhances your melee
-#   attacks proportionally to your Forgecraft skill.
-あなたの鍛造術の呪文の成功率を高め、鍛造術のスキルに比例してあなたの近接攻撃を強化する。
+#   It improves the success rate of your Forgecraft spells, and enhances your melee
+#   attacks proportionally to your Forgecraft skill when you melee an enemy that is
+#   adjacent to one of your constructs.
+あなたの鍛造術の呪文の成功率を高める。また、あなたの構築物のいずれかに隣接している敵を近接攻撃するとき、鍛造術のスキルに比例してその攻撃を強化する。
 %%%%
 see invisible (SInv) armour ego
 

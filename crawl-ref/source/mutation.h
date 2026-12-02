@@ -79,6 +79,7 @@ mutation_type concretize_mut(mutation_type mut, mutation_permanence_class mutcla
                              bool delete_noninv_conflicts = false);
 
 string innate_mut_upgrade_summary(mutation_type mut);
+string innate_mut_upgrade_summary_en(mutation_type mut);
 int mutation_max_levels(mutation_type mut);
 string mutation_desc(mutation_type which_mutat, int level = -1,
                           bool colour = false, bool is_sacrifice = false);

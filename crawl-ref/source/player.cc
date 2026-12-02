@@ -150,6 +150,13 @@ static void _moveto_maybe_repel_stairs()
     }
 }
 
+// check_moveto 系に渡される英語の動作名("move", "blink", "passwall" など)を
+// 確認文で使う日本語にする。訳は「〜します」の前に置ける名詞(「移動」など)。
+static string _move_verb_j(const string &move_verb)
+{
+    return tagged_jtrans("[move verb]", move_verb);
+}
+
 bool check_moveto_cloud(const vector<coord_def> &areas, const string &move_verb,
                         bool *prompted)
 {
@@ -199,13 +206,15 @@ bool check_moveto_cloud(const vector<coord_def> &areas, const string &move_verb,
     const bool certain = count == (int) areas.size();
     // If several different damaging clouds are in range, we can't name one.
     const string what = multiple_types
-        ? "dangerous cloud"
-        : make_stringf("cloud of %s",
-                       cloud_type_name(found_ctype).c_str());
+        ? jtrans("dangerous cloud")
+        : make_stringf(jtransc("cloud of %s"),
+                       tagged_jtransc("[cloud]",
+                                      cloud_type_name(found_ctype)));
+    // 日本語の語順に合わせて引数を入れ替えている(雲、動作名)
     string prompt = make_stringf(certain
-            ? "Really %s into that %s?"
-            : "You might %s into a %s, are you sure?",
-        move_verb.c_str(), what.c_str());
+            ? jtransc("Really %s into that %s?")
+            : jtransc("You might %s into a %s, are you sure?"),
+        what.c_str(), _move_verb_j(move_verb).c_str());
 
     if (!yesno(prompt.c_str(), false, 'n'))
     {
@@ -258,9 +267,9 @@ bool check_moveto_trap(const vector<coord_def> &areas, const string &move_verb,
     if (zot_count > 0)
     {
         string prompt = make_stringf(zot_count == (int) areas.size()
-                ? "Do you really want to %s into the Zot trap?"
-                : "You might %s into a Zot trap, are you sure?",
-            move_verb.c_str());
+                ? jtransc("Do you really want to %s into the Zot trap?")
+                : jtransc("You might %s into a Zot trap, are you sure?"),
+            _move_verb_j(move_verb).c_str());
         if (!confirm_prompt("yes", "%s", prompt.c_str()))
         {
             canned_msg(MSG_OK);
@@ -275,19 +284,21 @@ bool check_moveto_trap(const vector<coord_def> &areas, const string &move_verb,
     {
         // Several different dangerous traps in range; we can't name one.
         prompt = make_stringf(certain
-                ? "Really %s into a trap?"
-                : "You might %s into a trap, are you sure?",
-            move_verb.c_str());
+                ? jtransc("Really %s into a trap?")
+                : jtransc("You might %s into a trap, are you sure?"),
+            _move_verb_j(move_verb).c_str());
     }
     else
     {
+        // 日本語の語順に合わせて引数を入れ替えている(罠の名前、助詞、動作名)
         prompt = make_stringf(certain
-                ? "Really %s %s that %s?"
-                : "You might %s %s that %s, are you sure?",
-            move_verb.c_str(),
-            (trap_feat == DNGN_TRAP_ALARM || trap_feat == DNGN_TRAP_PLATE)
-                ? "onto" : "into",
-            feature_description_at(trap_pos, false, DESC_BASENAME).c_str());
+                ? jtransc("Really %s %s that %s?")
+                : jtransc("You might %s %s that %s, are you sure?"),
+            feature_description_at_j(trap_pos, false, DESC_BASENAME).c_str(),
+            tagged_jtransc("[moveto prep]",
+                (trap_feat == DNGN_TRAP_ALARM || trap_feat == DNGN_TRAP_PLATE)
+                    ? "onto" : "into"),
+            _move_verb_j(move_verb).c_str());
     }
     if (!yesno(prompt.c_str(), true, 'n'))
     {
@@ -345,9 +356,9 @@ static bool check_moveto_binding_sigil(const vector<coord_def> &areas,
         prompt = msg + " ";
 
     prompt += make_stringf(count == (int) areas.size()
-            ? "Are you sure you want to %s onto a binding sigil?"
-            : "You might %s onto a binding sigil, are you sure?",
-        move_verb.c_str());
+            ? jtransc("Are you sure you want to %s onto a binding sigil?")
+            : jtransc("You might %s onto a binding sigil, are you sure?"),
+        _move_verb_j(move_verb).c_str());
 
     if (!yesno(prompt.c_str(), false, 'n'))
     {
@@ -380,11 +391,12 @@ static bool check_moveto_expiring_flight(const vector<coord_def> &areas,
     {
         if (need_expiration_warning(p))
         {
-            danger_feature = env.map_knowledge(p).feat() == DNGN_DEEP_WATER
-                             ? "deep water" : "lava";
-            condition = need_expiration_warning(DUR_FLIGHT, p)
+            danger_feature = tagged_jtrans("[moveto grid]",
+                             env.map_knowledge(p).feat() == DNGN_DEEP_WATER
+                             ? "deep water" : "lava");
+            condition = jtrans(need_expiration_warning(DUR_FLIGHT, p)
                 ? "while you are losing your buoyancy"
-                : "while your transformation is expiring";
+                : "while your transformation is expiring");
             count++;
         }
     }
@@ -398,13 +410,14 @@ static bool check_moveto_expiring_flight(const vector<coord_def> &areas,
     if (!msg.empty())
         prompt = msg + " ";
 
+    // 日本語の語順に合わせて引数を入れ替えている(条件、地形、助詞、動作名)
     prompt += make_stringf(count == (int) areas.size()
-            ? "Are you sure you want to %s %s %s %s?"
-            : "You might %s %s %s %s, are you sure?",
-        move_verb.c_str(),
-        you.airborne() ? "over" : "into",
+            ? jtransc("Are you sure you want to %s %s %s %s?")
+            : jtransc("You might %s %s %s %s, are you sure?"),
+        condition.c_str(),
         danger_feature.c_str(),
-        condition.c_str());
+        tagged_jtransc("[moveto prep]", you.airborne() ? "over" : "into"),
+        _move_verb_j(move_verb).c_str());
 
     if (!yesno(prompt.c_str(), false, 'n'))
     {
@@ -440,9 +453,9 @@ static bool check_moveto_toxic_bog(const vector<coord_def> &areas,
         prompt = msg + " ";
 
     prompt += make_stringf(count == (int) areas.size()
-            ? "Are you sure you want to %s into a toxic bog?"
-            : "You might %s into a toxic bog, are you sure?",
-        move_verb.c_str());
+            ? jtransc("Are you sure you want to %s into a toxic bog?")
+            : jtransc("You might %s into a toxic bog, are you sure?"),
+        _move_verb_j(move_verb).c_str());
 
     if (!yesno(prompt.c_str(), false, 'n'))
     {
@@ -1295,8 +1308,9 @@ bool berserk_check_wielded_weapon()
         && (!is_melee_weapon(*wpn)
             || needs_handle_warning(*wpn, OPER_ATTACK)))
     {
-        string prompt = "Do you really want to go berserk while wielding "
-                        + wpn->name(DESC_YOUR) + "?";
+        string prompt = make_stringf(
+            jtransc("Do you really want to go berserk while wielding %s?"),
+            wpn->name(DESC_PLAIN).c_str());
 
         if (!yesno(prompt.c_str(), true, 'n'))
         {
@@ -5189,9 +5203,11 @@ void dec_sticky_flame_player(int delay)
     int base_damage = roll_dice(2, you.props[STICKY_FLAME_POWER_KEY].get_int());
     int damage = resist_adjust_damage(&you, BEAM_FIRE, base_damage);
 
-    mprf(MSGCH_WARN, "The liquid fire burns you%s%s",
-         damage > base_damage ? " terribly" : "",
-         damage < base_damage ? ". You resist." : "!");
+    mprf(MSGCH_WARN, jtransc("The liquid fire burns you%s%s"),
+         damage > base_damage ? tagged_jtransc("[sticky flame]", "terribly")
+                              : "",
+         damage < base_damage ? tagged_jtransc("[sticky flame]", ". You resist.")
+                              : tagged_jtransc("[sticky flame]", "!"));
 
     damage = div_rand_round(damage * delay, BASELINE_DELAY);
 
@@ -6477,7 +6493,7 @@ void player::shield_block_succeeded(actor *attacker)
     {
         if (--duration[DUR_DIVINE_SHIELD] <= 0)
         {
-            mprf(MSGCH_DURATION, "Your divine shield fades away.");
+            mprf(MSGCH_DURATION, jtransc("Your divine shield fades away."));
             duration[DUR_DIVINE_SHIELD] = 0;
         }
     }
@@ -7781,7 +7797,7 @@ bool player::resists_dislodge(string event) const
         if (you.unrand_equipped(UNRAND_MOUNTAIN_BOOTS))
             mprf(jtransc("Your boots keep you from %s."), event.c_str());
         else
-            mprf("Your magic anchors you in place.");
+            mpr(jtrans("Your magic anchors you in place."));
     }
     return true;
 }

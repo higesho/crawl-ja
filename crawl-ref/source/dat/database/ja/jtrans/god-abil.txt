@@ -1839,3 +1839,76 @@ touched by the gods
 
 神々に触れられた
 %%%%
+# 0.35 で増えた文
+# elyvilon_divine_alms(): 2 つ目の %s に下の文(召喚の延長)が入るか空
+The light of Elyvilon comforts %s%s.
+
+エリヴィロンの光が%sを慰めた%s。
+%%%%
+# 訳では代名詞を使わない
+and grants %s more time in this world.
+
+。その者がこの世にとどまれる時間も延びた
+%%%%
+%s grants you and your allies divine vigour.
+
+%sはあなたとあなたの仲間に神秘の活力を授けた。
+%%%%
+# %s は "[curse offer] of %s"(「近接戦闘と元素の」)か空
+Ashenzari invites you to chain yourself with knowledge%s.
+
+アシェンザリは、%s知識で自らを縛るようあなたを誘っている。
+%%%%
+You bind %s in chains and feel the brush of Ashenzari's sight against your mind.
+
+あなたは%sを鎖で縛り、アシェンザリの視線が心をかすめるのを感じた。
+%%%%
+Bind which item? (Esc to abort)
+
+どのアイテムを呪縛しますか？ (Escで中止)
+%%%%
+You cannot bind that!
+
+それを呪縛することはできない！
+%%%%
+Unbind and destroy which item?
+
+どのアイテムの呪縛を解いて破壊しますか？
+%%%%
+You cannot unchain and destroy that!
+
+それの鎖を解いて破壊することはできない！
+%%%%
+You cannot shatter the chains on %s while it is melded with your body!
+
+%sがあなたの体と融合している間は、その鎖を打ち砕くことはできない！
+%%%%
+Ashenzari will withdraw the current offer of knowledge!
+
+アシェンザリは今授けようとしている知識を取り下げるだろう！
+%%%%
+You shatter the chains binding %s!
+
+あなたは%sを縛る鎖を打ち砕いた！
+%%%%
+withdraws the invitation to bind yourself further.
+
+はさらなる呪縛への誘いを取り下げた。
+%%%%
+Purchase which blessing?
+
+どの祝福を購入しますか？
+%%%%
+You perform a powerful leap!
+
+あなたは力強く跳躍した！
+%%%%
+# uskayaw_stomp(): warn_about_bad_targets() の発生源の名前と確認
+The shockwave
+
+衝撃波
+%%%%
+Stomp anyway?
+
+それでも踏み鳴らしますか？
+%%%%

@@ -412,3 +412,17 @@ the fiery vengeance of Ignis
 
 イグニスの炎の報復
 %%%%
+# 0.35 で増えた文
+turns your own shadow against you.
+
+はあなた自身の影をあなたに差し向けた。
+%%%%
+fails to turn your shadow against you.
+
+はあなたの影をあなたに差し向けるのに失敗した。
+%%%%
+# simple_monster_message(…, true): 名前の後ろに「の」が付く
+spells are empowered.
+
+呪文が強化された。
+%%%%

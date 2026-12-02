@@ -199,3 +199,31 @@ You %s towards %s!
 
 あなたは%sに向かって%sした！
 %%%%
+If you enter this portal, the magical contamination on the other side will temporarily mutate you thrice. Continue?
+
+この門に入ると、向こう側に満ちた魔力汚染によって一時的に3回変異する。続けますか？
+%%%%
+A bitter wind exposes %s.
+
+身を切るような風が%sを無防備にした。
+%%%%
+You trail magic in your wake.
+
+あなたの通った跡に魔力がたなびいた。
+%%%%
+You %s slowly and carefully through the fungus.
+
+あなたはキノコの間をゆっくりと慎重に%sした。
+%%%%
+You %s slowly and carefully through the plants.
+
+あなたは植物の間をゆっくりと慎重に%sした。
+%%%%
+You %s towards %s%s!
+
+あなたは%sに向かって%s%sした！
+%%%%
+ with incredible speed
+
+信じられない速さで
+%%%%

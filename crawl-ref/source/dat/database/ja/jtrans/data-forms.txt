@@ -1655,3 +1655,141 @@ Your melee attacks cause explosive burstshrooms to grow.
 
 蒸気
 %%%%
+# 0.35 で変わった・増えたもの
+# transformation::tree
+a banyan tree.
+
+バニヤンの木の姿を
+%%%%
+You are immune to unholy torment and negative energy.
+
+あなたは邪悪な苦痛と負のエネルギーに免疫がある。
+%%%%
+# transformation::vision
+[form]Vision
+
+心眼
+%%%%
+vision-form
+
+心眼の形態
+%%%%
+Glimmer Dmg
+
+微光ダメージ
+%%%%
+glimmercast
+
+微光の詠唱
+%%%%
+You can weaponise the residue left behind from casting spells.
+
+あなたは呪文の詠唱で残った魔力の残滓を武器に変えられる。
+%%%%
+# transformation::jademantle
+[form]Jade
+
+翡翠
+%%%%
+jademantle-form
+
+翡翠のマントの形態
+%%%%
+Surge Dmg
+
+奔流ダメージ
+%%%%
+elemental crystals
+
+元素の結晶
+%%%%
+You are flanked by elemental crystals which are charged by your spells.
+
+あなたのそばには、呪文によって充填される元素の結晶が浮かんでいる。
+%%%%
+Charging all four crystals gives a temporary defensive bonus.
+
+4つの結晶すべてを充填すると、一時的に防御が強化される。
+%%%%
+Your skill with elemental magic is increased (+2).
+
+あなたの元素魔法のスキルが上がっている。(+2)
+%%%%
+Your skill with all non-elemental magic is decreased (-33%).
+
+あなたの元素魔法以外のすべての魔法のスキルが下がっている。(-33%)
+%%%%
+The crystaline parts of your body are vulnerable to deconstruction.
+
+あなたの体の結晶の部分は分解に弱い。
+%%%%
+# transformation::hypnogecko
+[form]Gecko
+
+ヤモリ
+%%%%
+gecko-form
+
+ヤモリの形態
+%%%%
+a hypnotic gecko-hybrid.
+
+人を幻惑するヤモリとの混成体の姿を
+%%%%
+autotomy
+
+自切
+%%%%
+When badly injured, your tail breaks off to distract enemies.
+
+ひどく傷つくと、あなたの尻尾が切れて敵の気をそらす。
+%%%%
+You have a higher chance of stabbing distracted enemies.
+
+あなたは気をそらした敵に急所攻撃を当てやすい。
+%%%%
+stealthy
+
+隠密
+%%%%
+You are stealthy.
+
+あなたは隠密性が高い。
+%%%%
+# transformation::mistmane
+[form]Mistmane
+
+霧のたてがみ
+%%%%
+mistmane-form
+
+霧のたてがみの形態
+%%%%
+potion clouds
+
+薬の雲
+%%%%
+Drinking potions allow you to spray harmful clouds.
+
+あなたは薬を飲むと、有害な雲を吹き付けられる。
+%%%%
+gather mist
+
+霧の凝縮
+%%%%
+You create potions of mist as you explore.
+
+あなたは探索するにつれて霧の薬を作り出す。
+%%%%
+You are immune to blinding.
+
+あなたは盲目を無効化する。
+%%%%
+slow casting
+
+詠唱の遅延
+%%%%
+Your spells take twice as long to cast.
+
+あなたは呪文を唱えるのに2倍の時間がかかる。
+%%%%

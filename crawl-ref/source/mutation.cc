@@ -896,21 +896,21 @@ static vector<pair<string, string>> _get_fakemuts()
 
     if (you.holiness() & MH_NONLIVING)
     {
-        const string desc = "Your fleshless body is immune to poison, disease, and asphyxiation.";
+        const string desc = jtrans("Your fleshless body is immune to poison, disease, and asphyxiation.");
         result.push_back({"fleshless physiology",
                             (you.holiness(true, false) & MH_NONLIVING) ? _innatemut(desc)
                                                                        : _formmut(desc)});
     }
     else if (you.holiness() & MH_PLANT)
     {
-        const string desc = "Your plant body is immune to sleep, blinding, and asphyxiation.";
+        const string desc = jtrans("Your plant body is immune to sleep, blinding, and asphyxiation.");
         result.push_back({"plant physiology",
                             (you.holiness(true, false) & MH_PLANT) ? _innatemut(desc)
                                                                    : _formmut(desc)});
     }
     else if (you.holiness() == MH_UNDEAD)
     {
-        const string desc = "You are undead, granting you many immunities and vulnerabilities.";
+        const string desc = jtrans("You are undead, granting you many immunities and vulnerabilities.");
         result.push_back({"undead",
             (you.holiness(true, false) & MH_UNDEAD) ? _innatemut(desc)
                                                     : _formmut(desc)});
@@ -2353,29 +2353,29 @@ void use_mutation_catalyst()
 {
     if (you.religion == GOD_ZIN)
     {
-        mprf(MSGCH_GOD, "Zin forbids you from drinking this foul brew!");
+        mprf(MSGCH_GOD, jtransc("Zin forbids you from drinking this foul brew!"));
         return;
     }
     else if (you.form == transformation::death)
     {
-        mprf("You must return to life before you may mutate.");
+        mpr(jtrans("You must return to life before you may mutate."));
         return;
     }
     else if (you.is_lifeless_undead()
             || you.get_mutation_level(MUT_MUTATION_RESISTANCE) == 3)
     {
-        mprf("Sadly, you cannot mutate.");
+        mpr(jtrans("Sadly, you cannot mutate."));
         return;
     }
     else
     {
         // XXX: Maybe some goofy flavour message for potion hoarders?
-        mprf("You break open the mutation catalyst, and crackling magic pours forth!");
+        mpr(jtrans("You break open the mutation catalyst, and crackling magic pours forth!"));
         noisy(10, you.pos());
         big_cloud(CLOUD_FLAME, &you, you.pos(), random_range(2, 6), random_range(28, 32));
         big_cloud(CLOUD_ELECTRICITY, &you, you.pos(), random_range(2, 6), random_range(16, 18));
         big_cloud(CLOUD_MAGIC_TRAIL, &you, you.pos(), random_range(2, 6), random_range(8, 11));
-        mprf("You bathe in the mists of the mutagenic serum and feel extremely strange.");
+        mpr(jtrans("You bathe in the mists of the mutagenic serum and feel extremely strange."));
         mutate(RANDOM_CATALYST_MUTATION, "breaking open a mutation catalyst",
                true, true, false, true);
         // XXX: This hardcoded flavour rearrangements, as Imprison also uses,
@@ -2741,15 +2741,30 @@ static string _mutation_desc_text(mutation_type mut, int level,
  * @param mut   The mutation_type in question; e.g. MUT_FRAIL.
  * @return      The mutation's description, helpfully trimmed.
  *              e.g. "you are frail (-10% HP)".
- *              (日本語を返す。マイルストーン用の英語は mut_upgrade_summary_en())
+ *              (日本語を返す。マイルストーン用の英語は
+ *              innate_mut_upgrade_summary_en())
  */
 string innate_mut_upgrade_summary(mutation_type mut)
 {
     if (!_is_valid_mutation(mut))
         return "";
 
-    string mut_desc =
-        lowercase_first(mutation_desc(mut, you.innate_mutation[mut] + 1));
+    string mut_desc = mutation_desc(mut, you.innate_mutation[mut] + 1);
+    strip_suffix(mut_desc, "。");
+    return mut_desc;
+}
+
+// 英語版(マイルストーンなど、スコアファイルに残る文字列用)
+string innate_mut_upgrade_summary_en(mutation_type mut)
+{
+    if (!_is_valid_mutation(mut))
+        return "";
+
+    string mut_desc = _mutation_desc_text(mut, you.innate_mutation[mut] + 1,
+                                          true, false);
+    if (you.has_temporary_mutation(mut))
+        mut_desc = "[" + mut_desc + "]";
+    mut_desc = lowercase_first(mut_desc);
     strip_suffix(mut_desc, ".");
     return mut_desc;
 }
@@ -3685,9 +3700,9 @@ bool add_bane(bane_type bane, string reason, int duration, int mult)
 
     if (you.banes[bane] == 0)
     {
-        mprf(MSGCH_WARN, "You are stricken with the %s%s.", bane_name(bane).c_str(),
+        mprf(MSGCH_WARN, jtransc("You are stricken with the %s%s."), bane_name(bane).c_str(),
              // Xom's meddling, most likely
-             mult <= 20 ? " (...for a very short time)" : "");
+             mult <= 20 ? jtransc(" (...for a very short time)") : "");
     }
     else
         mprf(MSGCH_WARN, jtransc("Your %s grows stronger."), bane_name(bane).c_str());

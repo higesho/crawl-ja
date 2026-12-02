@@ -312,3 +312,27 @@ warns you in time for you to avoid it.
 
 %sはやすやすと網をすり抜けた！
 %%%%
+You enter a dispersal trap!
+
+あなたは転送の罠に踏み込んだ！
+%%%%
+%s enters a dispersal trap!
+
+%sは転送の罠に踏み込んだ！
+%%%%
+You enter a teleport trap!
+
+あなたはテレポートの罠に踏み込んだ！
+%%%%
+The teleport trap disappears.
+
+テレポートの罠は消え去った。
+%%%%
+The alarm trap vibrates slightly, failing to make a sound.
+
+警報の罠はしばらく振動したが、音を立てることはなかった。
+%%%%
+The alarm trap emits a blaring wail!
+
+警報の罠は警報音を鳴り響かせた！
+%%%%

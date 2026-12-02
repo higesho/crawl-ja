@@ -759,7 +759,9 @@ void EquipOffDelay::finish()
 {
     finishing = true;
 
-    mprf("You finish %s %s.", get_verb(), equip.name(DESC_YOUR).c_str());
+    // 動詞ごとに語順の違う文になるので [eq finish] タグ付きで書式ごと訳す
+    mprf(tagged_jtransc("[eq finish]", get_verb()),
+         equip.name(DESC_YOUR).c_str());
     unequip_item(equip);
 
     // Banishment via coglin distortion unwield might not happen until the turn

@@ -1272,6 +1272,8 @@ _west_european_female_name_
 #
 #   Cynethryth
 #
+#   Desdemona
+#
 #   Eadburga
 #
 #   Ealdgyð
@@ -1352,6 +1354,8 @@ _west_european_female_name_
 ウィルフレダ
 
 ウィンフレド
+
+デズデモーナ
 %%%%
 _roman_female_name_
 
@@ -1640,6 +1644,8 @@ _arabic_female_name_
 # en:
 #   Amala
 #
+#   Ashraqat
+#
 #   Ara
 #
 #   Atia
@@ -1660,8 +1666,6 @@ _arabic_female_name_
 #   Oma
 #
 #   Qitarah
-#
-#   Rabi
 #
 #   Rana
 #
@@ -1697,8 +1701,6 @@ w:5
 
 キタラ
 
-ラビ
-
 ラナ
 
 シュンナーレ
@@ -1710,6 +1712,8 @@ w:5
 ザイダ
 
 ズリマ
+
+アシュラカト
 %%%%
 _slavic_female_name_
 
@@ -1720,9 +1724,9 @@ _slavic_female_name_
 #
 #   Bozidara
 #
-#   Dagmar
-#
 #   Dusana
+#
+#   Jadwiga
 #
 #   Libusa
 #
@@ -1750,8 +1754,6 @@ _slavic_female_name_
 
 ボジダラ
 
-ダグマル
-
 ドゥシャナ
 
 リブシェ
@@ -1774,6 +1776,8 @@ w:5
 ザリャ
 
 ゾラナ
+
+ヤドヴィガ
 %%%%
 _brazilian_female_name_
 
@@ -1936,21 +1940,53 @@ _bland_female_name_
 # en:
 #   Abby
 #
+#   Anne
+#
 #   Babs
 #
+#   Bea
+#
+#   Becky
+#
 #   Betsy
+#
+#   Brenda
 #
 #   Carrie
 #
 #   Deb
 #
+#   Edith
+#
+#   Emma
+#
+#   Ethel
+#
+#   Gertrude
+#
 #   Izzy
+#
+#   Janice
 #
 #   Jen
 #
+#   Jill
+#
+#   Joan
+#
+#   Kim
+#
+#   Lynn
+#
 #   Mia
 #
+#   Nell
+#
+#   Peg
+#
 #   Sue
+#
+#   Tiffany
 #
 #   Vera
 アビー
@@ -1972,29 +2008,93 @@ _bland_female_name_
 スー
 
 ヴェラ
+
+アン
+
+ビー
+
+ベッキー
+
+ブレンダ
+
+イーディス
+
+エマ
+
+エセル
+
+ガートルード
+
+ジャニス
+
+ジル
+
+ジョーン
+
+キム
+
+リン
+
+ネル
+
+ペグ
+
+ティファニー
 %%%%
 _bland_male_name_
 
 # en:
+#   Al
+#
 #   Bill
 #
 #   Bob
+#
+#   Bud
 #
 #   Cal
 #
 #   Dave
 #
+#   Dennis
+#
 #   Doug
+#
+#   George
+#
+#   Ike
+#
+#   Jack
 #
 #   Jeff
 #
 #   Jim
 #
+#   John
+#
+#   Larry
+#
 #   Mack
+#
+#   Max
+#
+#   Mike
 #
 #   Ned
 #
+#   Norm
+#
+#   Paul
+#
 #   Pete
+#
+#   Phil
+#
+#   Steve
+#
+#   Tim
+#
+#   Tom
 ビル
 
 ボブ
@@ -2014,6 +2114,38 @@ _bland_male_name_
 ネッド
 
 ピート
+
+アル
+
+バド
+
+デニス
+
+ジョージ
+
+アイク
+
+ジャック
+
+ジョン
+
+ラリー
+
+マックス
+
+マイク
+
+ノーム
+
+ポール
+
+フィル
+
+スティーブ
+
+ティム
+
+トム
 %%%%
 _cantonese_female_name_
 
@@ -2936,9 +3068,9 @@ _japanese_female_name_
 #
 #   Sarina
 #
-#   Tae
-#
 #   Tamao
+#
+#   Tsukiko
 #
 #   Umi
 #
@@ -2997,8 +3129,6 @@ _japanese_female_name_
 
 サリナ
 
-テ
-
 タマオ
 
 ウミ
@@ -3008,6 +3138,8 @@ _japanese_female_name_
 ユイナ
 
 ユメ
+
+ツキコ
 %%%%
 _japanese_male_name_
 
@@ -3025,8 +3157,6 @@ _japanese_male_name_
 #   Daichi
 #
 #   Daisaku
-#
-#   Eiko
 #
 #   Eitaro
 #
@@ -3047,6 +3177,8 @@ _japanese_male_name_
 #   Hayata
 #
 #   Hidetaka
+#
+#   Hikaru
 #
 #   Hisao
 #
@@ -3096,8 +3228,6 @@ _japanese_male_name_
 ダイチ
 
 ダイサク
-
-エイコ
 
 エイタロウ
 
@@ -3154,6 +3284,8 @@ _japanese_male_name_
 マサタカ
 
 ミノル
+
+ヒカル
 %%%%
 _korean_female_name_
 

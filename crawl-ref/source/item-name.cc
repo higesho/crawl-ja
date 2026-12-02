@@ -2108,7 +2108,7 @@ static string _name_weapon_j(const item_def &weap, description_level_type desc,
     const bool identified = ident || weap.is_identified();
 
     const string curse_prefix
-        = !dbname && !terse && weap.cursed() ? jtrans("cursed ") : "";
+        = !dbname && !terse && weap.cursed() ? jtrans("bound ") : "";
     const string plus_text
         = identified && !dbname && !qualname ? _weapon_plus_suffix_j(weap) : "";
     const string chaotic
@@ -2248,7 +2248,10 @@ static string _name_aux_j(const item_def &item, description_level_type desc,
     case OBJ_ARMOUR:
     {
         if (!terse && item.cursed())
-            buff << jtrans("cursed ");
+            buff << jtrans("bound ");
+
+        if (testbits(item.flags, ISFLAG_CHAOTIC))
+            buff << jtrans("chaotic ");
 
         // Don't list unenchantable armor as +0.
         const string plus_text
@@ -2395,7 +2398,7 @@ static string _name_aux_j(const item_def &item, description_level_type desc,
         const bool is_randart = is_artefact(item);
 
         if (!terse && item.cursed())
-            buff << jtrans("cursed ");
+            buff << jtrans("bound ");
 
         if (is_randart && !dbname)
         {
@@ -2458,6 +2461,8 @@ static string _name_aux_j(const item_def &item, description_level_type desc,
     }
 
     case OBJ_TALISMANS:
+        if (!dbname && !basename && testbits(item.flags, ISFLAG_CHAOTIC))
+            buff << jtrans("chaotic ");
         if (is_random_artefact(item) && !dbname && !basename)
             buff << jtrans(get_artefact_name(item, ident));
         else
@@ -2484,7 +2489,7 @@ static string _name_aux_j(const item_def &item, description_level_type desc,
 
     case OBJ_STAVES:
         if (!terse && item.cursed())
-            buff << jtrans("cursed ");
+            buff << jtrans("bound ");
 
         if (is_artefact(item) && !dbname)
         {
@@ -2600,7 +2605,11 @@ static string _name_aux_j(const item_def &item, description_level_type desc,
         break;
 
     case OBJ_BAUBLES:
-        buff << jtrans("flux bauble");
+        buff << jtrans(string(_bauble_type_name(item_typ)) + " bauble");
+        break;
+
+    case OBJ_DETECTED:
+        buff << jtrans("detected item");
         break;
 
     default:
@@ -2753,13 +2762,13 @@ static string _name_j(const item_def &item, description_level_type descrip,
         buff << _item_inscription(item, true);
     }
 
-    // These didn't have "cursed " prepended; add them here so that
+    // These didn't have "bound " prepended; add them here so that
     // it comes after the inscription.
     if (terse && descrip != DESC_DBNAME && descrip != DESC_BASENAME
         && !qualname
         && is_artefact(item) && item.cursed())
     {
-        buff << jtrans_notrim(" (curse)");
+        buff << jtrans_notrim(" (bound)");
     }
 
     return buff.str();
@@ -3959,8 +3968,8 @@ string cannot_read_item_reason(const item_def *item, bool temp, bool ident,
     {
         if (god_forbids)
             *god_forbids = true;
-        return make_stringf("%s forbids the use of this item.",
-                            uppercase_first(god_name(you.religion)).c_str());
+        return make_stringf(jtransc("%s forbids the use of this item."),
+                            god_name_jc(you.religion));
     }
 
     // item-specific checks
@@ -4043,8 +4052,8 @@ string cannot_drink_item_reason(const item_def *item, bool temp,
         {
             if (god_forbids)
                 *god_forbids = true;
-            return make_stringf("%s forbids the use of this item.",
-                                uppercase_first(god_name(you.religion)).c_str());
+            return make_stringf(jtransc("%s forbids the use of this item."),
+                                god_name_jc(you.religion));
         }
     }
 

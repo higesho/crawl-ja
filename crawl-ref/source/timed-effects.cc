@@ -820,7 +820,7 @@ bool map_malign_gateway_marker::run(int time)
             if (duration <= 0)
             {
                 if (you.see_cell(pos))
-                    mprf("The portal closes; %s is severed.", mon->name(DESC_THE).c_str());
+                    mprf(jtransc("The portal closes; %s is severed."), mon->name(DESC_THE).c_str());
 
                 revert_terrain_change(pos, TERRAIN_CHANGE_MALIGN_GATEWAY);
 
@@ -1215,14 +1215,14 @@ bool map_active_feature_marker::run_spike_launcher(int time)
     if (is_dependent && (!act || !act->see_cell_no_trans(pos) || grid_distance(act->pos(), pos) > 3))
     {
         if (!act && you.see_cell(pos))
-            mpr("The spike launcher falls apart.");
+            mpr(jtrans("The spike launcher falls apart."));
         else if (act && (act->is_player()) || you.see_cell(pos))
         {
-            mprf("%s spike launcher falls apart as %s grow%s too distant to "
-                "maintain it.",
-                    act->name(DESC_ITS).c_str(),
-                    act->pronoun(PRONOUN_SUBJECTIVE).c_str(),
-                    act->is_player() ? "" : "s");
+            // 日本語版: 代名詞と三単現の引数は不要なので外している
+            // (DESC_ITS は「あなたの」「〜の」を返す)
+            mprf(jtransc("%s spike launcher falls apart as its owner grows too "
+                         "distant to maintain it."),
+                    act->name(DESC_ITS).c_str());
         }
         revert_terrain_change(pos, TERRAIN_CHANGE_SPIKE_LAUNCHER);
         return true;
@@ -1267,7 +1267,7 @@ bool map_active_feature_marker::run_spike_launcher(int time)
     if (duration < 0)
     {
         if (you.see_cell(pos))
-            mprf("%s spike launcher falls apart.", act->name(DESC_ITS).c_str());
+            mprf(jtransc("%s spike launcher falls apart."), act->name(DESC_ITS).c_str());
         revert_terrain_change(pos, TERRAIN_CHANGE_SPIKE_LAUNCHER);
         return true;
     }

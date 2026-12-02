@@ -147,12 +147,13 @@ bool mons_is_safe(const monster* mon, const bool want_move,
 static void _announce_monsters(string announcement, vector<coord_def> &visible,
                                bool none_visible)
 {
-    mprf(MSGCH_WARN, "%s!%s", announcement.c_str(),
+    // 日本語版: 理由の文(「近くに〜がいる」)に全角の「！」を付ける。
+    mprf(MSGCH_WARN, "%s！%s", announcement.c_str(),
          none_visible
 #ifdef USE_TILE_WEB
-            ? " (Press *t to temporarily disregard this.)"
+            ? jtransc(" (Press *t to temporarily disregard this.)")
 #else
-            ? " (Press Ctrl+T to temporarily disregard this.)"
+            ? jtransc(" (Press Ctrl+T to temporarily disregard this.)")
 #endif
             : "");
 
@@ -221,7 +222,7 @@ vector<monster* > get_nearby_monsters(bool want_move,
 
 #define UNSAFE_MSG(msg) {                           \
     if (announce)                                   \
-        mprf(MSGCH_WARN, "%s!", msg);               \
+        mprf(MSGCH_WARN, "%s！", msg);              \
     if (reason)                                     \
         *reason = msg;                              \
     return false;                                   \
@@ -273,15 +274,21 @@ bool i_feel_safe(bool announce, bool want_move, bool just_monsters,
     if (monsters.empty() && !unknown_invis.empty())
     {
         if (unknown_invis.size() > 1)
-            announcement = "There are probably monsters nearby";
+            announcement = jtrans("There are probably monsters nearby");
         else
-            announcement = unknown_invis[0].full_name(DESC_A) + " is probably nearby";
+        {
+            announcement = make_stringf(jtransc("%s is probably nearby"),
+                               unknown_invis[0].full_name(DESC_A).c_str());
+        }
         invis_only = true;
     }
     else if (monsters.size() + unknown_invis.size() > 1)
-        announcement = "There are monsters nearby";
+        announcement = jtrans("There are monsters nearby");
     else if (!monsters.empty())
-        announcement = monsters[0]->name(DESC_A) + " is nearby";
+    {
+        announcement = make_stringf(jtransc("%s is nearby"),
+                                    monsters[0]->name(DESC_A).c_str());
+    }
     else
         return true;
 
@@ -324,10 +331,11 @@ bool can_rest_here(bool announce)
 
     if (announce)
     {
+        // 末尾に「！」が付くので、訳は句点なしで書く
         if (pos.size() == 1)
-            msg = "You cannot rest while " + msg + " is nearby.";
+            msg = make_stringf(jtransc("You cannot rest while %s is nearby."), msg.c_str());
         else
-            msg = "You cannot rest while monsters are nearby.";
+            msg = jtrans("You cannot rest while monsters are nearby.");
         _announce_monsters(msg, pos, false);
     }
 

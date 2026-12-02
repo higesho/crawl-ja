@@ -532,7 +532,7 @@ Uskayaw fountain_blood
 Vehumet fountain_blood
 
 # en:
-#   You sense the potent destructive power at rest in within this fountain.
+#   You sense the potent destructive power at rest within this fountain.
 この噴水の中に眠る強力な破壊の力を感じた。
 %%%%
 Wu Jian peaceful fountain_blue

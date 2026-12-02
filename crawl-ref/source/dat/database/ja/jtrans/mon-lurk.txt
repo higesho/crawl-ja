@@ -1,0 +1,6 @@
+# mon-lurk.cc の訳
+%%%%
+ warns you of the presence of a lurking %s.
+
+はあなたに、潜んでいる%sの存在を警告した。
+%%%%

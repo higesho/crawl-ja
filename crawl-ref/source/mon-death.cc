@@ -1944,8 +1944,8 @@ static void _cassandra_death_ambush()
 static bool _mons_reaped(actor &killer, monster& victim)
 {
     beh_type beh = SAME_ATTITUDE(&killer);
-    string msg = victim.name(DESC_ITS) + " spirit is torn from " +
-                     victim.pronoun(PRONOUN_POSSESSIVE) + " body!";
+    string msg = make_stringf(jtransc("%s spirit is torn from its body!"),
+                              victim.name(DESC_ITS).c_str());
     _make_derived_monster(&victim, !you.can_see(victim), MONS_SPECTRAL_THING, beh,
                          MON_SUMM_WPN_REAP, GOD_NO_GOD, msg);
 
@@ -2714,7 +2714,8 @@ item_def* monster_die(monster& mons, killer_type killer,
         // No "the Enchantress".
         string name = mons_type_name_j(simu.base_type, DESC_PLAIN);
 
-        string msg = "Your " + name + " simulacrum begins to move.";
+        string msg = make_stringf(jtransc("Your %s simulacrum begins to move."),
+                                  name.c_str());
         schedule_make_derived_mon_fineff(simu.pos, simu,
                                             get_monster_data(simu.base_type)->HD,
                                             "the player",
@@ -3268,9 +3269,9 @@ item_def* monster_die(monster& mons, killer_type killer,
                 msg = jtrans(" shrivels and dies.");
             }
             else if (mons.type == MONS_HYPNOTAIL)
-                msg = " shrivels and falls limp.";
+                msg = jtrans(" shrivels and falls limp.");
             else if (mons.was_created_by(MON_SUMM_XOM_PROTEAN))
-                msg = " loses form entirely.";
+                msg = jtrans(" loses form entirely.");
             else
             {
                 if (mons.props.exists(KIKU_WRETCH_KEY))

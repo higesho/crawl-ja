@@ -155,3 +155,11 @@ hand of Xom
 
 %sは%sで後ろへ押しやられた。
 %%%%
+[escape verb]break
+
+振りほどいて
+%%%%
+ but do no damage.
+
+が、ダメージを与えられなかった。
+%%%%

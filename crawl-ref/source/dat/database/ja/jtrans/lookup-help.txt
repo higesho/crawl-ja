@@ -148,3 +148,15 @@ Exit help lookup
 
 災厄
 %%%%
+[lookup type]weapon Ego
+
+武器のエゴ
+%%%%
+[lookup type]armour Ego
+
+防具のエゴ
+%%%%
+[lookup type]missile Ego
+
+矢弾のエゴ
+%%%%

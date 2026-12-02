@@ -535,3 +535,11 @@ No longer under Kirke's spell, the hogs return to their original forms!
 
 散り散りになって消えた
 %%%%
+ shrivels and falls limp.
+
+はしおれて、ぐったりと動かなくなった。
+%%%%
+ loses form entirely.
+
+は完全に形を失った。
+%%%%

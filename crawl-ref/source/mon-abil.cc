@@ -722,11 +722,10 @@ static void _starcursed_scream(monster* mon, actor* target)
             bool mind = mons_intel(*target->as_monster()) > I_BRAINLESS;
             mprf(mon->friendly() ? MSGCH_FRIEND_SPELL
                                  : MSGCH_MONSTER_SPELL,
-                 "%s writhes%s as voices assail %s %s.",
+                 mind ? jtransc("%s writhes in pain as voices assail %s mind.")
+                      : jtransc("%s writhes as voices assail %s being."),
                  target->name(DESC_THE).c_str(),
-                 mind ? " in pain" : "",
-                 target->pronoun(PRONOUN_POSSESSIVE).c_str(),
-                 mind ? "mind" : "being" );
+                 target->pronoun(PRONOUN_POSSESSIVE).c_str());
         }
     }
     else
@@ -1315,9 +1314,9 @@ bool mon_special_ability(monster* mons)
             {
                 if (you.aware_of(**mi))
                 {
-                    mprf("%s is distracted by %s.",
+                    mprf(jtransc("%s is distracted by %s."),
                          mi->name(DESC_THE).c_str(),
-                         mons->friendly() ? "your tail" : mons->name(DESC_THE).c_str());
+                         mons->friendly() ? jtransc("your tail") : mons->name(DESC_THE).c_str());
                 }
                 mi->add_ench(mon_enchant(ENCH_MISDIRECTED, mons, INFINITE_DURATION));
                 mi->target = mons->pos();
@@ -1546,8 +1545,9 @@ void solar_ember_blast()
 
         flash_tile(mon->pos(), RED, 0);
         const int damage_done = mons_adjust_flavoured(mon, beam, mon->apply_ac(dmg.roll()));
-        mprf("The solar flare engulfs %s%s.", mon->name(DESC_THE).c_str(),
-                damage_done ? "" : " but does no damage");
+        mprf(damage_done ? jtransc("The solar flare engulfs %s.")
+                         : jtransc("The solar flare engulfs %s but does no damage."),
+             mon->name(DESC_THE).c_str());
         mon->hurt(&you, damage_done, BEAM_FIRE);
     }
 
@@ -1765,6 +1765,6 @@ void thorn_hunter_raise_barrier(monster& mon, bool skip_proximity_check)
     if (made_briar)
     {
         mon.add_ench(mon_enchant(ENCH_ABILITY_COOLDOWN, &mon, random_range(150, 250)));
-        simple_monster_message(mon, " raises briars to defend itself!", false, MSGCH_MONSTER_SPELL);
+        simple_monster_message(mon, jtransc(" raises briars to defend itself!"), false, MSGCH_MONSTER_SPELL);
     }
 }

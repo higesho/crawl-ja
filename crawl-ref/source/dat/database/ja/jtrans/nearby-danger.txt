@@ -42,3 +42,27 @@ You rejoin the land of the living...
 
 あなたは生者の世界へと舞い戻った……
 %%%%
+There are probably monsters nearby
+
+近くにモンスターがいるようだ
+%%%%
+%s is probably nearby
+
+%sが近くにいるようだ
+%%%%
+ (Press Ctrl+T to temporarily disregard this.)
+
+(Ctrl+Tで一時的にこの警告を無視できる)
+%%%%
+ (Press *t to temporarily disregard this.)
+
+(*tで一時的にこの警告を無視できる)
+%%%%
+You cannot rest while %s is nearby.
+
+%sが近くにいるので休めない
+%%%%
+You cannot rest while monsters are nearby.
+
+近くにモンスターがいるので休めない
+%%%%

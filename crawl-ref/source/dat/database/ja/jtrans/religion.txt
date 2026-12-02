@@ -1144,3 +1144,75 @@ You feel the divine notice you fully once more.
 
 あなたは神々が再びあなたに十分な注意を向けたように感じた。
 %%%%
+# 0.35 で増えた文
+# 祖霊の成長(訳の %s は名前だけ。所有格の代名詞は渡さない)
+%s remembers how to cast %s spells more powerfully.
+
+%sは呪文をより強力に唱えるすべを思い出した。
+%%%%
+%s remembers how to pin enemies in place with %s attacks.
+
+%sは攻撃で敵をその場に釘付けにするすべを思い出した。
+%%%%
+%s remembers the full extent of %s fortitude.
+
+%sは本来の不屈の強さをすっかり取り戻した。
+%%%%
+Gozag exacts a cancellation fee of %d gold.
+
+ゴザーグは解約料として%dゴールドを徴収した。
+%%%%
+# cannot_join_god_reason(): 前に神の名前が付く。%s は装備品の一覧(「や」区切り)
+will not accept your worship while you use %s.
+
+はあなたが%sを使っている間は入信を受け入れない。
+%%%%
+# 神の力の一覧(god_powers)
+Your summoned allies will not expire while fighting evil.
+
+あなたが召喚した仲間は、邪悪な者と戦っている間は消え去らない。
+%%%%
+You can now gain power from killing the unholy and evil.
+
+あなたは不浄な者や邪悪な者を倒すことで力を得られるようになった。
+%%%%
+You can no longer gain power from killing the unholy and evil.
+
+あなたはもう不浄な者や邪悪な者を倒すことで力を得ることはできない。
+%%%%
+You can gain power from killing the unholy and evil.
+
+あなたは不浄な者や邪悪な者を倒すことで力を得る。
+%%%%
+The Shining One may bless your followers whenever you slay foes.
+
+輝けるものは、あなたが敵を倒したときにあなたの従者を祝福してくれるようになった。
+%%%%
+The Shining One will no longer blesses your followers when you slay foes.
+
+輝けるものはもう、あなたが敵を倒してもあなたの従者を祝福してはくれない。
+%%%%
+The Shining One sometimes blesses your followers when you slay foes.
+
+輝けるものは、あなたが敵を倒すと時々あなたの従者を祝福する。
+%%%%
+Elyvilon prevents you from doing harm to neutral creatures.
+
+エリヴィロンはあなたが中立の生き物を傷つけないよう守ってくれる。
+%%%%
+attempt to pacify hostile creatures
+
+敵対する生き物の鎮撫を試みること
+%%%%
+comfort your suffering allies
+
+苦しんでいる仲間を慰めること
+%%%%
+Ashenzari will no longer identify your possessions.
+
+アシェンザリはもうあなたの所持品を識別してくれない。
+%%%%
+purchase blessings with gold
+
+ゴールドで祝福を購入すること
+%%%%

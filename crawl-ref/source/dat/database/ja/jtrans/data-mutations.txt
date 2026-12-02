@@ -1420,34 +1420,30 @@ You have a heavy armoured tail.
 
 あなたは重装甲に覆われた尾を持っている。
 %%%%
-# MUT_ROLLPAGE
-rollpage
+# MUT_STAMPEDE(0.34 の MUT_ROLLPAGE を置き換え。stampede = 暴走、rampage = 猛進)
+stampede
 
-転がり猛進
+暴走
 %%%%
-You regenerate magic when rolling toward enemies. (Rampage MPRegen)
+You stampede swiftly towards enemies and can push them backward.
 
-あなたは敵に向かって転がると魔力を回復する。(猛進 MP再生)
+あなたは敵に向かって素早く暴走し、敵を後ろへ押し戻すことができる。
 %%%%
-You regenerate magic and health when rolling toward enemies. (Rampage Regen)
+You become able to stampede towards enemies.
 
-あなたは敵に向かって転がると魔力と体力を回復する。(猛進 再生)
+あなたは敵に向かって暴走できるようになった。
 %%%%
-You begin to regenerate magic when rolling toward enemies.
+Your stampede becomes supported by the winds.
 
-あなたは敵に向かって転がると魔力を回復するようになった。
+あなたの暴走は風に後押しされるようになった。
 %%%%
-You begin to regenerate health when rolling toward enemies.
+You can no longer stampede toward enemies.
 
-あなたは敵に向かって転がると体力を回復するようになった。
+あなたはもう敵に向かって暴走できない。
 %%%%
-You can no longer roll toward enemies.
+One of the Four Winds will empower you as you Stampede.
 
-あなたはもう敵に向かって転がることができない。
-%%%%
-You can no longer regenerate health when rolling toward enemies.
-
-あなたはもう敵に向かって転がっても体力を回復しない。
+暴走するとき、四方の風のいずれかがあなたに力を与えるだろう。
 %%%%
 # MUT_SHAGGY_FUR
 shaggy fur
@@ -4172,17 +4168,17 @@ foul shadow
 
 穢れた影
 %%%%
-You are faintly shadowed, very rarely releasing foul flame when damaged in melee.
+You are faintly shadowed, rarely releasing foul flame when damaged in melee.
 
-あなたはかすかな影に包まれており、近接攻撃でダメージを受けるとごくまれに穢れた炎を放つ。
+あなたはかすかな影に包まれており、近接攻撃でダメージを受けるとまれに穢れた炎を放つ。
 %%%%
 You are shadowed, sometimes releasing foul flame when damaged in melee.
 
 あなたは影に包まれており、近接攻撃でダメージを受けると時々穢れた炎を放つ。
 %%%%
-You are darkly shadowed, frequently releasing foul flame when damaged in melee.
+You are darkly shadowed, often releasing foul flame when damaged in melee.
 
-あなたは暗い影に包まれており、近接攻撃でダメージを受けると頻繁に穢れた炎を放つ。
+あなたは暗い影に包まれており、近接攻撃でダメージを受けるとしばしば穢れた炎を放つ。
 %%%%
 Your body darkens with foul flame.
 
@@ -4239,17 +4235,17 @@ drunken brawling
 
 酔拳
 %%%%
-Whenever you drink a healing potion, you attack all around you.
+Whenever you drink a potion, you attack all enemies around you.
 
-あなたは回復の薬を飲むたびに、周囲全体を攻撃する。
+あなたは薬を飲むたびに、周囲のすべての敵を攻撃する。
 %%%%
-You brawl whenever you drink a healing potion.
+You brawl whenever you drink a potion.
 
-あなたは回復の薬を飲むたびに暴れるようになった。
+あなたは薬を飲むたびに暴れるようになった。
 %%%%
-You no longer brawl whenever you drink a healing potion.
+You no longer brawl whenever you drink a potion.
 
-あなたはもう回復の薬を飲んでも暴れない。
+あなたはもう薬を飲んでも暴れない。
 %%%%
 # MUT_ARTEFACT_ENCHANTING
 artefact enchanting
@@ -4559,6 +4555,89 @@ You bear the Mark of the Fanatic.
 You will become an instrument of Makhleb's will.
 
 汝はマクレブの意志の道具となるであろう。
+%%%%
+# ---- 0.35 で増えた変異 ----
+# MUT_SPARK_SWARM
+spark swarm
+
+火花の群れ
+%%%%
+Foes you shock or burn may be outlined in light.
+
+あなたが感電させたり焼いたりした敵は、光で縁取られることがある。
+%%%%
+Foes you shock or burn are regularly outlined in light.
+
+あなたが感電させたり焼いたりした敵は、しばしば光で縁取られる。
+%%%%
+A subtle swarm of sparks and cinders bursts forth and dances around you.
+
+かすかな火花と燃えさしの群れがほとばしり、あなたの周りで踊り始めた。
+%%%%
+Your quiet swarm of sparks and cinders mildly raises in intensity.
+
+あなたの周りの静かな火花と燃えさしの群れが、少し勢いを増した。
+%%%%
+Your faint swarm of sparks and cinders peters out.
+
+あなたの周りのかすかな火花と燃えさしの群れは、しだいに消えていった。
+%%%%
+Your quiet swarm of sparks and cinders starts to taper off.
+
+あなたの周りの静かな火花と燃えさしの群れが、勢いを弱め始めた。
+%%%%
+# MUT_NORTH_WIND / SOUTH / WEST / EAST(暴走のレベル2で得る四方の風の化身)
+North Wind's embodiment
+
+北風の化身
+%%%%
+The North Wind lets you shrug off injuries taken while stampeding.
+
+北風のおかげで、あなたは暴走中に受けた傷をものともしない。
+%%%%
+You feel the indomitable North Wind bolstering your fortitude.
+
+あなたは不屈の北風が忍耐力を支えてくれるのを感じた。
+%%%%
+The winds are changing....
+
+風向きが変わりつつある……。
+%%%%
+South Wind's embodiment
+
+南風の化身
+%%%%
+The South Wind quickens your rampage movements after stabbing.
+
+南風のおかげで、不意打ちのあとの猛進の移動が速くなる。
+%%%%
+You feel the capricious South Wind quickening your steps.
+
+あなたは気まぐれな南風が足取りを速めてくれるのを感じた。
+%%%%
+West Wind's embodiment
+
+西風の化身
+%%%%
+The West Wind empowers your ranged attacks as you Rampage.
+
+西風のおかげで、猛進するときに射撃攻撃が強化される。
+%%%%
+You feel the generous West Wind guiding your aim.
+
+あなたは気前のよい西風が狙いを導いてくれるのを感じた。
+%%%%
+East Wind's embodiment
+
+東風の化身
+%%%%
+The East Wind leaves your foes to susceptible to magic after you Rampage.
+
+東風のおかげで、あなたが猛進したあと、敵は魔法に対して無防備になる。
+%%%%
+You feel the spiteful East Wind laying your enemies bare.
+
+あなたは意地の悪い東風が敵を丸裸にしてくれるのを感じた。
 %%%%
 # MUT_REMOVED_MUTATION
 Removed Mutation

@@ -1265,7 +1265,7 @@ void xom_check_guardian_revival()
             string msg = getSpeakString("Xom guardian revive");
             msg = replace_all(msg, "@guardian_name@", guardian->name(DESC_PLAIN).c_str());
             god_speaks(GOD_XOM, msg.c_str());
-            god_speaks(GOD_XOM, make_stringf("Xom returns %s to life.", guardian->name(DESC_THE).c_str()).c_str());
+            god_speaks(GOD_XOM, make_stringf(jtransc("Xom returns %s to life."), guardian->name(DESC_THE).c_str()).c_str());
         }
     }
 }

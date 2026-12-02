@@ -19,8 +19,10 @@ Wrath of Trog
 
 トログの怒り
 %%%%
-It causes slowness and exhaustion when equipped.\nIt extends the wielder's berserk rage when killing foes.
+# 0.35: 先頭に RageSunder が付いた(英文の途中の改行は英語の折り返し用なので、訳は 1 行にまとめる)
+RageSunder: After you perform multiple consecutive attacks, its next\nattack will deal greatly increased damage and also cleave into targets an extra\nspace away. This effect charges faster and partially retains its charge between\nattacks while you are berserk.\nIt causes slowness and exhaustion when equipped.\nIt extends the wielder's berserk rage when killing foes.
 
+RageSunder: 何度か連続で攻撃すると、次の攻撃のダメージが大幅に増え、さらに1マス先の相手まで薙ぎ払う。バーサーク中は、この効果のチャージが速くなり、攻撃の合間にもチャージの一部が保たれる。
 装備すると、減速と疲労を引き起こす。
 敵を倒すと、所持者のバーサーク状態を延長する。
 %%%%
@@ -34,9 +36,9 @@ Chaos Arc: It occasionally unleashes arcs of chaos on nearby creatures upon stri
 Chaos Arc: 敵を攻撃した際、時々周囲の生き物に混沌の弧を放つ。
 %%%%
 # UNRAND_PRUNE
-glaive of Prune
+partisan of Prune
 
-プルーンのグレイブ
+プルーンのパルチザン
 %%%%
 Prune:     It halves damage taken while paralysed, petrified or unconscious.
 
@@ -85,9 +87,9 @@ scythe of Curses
 
 呪いの大鎌
 %%%%
-Curses:    It inflicts powerful necromantic curses on any living foe it strikes.
+Curses:    It inflicts powerful necromantic curses on any foe it strikes.
 
-Curses:    攻撃したあらゆる生きている敵に、強力な死霊術の呪いをかける。
+Curses:    攻撃したあらゆる敵に、強力な死霊術の呪いをかける。
 %%%%
 # UNRAND_TORMENT
 sceptre of Torment
@@ -199,6 +201,10 @@ greatsling "Punk"
 longbow "Zephyr"
 
 ロングボウ『ゼファー』
+%%%%
+Salvo: Any attack performed with it also shoots at up to 4 other unobstructed targets in range.
+
+Salvo: これで行うすべての攻撃は、射程内にいて射線の通る他の標的にも最大4体まで射撃する。
 %%%%
 # UNRAND_SKULLCRUSHER
 giant club "Skullcrusher"
@@ -478,9 +484,9 @@ mask of the Dragon
 
 竜の仮面
 %%%%
-Dragonpray: It occasionally summons a dragon when using Invocations with hostile monsters in sight. Chance is 10% + twice the piety cost of the ability used.
+Dragonpray: It occasionally summons a dragon when using divine abilities with hostile monsters in sight. Chance is 10% + twice the piety cost of the ability used.
 
-Dragonpray: 敵対的なモンスターが視界にいるときに祈祷を使うと、時々ドラゴンを召喚する。確率は10% + 使用した能力の信仰コストの2倍。
+Dragonpray: 敵対的なモンスターが視界にいるときに神の能力を使うと、時々ドラゴンを召喚する。確率は10% + 使用した能力の信仰コストの2倍。
 %%%%
 # UNRAND_NIGHT
 robe of Night
@@ -556,10 +562,10 @@ amulet of Cekugob
 
 セクゴブの護符
 %%%%
-# UNRAND_FOUR_WINDS
-amulet of the Four Winds
+# UNRAND_TRANQUILLITY(0.34 の amulet of the Four Winds が改名)
+amulet of Tranquillity
 
-四方位の風の護符
+静穏の護符
 %%%%
 # UNRAND_BLOODLUST
 necklace of Bloodlust
@@ -813,9 +819,9 @@ warlock's mirror
 
 魔法使いの鏡
 %%%%
-Omnireflect: It can block and reflect piercing ranged attacks and magical attacks against the wielder's willpower.
+Omnireflect: It can block and reflect piercing ranged attacks, explosive projectiles, and magical attacks against the wielder's willpower.
 
-Omnireflect: 貫通する遠隔攻撃と、所持者の意志力に対する魔法攻撃を防ぎ、反射できる。
+Omnireflect: 貫通する遠隔攻撃、爆発する飛び道具、所持者の意志力に対する魔法攻撃を防ぎ、反射できる。
 %%%%
 # UNRAND_AMULET_INVISIBILITY
 amulet of invisibility
@@ -1079,9 +1085,9 @@ crown of vainglory
 
 虚栄の王冠
 %%%%
-Majesty:   You are bathed in light that prevents you from turning invisible. Whenever you enter a new floor, you announce yourself to nearby enemies and refuse to leave the floor again for some time.\nRing++:   You can equip two additional rings.
+Majesty:   You are bathed in light that prevents you from turning invisible. Whenever you enter another floor, you announce yourself to nearby enemies and refuse to leave the floor again for some time.\nRing++:   You can equip two additional rings.
 
-Majesty:   あなたは光に包まれ、透明になれない。新しい階に入るたびに、周囲の敵に名乗りを上げ、しばらくの間その階を立ち去ることを拒む。
+Majesty:   あなたは光に包まれ、透明になれない。別の階に入るたびに、周囲の敵に名乗りを上げ、しばらくの間その階を立ち去ることを拒む。
 Ring++:   追加の指輪を2つ装備できる。
 %%%%
 # UNRAND_SCARF_INVISIBILITY
@@ -1097,4 +1103,143 @@ Sulking Sword
 Screaming Sword
 
 叫ぶ剣
+%%%%
+# ============================================================
+#  0.35 で増えた固定アーティファクト(名前は terms35.md の訳に合わせる)
+# ============================================================
+# UNRAND_SWAMP_WITCH_SCALES
+swamp witch's dragon scales
+
+沼の魔女の竜鱗
+%%%%
+TrickPois: Whenever you inflict a negative status on an enemy, you also fully poison it. Those with rPois+ will only be lightly poisoned, and those with rPois∞ won't be poisoned at all.
+
+TrickPois: 敵に悪い状態を与えるたびに、その敵を完全な毒状態にもする。毒耐性+を持つ敵は軽い毒にしかならず、毒耐性∞を持つ敵は毒にならない。
+%%%%
+# UNRAND_FIMBULWINTER
+athame "Fimbulwinter"
+
+アサメイ『フィンブルの冬』
+%%%%
+IceDoom:   Whenever you deal cold damage to an enemy without rCold∞, you inflict some doom upon it. Sufficient doom upon those who do not defy fate as you do will eventually result in long amounts of slowing, weakness, vitrification, blinding, or heavy draining.
+
+IceDoom:   冷気耐性∞を持たない敵に冷気ダメージを与えるたびに、その敵に破滅を与える。あなたのように運命に抗うことのない者は、破滅が十分に溜まると、やがて長時間の減速、虚弱、ガラス化、盲目、または重度の生命力吸収に見舞われる。
+%%%%
+# UNRAND_FIRE_DRAGON_OCCULTIST_SCALES
+fire dragon occultist's scales
+
+火竜呪術師の鱗
+%%%%
+FireExpos: Whenever you deal fire damage to an enemy without rFire∞, you may briefly leave it exposed, making it take increased damage for non-attack sources, less capable of dodging non-attack projectiles, and mildly reducing its Willpower.\nFireWiz:  It increases the success rate of your Fire Magic spells.
+
+FireExpos: 火炎耐性∞を持たない敵に火炎ダメージを与えると、短い間その敵を無防備にすることがある。無防備な敵は攻撃以外の要因から受けるダメージが増え、攻撃以外の飛び道具を避けにくくなり、意志力もわずかに下がる。
+FireWiz:  炎の魔術の呪文の成功率を高める。
+%%%%
+# UNRAND_ICE_DRAGON_ARCANIST_SCALES
+ice dragon arcanist's scales
+
+氷竜秘術師の鱗
+%%%%
+IceExpos:  Whenever you deal cold damage to an enemy without rCold∞, you may briefly leave it exposed, making it take increased damage for non-attack sources, less capable of dodging non-attack projectiles, and mildly reducing its Willpower.\nIceWiz:   It increases the success rate of your Ice Magic spells.
+
+IceExpos:  冷気耐性∞を持たない敵に冷気ダメージを与えると、短い間その敵を無防備にすることがある。無防備な敵は攻撃以外の要因から受けるダメージが増え、攻撃以外の飛び道具を避けにくくなり、意志力もわずかに下がる。
+IceWiz:   氷の魔術の呪文の成功率を高める。
+%%%%
+# UNRAND_CARINA
+giant spiked club "Carina at Dusk"
+
+釘つき巨大棍棒『黄昏のカリーナ』
+%%%%
+ShootingStar: When knocking back an enemy, and on one in four other hits, it spawns a shooting star with power proportional to the damage dealt.
+
+ShootingStar: 敵をノックバックさせたとき、およびそれ以外の命中の4回に1回、与えたダメージに比例した威力の流れ星を生み出す。
+%%%%
+# UNRAND_COOLIBAH_BARDICHE
+coolibah bardiche
+
+クーリバーのバルディッシュ
+%%%%
+ConstrDrown: When attacking a constricted enemy, it has a one in three chance to flood their lungs with water.\nConstrBog: When attacking a constricted enemy, it has a one in three chance to tempoarily transform the ground beneath them into a noxious bog.
+
+ConstrDrown: 締め付けられている敵を攻撃すると、3回に1回の確率でその肺を水で満たす。
+ConstrBog: 締め付けられている敵を攻撃すると、3回に1回の確率でその足元の地面を一時的に毒沼に変える。
+%%%%
+# UNRAND_FIVE_VIRTUES
+staff of Five Virtues
+
+五徳の杖
+%%%%
+VirtueSH: It provides +5 SH for each of five conditions: You have at least 20 intelligence; at least 25 base EV; at least 15 base Invocations skill; at least +++++ stealth; your Staves skill is your highest skill, or is at the maximum skill level.\nVirtueRefl: If you meet at least three of the five conditions, it provides reflection and an extra maximum block per turn.
+
+VirtueSH: 次の5つの条件を1つ満たすごとにSHが+5される。知力が20以上、基本回避が25以上、祈祷スキルの基本値が15以上、隠密が+++++以上、棒術スキルが最も高いスキルであるか最大のスキルレベルに達している。
+VirtueRefl: 5つの条件のうち3つ以上を満たしていれば、反射と、1ターンあたりの最大ブロック回数+1を得る。
+%%%%
+# UNRAND_STAGEHANDS_SWORD
+Stagehand's Sword
+
+舞台係の剣
+%%%%
+DevInvis: When you attack an enemy while devious, you have a chance to turn invisible. The chance increases the more devious you are.
+
+DevInvis: 狡猾な状態で敵を攻撃すると、透明になることがある。狡猾さが高いほど確率が上がる。
+%%%%
+# UNRAND_HANAS_SCIMITAR
+Hana's Scimitar
+
+ハナのシミター
+%%%%
+ValArchmagi: Enhances your magic if you have at least 80% of your maximum magical power remaining (before spending MP to cast the spell).\n^Dim: Unequipping it temporarily diminishes your spells.
+
+ValArchmagi: 最大MPの80%以上が残っていれば(呪文の詠唱にMPを使う前の値で)、あなたの魔法を強化する。
+^Dim: 外すと、一時的にあなたの呪文が弱化する。
+%%%%
+# UNRAND_ARCANE_SPLINT
+arcane splint mail
+
+秘術のスプリントメイル
+%%%%
+Corona: Enemies hit by the wearer's projectiles are outlined in light.
+
+Corona: 着用者の飛び道具が命中した敵は、光で縁取られる。
+%%%%
+# UNRAND_BONE_DRAGON_ARMOUR
+bone dragon armour
+
+骸骨ドラゴンの鎧
+%%%%
+# UNRAND_FORGEWARDEN
+Forgewarden's cuirass
+
+炉の番人の胸甲
+%%%%
+Apostate: Equipping it will reduce your piety. While worn, you gain piety at three quarters of the normal rate.
+
+Apostate: 装備すると信仰が減る。着用中は、信仰が通常の4分の3の速さでしか増えない。
+%%%%
+# UNRAND_CRAB_CLAWS
+ghost crab claws
+
+幽霊蟹の鋏
+%%%%
+Mist:   It may create clouds of spectral mist when the wearer attacks or casts spells, and grants immunity from such clouds. Necromancy spells have a greater chance to produce spectral mist.
+
+Mist:   着用者が攻撃したり呪文を唱えたりすると霊体の霧の雲を生み出すことがあり、そうした雲を無効化する。死霊術の呪文は霊体の霧を生み出す確率が高い。
+%%%%
+# UNRAND_BOREAL_BULWARK
+Boreal Bulwark
+
+北風の防壁
+%%%%
+SecondWind: When you are badly injured, it rapidly regenerates a percentage of your health.
+
+SecondWind: 深手を負うと、体力の一定割合を急速に再生する。
+%%%%
+# UNRAND_GYRE(攻撃のたびに片方の名前になる)
+quick blade "Gimble"
+
+クイックブレード『ギンブル』
+%%%%
+quick blade "Gyre"
+
+クイックブレード『ジャイル』
 %%%%

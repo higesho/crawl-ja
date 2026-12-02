@@ -308,8 +308,9 @@ string Note::describe(bool when, bool where, bool what) const
                                    first);
             break;
         case NOTE_START_SKILL:
-            result << "Started with skill level " << second
-                   << " in " << skill_name(static_cast<skill_type>(first));
+            // 日本語の語順に合わせて英文ごと組み替えている(スキル、レベル)
+            result << make_stringf(jtransc("Started with skill %s at level %d"),
+                        skill_name_jc(static_cast<skill_type>(first)), second);
             break;
         case NOTE_GAIN_SKILL:
             result << make_stringf(jtransc("Skill %s reached level %d"),

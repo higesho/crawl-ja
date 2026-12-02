@@ -140,10 +140,10 @@ Dodging
 Shields
 
 # en:
-#   A high Shields skill helps you block melee attacks or projectiles (both magical
-#   and non-magical) with your equipped shield, and reduces their penalty to your
-#   evasion, attack speed and spellcasting success.
-高い盾スキルは、装備している盾で近接攻撃や(魔法・非魔法両方の)発射物をブロックするのに役立ち、盾による回避、攻撃速度、呪文の成功率への不利益を軽減する。
+#   A high Shields skill helps you block melee attacks or non-penetrating
+#   projectiles (both magical and non-magical) with your equipped shield, and
+#   reduces their penalty to your evasion, attack speed and spellcasting success.
+高い盾スキルは、装備している盾で近接攻撃や(魔法・非魔法両方の)貫通しない発射物をブロックするのに役立ち、盾による回避、攻撃速度、呪文の成功率への不利益を軽減する。
 %%%%
 Unarmed Combat
 

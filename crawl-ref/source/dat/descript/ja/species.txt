@@ -169,8 +169,8 @@ Oni
 
 # en:
 #   Large, robust, and extremely fond of drinking, Oni make capable brawlers and
-#   spellcasters and gain extra benefits from healing potions.
-大柄で頑丈で、無類の酒好きである鬼は、有能な喧嘩屋にも呪文の使い手にもなり、回復の薬からより多くの恩恵を得る。
+#   spellcasters and gain extra benefits from potions.
+大柄で頑丈で、無類の酒好きである鬼は、有能な喧嘩屋にも呪文の使い手にもなり、薬からより多くの恩恵を得る。
 %%%%
 Poltergeist
 
@@ -192,4 +192,11 @@ Vine Stalker
 #   Frail symbionts, Vine Stalkers cannot regain health from potions. Their magical
 #   reserves absorb damage, and they pack a magic-restoring bite.
 虚弱な共生生物である歩き蔓は、薬で体力を回復することができない。魔力の蓄えがダメージを吸収し、魔力を回復する噛みつきを持つ。
+%%%%
+Gale Centaur
+
+# en:
+#   Powerful equine hybrids who trace their ancestry to the four winds themselves,
+#   Gale Centaurs are at their strongest while galloping swiftly towards foes.
+四方の風そのものに祖先をたどる力強い半人半馬の種族。疾風セントールは敵に向かって素早く疾駆しているときに最も力を発揮する。
 %%%%

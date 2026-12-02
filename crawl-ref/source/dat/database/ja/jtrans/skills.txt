@@ -58,13 +58,14 @@ You can't set training targets!
 
 あなたは訓練目標を設定できない！
 %%%%
-Clearing the skill training target for %s.
+# 1 つ目の %s は空か "[skill level]base " の訳(「補正なしの」)
+Clearing the %sskill training target for %s.
 
-%sスキルの訓練目標を解除した。
+%s%sスキルの訓練目標を解除した。
 %%%%
-Setting a skill training target for %s at %d.%d.
+Setting a %sskill training target for %s at %d.%d.
 
-%sスキルの訓練目標を%d.%dに設定した。
+%s%sスキルの訓練目標を%d.%dに設定した。
 %%%%
 # ダンプのスキル一覧の 1 行(「O レベル 27 戦闘」の形)
 %c Level %.*f%s %s
@@ -75,4 +76,262 @@ Setting a skill training target for %s at %d.%d.
 [title genus]God
 
 神
+%%%%
+# ---- 0.35 で増えた文 ----
+You feel the winds around you beginning to shift...
+
+あなたは周囲の風向きが変わり始めたのを感じた……
+%%%%
+# ---- 0.35 で増えた称号(他の称号は data-skills.txt) ----
+[title]Xom's Canvas
+
+ゾムのキャンバス
+%%%%
+[title]Aleatoric Ace
+
+偶然任せの名手
+%%%%
+[title]Hand of Misfortune
+
+不運の手
+%%%%
+[title]Avatar of the Absurd
+
+不条理の化身
+%%%%
+[title]Heavens' Harlequin
+
+天の道化師
+%%%%
+[title]Bringer of Disorder
+
+無秩序をもたらす者
+%%%%
+[title]Hopelessly Reckless
+
+救いようのない無鉄砲
+%%%%
+[title]Calamity-Blessed
+
+災厄に祝福されし者
+%%%%
+[title]Living Farce
+
+生ける茶番
+%%%%
+[title]Champion of Folly
+
+愚行の勇者
+%%%%
+[title]Lord of Playthings
+
+玩具の王
+%%%%
+[title]Circus Champion
+
+サーカスの花形
+%%%%
+[title]Prime Anarchist
+
+筆頭アナーキスト
+%%%%
+[title]Unburdened By Reality
+
+現実に縛られぬ者
+%%%%
+[title]Connoisseur of Chaos
+
+混沌の目利き
+%%%%
+[title]Procedurally Generated
+
+手続き的に生成されし者
+%%%%
+[title]Crown Chesspiece
+
+王冠の駒
+%%%%
+[title]Profoundly Silly
+
+底抜けのおバカ
+%%%%
+[title]Dismantled Masterpiece
+
+解体された傑作
+%%%%
+[title]Ringmaster's Favourite
+
+団長のお気に入り
+%%%%
+[title]Divine Plaything
+
+神の慰みもの
+%%%%
+[title]Riotous Rainbow
+
+騒乱の虹
+%%%%
+[title]Extremely Free Spirit
+
+極めて自由な魂
+%%%%
+[title]Stunt@genus@
+
+スタント@genus@
+%%%%
+[title]Godsjester
+
+神々の道化
+%%%%
+[title]Whimsical Wunderkind
+
+気まぐれな神童
+%%%%
+[title]Survivor of Endless Pranks
+
+果てなき悪戯の生還者
+%%%%
+[title]Papyrus Preeminent
+
+卓越せしパピルス
+%%%%
+[title]Farsighted
+
+遠見の者
+%%%%
+[title]Veil Piercer
+
+帳を貫く者
+%%%%
+[title]Leopard Gecko
+
+ヒョウモントカゲモドキ
+%%%%
+[title]Hedgehog
+
+ハリネズミ
+%%%%
+[title]Cordyceps Champion
+
+冬虫夏草の覇者
+%%%%
+[title]@Genus@ O' War
+
+@Genus@ノエボシ
+%%%%
+[title]Who Moves the Sun
+
+太陽を動かす者
+%%%%
+[title]Little Ice Age
+
+小氷期
+%%%%
+[title]Brewmaster
+
+醸造の達人
+%%%%
+[title]Arachnophile
+
+蜘蛛好き
+%%%%
+[title]Lone Wolf
+
+一匹狼
+%%%%
+[title]Apex Predator
+
+頂点捕食者
+%%%%
+[title]Whose Coils Crush All
+
+すべてを締め潰す者
+%%%%
+[title]Jellied Eel
+
+ウナギのゼリー寄せ
+%%%%
+[title]Piranha
+
+ピラニア
+%%%%
+[title]Insatiable
+
+飽くなき者
+%%%%
+[title]Hippocampus
+
+ヒッポカンポス
+%%%%
+[title]Tideshaper
+
+潮を形作る者
+%%%%
+[title]Riddle's Answer
+
+謎かけの答え
+%%%%
+[title]Bloodprince
+
+血の公子
+%%%%
+[title]Dragonlord
+
+竜王
+%%%%
+[title]Beeserker
+
+蜂狂戦士
+%%%%
+[title]Endless Swarm
+
+果てなき群れ
+%%%%
+[title]Golden Calf
+
+黄金の子牛
+%%%%
+[title]Hundred Blades
+
+百の刃
+%%%%
+[title]Storm of the Century
+
+世紀の嵐
+%%%%
+[title]White Horse
+
+白き馬
+%%%%
+[title]Red Horse
+
+赤き馬
+%%%%
+[title]Black Horse
+
+黒き馬
+%%%%
+[title]Pale Horse
+
+蒼ざめた馬
+%%%%
+[title]Godsmith
+
+神鍛冶
+%%%%
+[title]Nuckelavee
+
+ナックラヴィー
+%%%%
+[title]Copycat
+
+物真似猫
+%%%%
+[title]Talismancer
+
+タリスマン使い
+%%%%
+[title]Protean
+
+千変万化
 %%%%

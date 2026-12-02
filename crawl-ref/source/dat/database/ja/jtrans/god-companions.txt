@@ -115,3 +115,8 @@ HP: %d    AC: %d    Damage:%d (w/weapon)
 
 HP: %d    AC: %d    ダメージ:%d (武器込み)
 %%%%
+# 0.35 で増えた文
+Xom returns %s to life.
+
+ゾムは%sを生き返らせた。
+%%%%

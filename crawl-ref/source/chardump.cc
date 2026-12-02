@@ -611,7 +611,7 @@ static string _sdump_rank_piety_info(RankPietyInfo r)
     string name = god_name_j(r.god);
 
     out =
-        make_stringf(" %16s | %1d | %7d | %3d | %3d | %3d | %3d | %3d | %3d | %3d | %3d \n",
+        make_stringf(" %s | %1d | %7d | %3d | %3d | %3d | %3d | %3d | %3d | %3d | %3d \n",
                      chop_string(name, 16).c_str(), rank, r.start_time,
                      r.initial_piety, r.piety_gained, r.piety_on_gifts,
                      r.piety_on_penance, r.piety_on_stepdowns, r.piety_at_max,
@@ -734,7 +734,7 @@ static void _sdump_piety_info(dump_params &par)
 " I = Piety wasted at max piety\n"
 " J = Piety decays\n"
 " K = Piety lost (inc. decay)\n"
-;
+);
 
     text += "         A          B      C       D     E     F     G     H     I     J     K   \n";
     text += "+-----------------+---+---------+-----+-----+-----+-----+-----+-----+-----+-----+\n";
@@ -1860,7 +1860,7 @@ static void _sdump_apostles(dump_params &par)
 
 static void _sdump_xp_by_form(dump_params &par)
 {
-    par.text += "Percentage of experience gained in each form (* = 100%):\n\n";
+    par.text += jtrans_notrim("Percentage of experience gained in each form (* = 100%):\n\n");
 
     // Determine which forms the player gained any XP while using (to show only
     // those in the table), as well as tabulating the total tracked XP gained
@@ -1883,10 +1883,11 @@ static void _sdump_xp_by_form(dump_params &par)
     }
 
     // Print table header
-    par.text += "Form     XL: |";
+    // 日本語版: 見出しの幅(「Form     XL: |」の 14 桁)は訳でも揃える
+    par.text += jtrans_notrim("Form     XL: |");
     for (int xl = 1; xl <= max_xl + 1; xl++)
         par.text += make_stringf("%3d", xl);
-    par.text += " | XLs as\n";
+    par.text += jtrans_notrim(" | XLs as\n");
     par.text += "-------------+";
     for (int xl = 1; xl <= max_xl + 1; xl++)
         par.text += "---";
@@ -1898,10 +1899,12 @@ static void _sdump_xp_by_form(dump_params &par)
         if (!used_form[form])
             continue;
 
-        const char* name = form > 0 ? get_form(static_cast<transformation>(form))->short_name.c_str()
-                                    : "None";
+        // 日本語版: 名前は訳し、表示幅で 12 桁に揃える(%-12s はバイト数で数える)
+        const string name = form > 0
+            ? tagged_jtrans("[form]", get_form(static_cast<transformation>(form))->short_name)
+            : jtrans("[xp form]None");
 
-        par.text += make_stringf("%-12s |", name);
+        par.text += chop_string(name, 12) + " |";
 
         // We define an XL spent 'as' a form as one in which 95% or more of that
         // level's XP was gained in that form. This is slightly arbitrary, and

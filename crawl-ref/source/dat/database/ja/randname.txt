@@ -4,7 +4,6 @@
 #   「〜の」で終わる名前(英語の "of X")は基本名の前、
 #   『〜』の名前(英語の "\"X\"")は基本名の後ろに付く。
 #   外見(appearance)は連体修飾の形で基本名の前に付く。
-
 %%%%
 weapon
 
@@ -1114,7 +1113,7 @@ Ashenzari
 #   of the Fated @_ashenzari_object_@
 #
 #   w:5
-#   of Apeoromancy
+#   of Apeiromancy
 #
 #   w:5
 #   "At What Cost Knowledge?"
@@ -1542,7 +1541,7 @@ _ashenzari_knowledge_adjective_
 #
 #   Unveiling
 #
-#   Visionary
+#   Vaticinal
 全てを見通す
 
 占星の
@@ -1583,7 +1582,7 @@ _ashenzari_knowledge_adjective_
 
 覆いを剥ぐ
 
-空想家
+予言めいた
 %%%%
 _ashenzari_epithet_
 
@@ -2172,7 +2171,7 @@ _jewellery appearance_
 #
 #   coiled
 #
-#   bound
+#   corded
 #
 #   clouded
 #
@@ -2228,6 +2227,8 @@ _jewellery appearance_
 
 w:2
 曲がりくねった
+
+紐を巻いた
 %%%%
 _ring material_
 

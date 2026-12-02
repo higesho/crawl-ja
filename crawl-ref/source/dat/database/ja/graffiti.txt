@@ -1619,6 +1619,8 @@ _graffiti_unique_comment_
 #
 #   wondering whether Dowan and Duvessa are secretly triplets and have a third sibling
 #
+#   wondering whether Goji will ever realise that he can actually be seen
+#
 #   wondering what else Ijyb can make besides wands
 #
 #   speculating on the true nature of Jeremiah's master
@@ -1643,6 +1645,8 @@ _graffiti_unique_comment_
 『イジェィブ』はワンドのほかに何を作れるのかと首をかしげる
 
 『ジェレマイア』の主人の正体を推測する
+
+『ゴジ』は自分の姿が実はちゃんと見えていることにいつか気づくのだろうかと首をかしげる
 %%%%
 _graffiti_unreadable_
 

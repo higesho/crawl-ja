@@ -41,6 +41,13 @@ static string _attacker_name_en(const actor *act, bool force_visible = false)
 // 投射物の名前(表示用)
 static string _proj_name_j(const string &proj_name)
 {
+    // throw.cc の set_projectile_prefix("wind-blessed") で付く接頭辞
+    const string wind = "wind-blessed ";
+    if (starts_with(proj_name, wind))
+    {
+        return jtrans("[proj prefix]wind-blessed")
+               + zap_name_j(proj_name.substr(wind.size()));
+    }
     return zap_name_j(proj_name);
 }
 #define _proj_name_jc(n) (_proj_name_j(n).c_str())
@@ -208,7 +215,7 @@ void ranged_attack::handle_phase_blocked()
         range_used = BEAM_STOP;
 
     if (needs_message)
-        mpr(block_event_string(defender, make_stringf("the %s", proj_name.c_str()), reflected));
+        mpr(block_event_string(defender, _proj_name_j(proj_name), reflected));
 
     if (!weapon->is_type(OBJ_MISSILES, MI_DART)
         && !weapon->is_type(OBJ_MISSILES, MI_THROWING_NET))

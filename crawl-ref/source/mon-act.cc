@@ -1448,7 +1448,7 @@ static void _burstshroom_grow(monster& mons)
                 if (targ->is_monster())
                     simple_monster_message(*targ->as_monster(), jtransc(" is dazed by the spores."));
                 else
-                    mprf(MSGCH_WARN, "You are dazed by the spores!");
+                    mprf(MSGCH_WARN, jtransc("You are dazed by the spores!"));
             }
         }
 
@@ -2157,7 +2157,7 @@ void handle_monster_move(monster* mons)
                                          -1, &you, false, true))
             {
                 mons->move_to(spot, MV_TRANSLOCATION);
-                simple_monster_message(*mons, " returns to your side.");
+                simple_monster_message(*mons, jtransc(" returns to your side."));
             }
             // If returning is impossible, kill it immediately.
             else if (!mons_is_xom_guardian(*mons))
@@ -2299,7 +2299,7 @@ void handle_monster_move(monster* mons)
         {
             mons->del_ench(ENCH_CHANNEL_SEARING_RAY, true, false);
             if (you.can_see(*mons))
-                mprf("%s searing ray is interrupted.", mons->name(DESC_ITS).c_str());
+                mprf(jtransc("%s searing ray is interrupted."), mons->name(DESC_ITS).c_str());
         }
         // If we are continuing to fire searing ray, remain in place.
         // XXX: Doesn't track how many turns this has been channelled, but that

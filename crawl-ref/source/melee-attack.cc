@@ -392,8 +392,8 @@ void melee_attack::handle_phase_blocked()
 
     if (needs_block_message)
     {
-        string atk_name = make_stringf("%s attack",
-            attacker == defender ? "its own"
+        string atk_name = make_stringf(jtransc("%s attack"),
+            attacker == defender ? jtransc("its own")
                                  : attacker->name(DESC_ITS).c_str());
         mpr(block_event_string(defender, atk_name));
     }
@@ -408,14 +408,14 @@ void melee_attack::handle_phase_blocked()
                                 random_range(3, 5) * BASELINE_DELAY))
                 && need_msg)
             {
-                mprf("%s is struck blind by the light.",
+                mprf(jtransc("%s is struck blind by the light."),
                         attacker->name(DESC_THE).c_str());
             }
         }
         else
         {
             blind_player(random_range(3, 5), WHITE, true);
-            mpr("You are blinded by the light!");
+            mpr(jtrans("You are blinded by the light!"));
         }
     }
 
@@ -439,10 +439,10 @@ void melee_attack::handle_phase_dodged()
             player_warn_miss();
         else
         {
-            mprf("%s%s misses %s.",
+            mprf(jtransc("%s%s misses %s."),
                  attacker->name(DESC_THE).c_str(),
-                 evasion_margin_adverb().c_str(),
-                 defender_name(true).c_str());
+                 defender_name(true).c_str(),
+                 evasion_margin_adverb().c_str());
         }
     }
 
@@ -890,7 +890,7 @@ static void _trigger_coolibah_bardiche(actor* attacker, actor* defender, int dam
         if (one_chance_in(3) && in_bounds(pos) && env.grid(pos) != DNGN_DEEP_WATER
             && env.grid(pos) != DNGN_LAVA && env.grid(pos) != DNGN_TOXIC_BOG)
         {
-            mprf("A bog forms beneath %s!", defender->name(DESC_THE).c_str());
+            mprf(jtransc("A bog forms beneath %s!"), defender->name(DESC_THE).c_str());
             temp_change_terrain(pos, DNGN_TOXIC_BOG, min(20 + random2(dam * 6), 80),
                 TERRAIN_CHANGE_BOG, attacker->mid);
 
@@ -1182,7 +1182,7 @@ bool melee_attack::handle_phase_hit()
             {
                 if (testbits(item->flags, ISFLAG_CHAOTIC))
                 {
-                    mprf("Your %s shimmers with wild colours.", item->name(DESC_PLAIN, true, true, false).c_str());
+                    mprf(jtransc("Your %s shimmers with wild colours."), item->name(DESC_PLAIN, true, true, false).c_str());
                     break;
                 }
             }
@@ -2038,7 +2038,7 @@ bool melee_attack::attack()
         {
             bool is_plural = false;
             string hands = you.hand_name(true, &is_plural);
-            mprf("Your %s flash%s viciously!", hands.c_str(), !is_plural ? "es" : "");
+            mprf(jtransc("Your %s flash%s viciously!"), hands.c_str(), "");
         }
         else
             mprf(jtransc("%s %s flashes viciously!"), attacker->name(DESC_ITS).c_str(),
@@ -2814,7 +2814,10 @@ bool melee_attack::player_aux_apply(unarmed_attack_type atk)
         {
             mprf(jtransc("You %s %s%s."),
                     defender->name(DESC_THE).c_str(),
-                    you.can_see(*defender) ? " but do no damage" : "");
+                    _melee_attack_particle(aux_verb).c_str(),
+                    verb_jc(aux_verb),
+                    you.can_see(*defender) ? jtransc(", but do no damage")
+                                           : "");
         }
 
         if (atk == UNAT_MEDUSA_STINGER)
@@ -2926,7 +2929,7 @@ static bool _player_construct_adjacent(coord_def pos)
         monster* mon = monster_at(*ai);
         if (mon && is_valid_tempering_target(*mon, you, true))
         {
-            mprf("Your blow resonates through %s.", mon->name(DESC_THE).c_str());
+            mprf(jtransc("Your blow resonates through %s."), mon->name(DESC_THE).c_str());
             return true;
         }
     }
@@ -3467,10 +3470,10 @@ void melee_attack::decapitate()
     {
         if (defender_visible)
         {
-            mprf("%s %s %s last head off!",
+            mprf(jtransc("%s %s %s last head off!"),
                  attacker->name(DESC_THE).c_str(),
-                 attacker->conj_verb(verb).c_str(),
-                 apostrophise(defender_name(true)).c_str());
+                 defender_name(true).c_str(),
+                 verb.c_str());
         }
 
         if (!defender->is_summoned())
@@ -3487,10 +3490,10 @@ void melee_attack::decapitate()
 
     if (defender_visible)
     {
-        mprf("%s %s one of %s heads off!",
+        mprf(jtransc("%s %s one of %s heads off!"),
              attacker->name(DESC_THE).c_str(),
-             attacker->conj_verb(verb).c_str(),
-             apostrophise(defender_name(true)).c_str());
+             defender_name(true).c_str(),
+             verb.c_str());
     }
 
     defender->as_monster()->num_heads--;
@@ -3607,7 +3610,7 @@ void melee_attack::trigger_attunement_mp_gain()
         && !you.get_mutation_level(MUT_NO_ARTIFICE)
         && you.magic_points < you.max_magic_points)
     {
-        mpr("You draw in some of the released energy.");
+        mpr(jtrans("You draw in some of the released energy."));
         inc_mp(1 + one_chance_in(3) + one_chance_in(3));
     }
 }
@@ -3804,8 +3807,12 @@ void melee_attack::announce_hit()
 
     if (attacker->is_monster())
     {
-        mprf("%s %s%s %s%s%s%s%s",
+        const string verb = mons_attack_verb();
+        // 「<攻撃者>は<遠くから・武器で><こっそりと><相手><助詞><動詞>
+        //   <感電>!」の順
+        mprf(jtransc("{attacker} {stealthily}{verb} {defender}{charge}{debug}{desc}{!}"),
              attacker->name(DESC_THE).c_str(),
+             mons_attack_desc().c_str(),
              is_special_mon_stab
                 && attacker->as_monster()->has_ench(ENCH_VAMPIRE_THRALL)
                     ? jtransc("stealthily ") : "",
@@ -4060,9 +4067,8 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
 
         if (needs_message && base_damage)
         {
-            mprf("%s %s %s%s",
+            mprf(jtransc("{attacker} {verb} {defender}{!}"),
                  attacker->name(DESC_THE).c_str(),
-                 attacker->conj_verb("freeze").c_str(),
                  defender_name(true).c_str(),
                  verb_jc("freeze"),
                  attack_strength_punctuation(special_damage).c_str());
@@ -4082,9 +4088,8 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
 
         if (needs_message && base_damage)
         {
-            mprf("%s %s %s%s",
+            mprf(jtransc("{attacker} {verb} {defender} (to){!}"),
                  attacker->name(DESC_THE).c_str(),
-                 attacker->conj_verb("shock").c_str(),
                  defender_name(true).c_str(),
                  verb_jc("shock"),
                  attack_strength_punctuation(special_damage).c_str());
@@ -4115,9 +4120,8 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
                 attacker->heal(healed);
                 if (needs_message)
                 {
-                    mprf("%s %s vitality from %s injuries!",
+                    mprf(jtransc("%s draws vitality from %s injuries!"),
                          attacker->name(DESC_THE).c_str(),
-                         attacker->conj_verb("draw").c_str(),
                          defender->name(DESC_ITS).c_str());
                 }
             }
@@ -4254,10 +4258,10 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
 
         if (needs_message)
         {
-            mprf("%s %s %s!",
+            mprf(jtransc("{attacker} {verb} {defender}!"),
                  attacker->name(DESC_THE).c_str(),
-                 attacker->conj_verb("infuriate").c_str(),
-                 defender_name(true).c_str());
+                 defender_name(true).c_str(),
+                 verb_jc("infuriate"));
         }
 
         defender->go_berserk(false);
@@ -4281,9 +4285,8 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
 
         if (needs_message && special_damage)
         {
-            mprf("%s %s %s%s",
+            mprf(jtransc("{attacker} {verb} {defender}'s body{!}"),
                  attacker->name(DESC_THE).c_str(),
-                 attacker->conj_verb("sear").c_str(),
                  defender_name(true).c_str(),
                  verb_jc("sear"),
                  attack_strength_punctuation(special_damage).c_str());
@@ -4300,9 +4303,8 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
 
         if (needs_message && special_damage)
         {
-            mprf("%s %s %s%s",
+            mprf(jtransc("{attacker} {verb} {defender}'s body{!}"),
                  attacker->name(DESC_THE).c_str(),
-                 attacker->conj_verb("sear").c_str(),
                  defender_name(true).c_str(),
                  verb_jc("sear"),
                  attack_strength_punctuation(special_damage).c_str());
@@ -4364,10 +4366,10 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
 
         if (needs_message)
         {
-            mprf("%s %s %s.",
+            mprf(jtransc("{attacker} {verb} {defender}."),
                  attacker->name(DESC_THE).c_str(),
-                 attacker->conj_verb("grab").c_str(),
-                 defender_name(true).c_str());
+                 defender_name(true).c_str(),
+                 verb_jc("grab"));
         }
         attacker->start_constricting(*defender, CONSTRICT_MELEE);
         // if you got grabbed, interrupt stair climb and passwall
@@ -4407,10 +4409,10 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
         }
         simple_monster_message(*attacker->as_monster(),
                                 attacker->type == MONS_GLOWMURK_GHAST
-                                ? contam ? " fades away in a splash of mutagenic energy!"
-                                : " fades away." :
-                                contam ? " sprays mutagenic energy!"
-                                : " fails to spray mutagenic energy.");
+                                ? contam ? jtransc(" fades away in a splash of mutagenic energy!")
+                                : jtransc(" fades away.") :
+                                contam ? jtransc(" sprays mutagenic energy!")
+                                : jtransc(" fails to spray mutagenic energy."));
         }
         break;
 
@@ -4433,10 +4435,10 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
 
         if (needs_message && special_damage)
         {
-            mprf("%s %s %s!",
+            mprf(jtransc("{attacker} {verb} {defender}!"),
                     attacker->name(DESC_THE).c_str(),
-                    attacker->conj_verb("burn").c_str(),
-                    defender_name(true).c_str());
+                    defender_name(true).c_str(),
+                    verb_jc("burn"));
 
             _print_resist_messages(defender, special_damage, BEAM_FIRE);
         }
@@ -4470,9 +4472,8 @@ void melee_attack::mons_apply_attack_flavour(attack_flavour flavour)
 
             if (needs_message)
             {
-                mprf("%s %s %s%s",
+                mprf(jtransc("{attacker} {verb} {defender}{!}"),
                     attacker->name(DESC_THE).c_str(),
-                    attacker->conj_verb("drown").c_str(),
                     defender_name(true).c_str(),
                     verb_jc("drown"),
                     attack_strength_punctuation(special_damage).c_str());

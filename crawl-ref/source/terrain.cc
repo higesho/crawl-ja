@@ -2302,9 +2302,9 @@ bool revert_terrain_change(coord_def pos, terrain_change_type ctype, bool expire
     if (env.grid(pos) == DNGN_PASSAGE_OF_GOLUBRIA && expire)
     {
         if (you.see_cell(pos))
-            mpr("Your passage of Golubria closes with a snap!");
+            mpr(jtrans("Your passage of Golubria closes with a snap!"));
         else
-            mprf(MSGCH_SOUND, "You hear a snapping sound.");
+            mprf(MSGCH_SOUND, jtransc("You hear a snapping sound."));
         noisy(spell_effect_noise(SPELL_GOLUBRIAS_PASSAGE), pos);
     }
 
@@ -2712,8 +2712,9 @@ void ice_thorns_trigger(actor& victim, const coord_def& pos)
     {
         if (you.see_cell(pos))
         {
-            mprf("%s icy thorns crumble before %s.",
-                 owner->is_player() ? "Your" : "The",
+            // 日本語版: 所有者を示す "Your"/"The" は訳し分けて文に含める
+            mprf(owner->is_player() ? jtransc("Your icy thorns crumble before %s.")
+                                    : jtransc("The icy thorns crumble before %s."),
                  owner->name(DESC_THE).c_str());
         }
         revert_terrain_change(pos, TERRAIN_CHANGE_ICE_THORNS);

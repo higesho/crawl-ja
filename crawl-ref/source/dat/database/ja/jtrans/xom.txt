@@ -399,6 +399,10 @@ some trees are warped by chaos
 
 %s状態になり、
 %%%%
+[xom hyper enchant]has its spells empowered
+
+呪文が強化されている
+%%%%
 [xom hyper enchant]is healed,
 
 傷が癒え、
@@ -803,4 +807,261 @@ a very buggy toy of Xom.
 a BORING thing.
 
 あなたはゾムに飽きられてしまった。
+%%%%
+# ---- 0.35 で増えた効果 ----
+# %s は multimonster_name_string() の名前
+%s is blinded and untethered in space!
+
+%sは目が眩み、空間に繋ぎ留められなくなった！
+%%%%
+%s is interlaced with infuriating chaos!
+
+%sは苛立たしい混沌に絡め取られた！
+%%%%
+# _player_leg_name() の部位名(他は [body part] の訳を使う)
+[xom body part]smoke trail
+
+煙の尾
+%%%%
+Your %s grow incredibly long!
+
+あなたの%sが途方もなく長く伸びた！
+%%%%
+Your %s and %s grow incredibly long!
+
+あなたの%sと%sが途方もなく長く伸びた！
+%%%%
+# 2 つ目の %s は数字
+%s shimmers and splits into %s!
+
+%sは揺らめき、%s体に分裂した！
+%%%%
+dispatches reinforcements to the rest of the floor.
+
+はこの階の各所に増援を送り込んだ。
+%%%%
+Xom even heals you! (How generous.)
+
+ゾムはあなたを癒やしさえした！(なんと気前のいいことか)
+%%%%
+Xom locks all of the stairs on the floor! (Kill monsters to unlock them again.)
+
+ゾムはこの階のすべての階段を封鎖した！(モンスターを倒すと再び開く)
+%%%%
+# ---- 0.35 の祝福 ----
+your bare %s
+
+あなたのむき出しの%s
+%%%%
+# %s は DESC_YOUR の武器名か「あなたのむき出しの〜」
+%s grows dense and you feel ready to concuss everything with it.
+
+%sがずしりと重くなり、あなたはそれで何もかもを打ちのめしたい気分になった。
+%%%%
+%s glints sharply and you feel ready to sunder everything with it.
+
+%sが鋭くきらめき、あなたはそれで何もかもを断ち割りたい気分になった。
+%%%%
+Vines sprout from %s and you feel ready to entangle everything with it.
+
+%sから蔓が芽吹き、あなたはそれで何もかもを絡め取りたい気分になった。
+%%%%
+%s quivers with scorn and you feel ready to rebuke everything with it.
+
+%sが侮蔑に打ち震え、あなたはそれで何もかもを叱責したい気分になった。
+%%%%
+%s gleams with valour and you feel ready to face down everything with it.
+
+%sが武勇に輝き、あなたはそれで何もかもに立ち向かえる気がした。
+%%%%
+Xom grants you chaotic knowledge of %s.
+
+ゾムはあなたに%sの混沌とした知識を授けた。
+%%%%
+# 守護者の名前の前に付ける語(後ろに名前が直接続く)
+[xom guardian]Other
+
+もう一人の
+%%%%
+[xom guardian]Other Other
+
+さらにもう一人の
+%%%%
+[xom guardian]Not-
+
+ニセ
+%%%%
+[xom guardian]Not-Not-
+
+ニセニセ
+%%%%
+[xom guardian]Cooler
+
+イケてる
+%%%%
+[xom guardian]Even Cooler
+
+もっとイケてる
+%%%%
+# %s は数字
+Xom grants you %s devoted guardians.
+
+ゾムはあなたに%s体の忠実な守護者を授けた。
+%%%%
+Xom grants you a devoted guardian.
+
+ゾムはあなたに忠実な守護者を授けた。
+%%%%
+You manifest living %s spells as you rampage.
+
+あなたは猛進するたびに、生ける%sの呪文を生み出すようになった。
+%%%%
+Xom raises dopplegangers of enemies you slay.
+
+ゾムはあなたが倒した敵の分身を立ち上がらせるようになった。
+%%%%
+A polyhedron of chaotic magic now fights alongside you.
+
+混沌の魔力でできた多面体が、あなたと共に戦うようになった。
+%%%%
+Your body ripples with infinite possibility.
+
+あなたの体が無限の可能性に波打った。
+%%%%
+You feel like a master of disguise.
+
+あなたは変装の達人になった気がした。
+%%%%
+# 1 つ目の %s は DESC_ITS の名前(「〜の」まで)、2 つ目は [xom disguise] の訳
+To avoid %s notice, you disguise yourself as %s.
+
+%s注意を逃れるため、あなたは%sに変装した。
+%%%%
+[xom disguise]a nondescript pile of rubble
+
+何の変哲もない瓦礫の山
+%%%%
+[xom disguise]a common bush
+
+ありふれた茂み
+%%%%
+[xom disguise]a convenient statue
+
+おあつらえ向きの彫像
+%%%%
+[xom disguise]an ordinary barrel
+
+普通の樽
+%%%%
+With no witnesses left, you stow your disguise for future use.
+
+目撃者がいなくなったので、あなたは変装を次の機会のためにしまっておいた。
+%%%%
+Your disguise falls apart.
+
+あなたの変装が解けた。
+%%%%
+# xom_remove_blessing() の文
+Your divinely inspired misunderstanding of %s fades.
+
+%sについての神がかった誤解が薄れていった。
+%%%%
+Xom sends your guardians elsewhere.
+
+ゾムはあなたの守護者たちをどこかへ送り去った。
+%%%%
+Xom sends your guardian elsewhere.
+
+ゾムはあなたの守護者をどこかへ送り去った。
+%%%%
+Xom cuts the strings.
+
+ゾムは操り糸を断ち切った。
+%%%%
+You no longer feel a connection to %s.
+
+あなたは%sとのつながりを感じなくなった。
+%%%%
+your battlecube
+
+あなたの戦闘立方体
+%%%%
+Your body no longer feels quite so unstable.
+
+あなたの体はもうそれほど不安定には感じられなくなった。
+%%%%
+You feel abruptly conspicuous.
+
+あなたは急に人目を引くようになった気がした。
+%%%%
+# ---- 0.35 のノート ----
+warped sight and space for %d monster(s)
+
+%d体のモンスターの視界と空間を歪曲
+%%%%
+chaos laced + vexed %d monster(s)
+
+%d体のモンスターに混沌と苛立ちを付与
+%%%%
+reaching
+
+手足の伸長
+%%%%
+made traps
+
+罠の設置
+%%%%
+chaos reinforcements
+
+混沌の増援
+%%%%
+duel
+
+決闘
+%%%%
+floor lock
+
+階の封鎖
+%%%%
+minibane
+
+小さな災厄
+%%%%
+# add_bane() の理由(ノートに出る)
+Xom's whimsy
+
+ゾムの気まぐれ
+%%%%
+# status.cc の同じ英文(状態の説明)と分けるため [xom note] を付ける
+[xom note]blessing of cleaving (%s)
+
+薙ぎ払いの祝福(%s)
+%%%%
+[xom note]blessing of eisegesis (%s)
+
+曲解の祝福(%s)
+%%%%
+blessing of guardians: %d %s
+
+守護者の祝福: %d体の%s
+%%%%
+[xom note]blessing of spellstride (%s)
+
+呪文闊歩の祝福(%s)
+%%%%
+[xom note]blessing of mannequins
+
+一座の祝福
+%%%%
+[xom note]blessing of battleshape
+
+戦闘体の祝福
+%%%%
+[xom note]blessing of protean form
+
+変幻の祝福
+%%%%
+[xom note]sneaky
+
+忍びの祝福
 %%%%

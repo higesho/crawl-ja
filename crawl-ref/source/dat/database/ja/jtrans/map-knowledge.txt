@@ -23,3 +23,7 @@ Clearing monster memory.
 
 モンスターの記憶を消去した。
 %%%%
+Marking recently encountered invisible creatures as non-dangerous.
+
+最近遭遇した透明な存在を、危険のないものとして扱うようにした。
+%%%%

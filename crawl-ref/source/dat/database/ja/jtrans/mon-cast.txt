@@ -551,3 +551,28 @@ You hear an eerie melody.
 
 ！
 %%%%
+# 0.35 で増えた文
+ vitality is bolstered.
+
+活力が高まった。
+%%%%
+ form blurs.
+
+姿がぼやけた。
+%%%%
+ form wavers for a moment.
+
+姿が一瞬揺らいだ。
+%%%%
+ but does no damage.
+
+が、傷を負わせなかった。
+%%%%
+The residue of %s spell condenses into glimmer.
+
+%s呪文の残滓が凝縮し、微光となった。
+%%%%
+%s starts stampeding towards %s.
+
+%sは%sに向かって暴走しはじめた。
+%%%%

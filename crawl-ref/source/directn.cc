@@ -1883,7 +1883,7 @@ static vector<status_desc> _monster_description_suffixes(const monster_info& mi,
     _append_status(suffixes, _get_monster_desc_vector(mi));
 
     if (mi.is(MB_REMEMBERED_INVIS))
-        suffixes.push_back("no longer here");
+        suffixes.emplace_back("no longer here", jtrans("no longer here"));
 
     if (behavior)
         _append_status(suffixes, behavior->get_monster_desc(mi));
@@ -2728,7 +2728,7 @@ bool direction_chooser::noninteractive()
         if (moves.target.origin())
         {
             moves.isValid = false;
-            mpr("No reachable target in view!");
+            mpr(jtrans("No reachable target in view!"));
         }
     }
 
@@ -3369,7 +3369,7 @@ string feature_description_at(const coord_def& where, bool covering,
 // (features_by_desc, init_feat_desc_cache)にも使うので英語のまま残し、
 // 表示にはこちらを使う。日本語には冠詞がないので dtype は使わない。
 
-static string _base_feature_desc_j(dungeon_feature_type grid, trap_type trap,
+static string _base_feature_desc_j(dungeon_feature_type grid,
                                    level_id place = level_id::current())
 {
     if (grid == DNGN_ZOT_STATUE && you.zot_orb_monster_known)
@@ -3378,16 +3378,16 @@ static string _base_feature_desc_j(dungeon_feature_type grid, trap_type trap,
                             mons_type_name_j(you.zot_orb_monster,
                                              DESC_PLAIN).c_str());
     }
-    return tagged_jtrans("[feature]", _base_feature_desc(grid, trap, place));
+    return tagged_jtrans("[feature]", _base_feature_desc(grid, place));
 }
 
 // cover_desc は地形名の前に付ける日本語の修飾語(「血の飛び散った」など)。
-string feature_description_j(dungeon_feature_type grid, trap_type trap,
+string feature_description_j(dungeon_feature_type grid,
                              const string & cover_desc,
                              description_level_type /*dtype*/,
                              level_id place)
 {
-    return cover_desc + _base_feature_desc_j(grid, trap, place);
+    return cover_desc + _base_feature_desc_j(grid, place);
 }
 
 string raw_feature_description_j(const coord_def &where)
@@ -3405,14 +3405,13 @@ string raw_feature_description_j(const coord_def &where)
             return tagged_jtrans("[feature]", *rename);
     }
 
-    return _base_feature_desc_j(feat, get_trap_type(where));
+    return _base_feature_desc_j(feat);
 }
 
 string feature_description_at_j(const coord_def& where, bool covering,
                                 description_level_type /*dtype*/)
 {
     dungeon_feature_type grid = env.map_knowledge(where).feat();
-    trap_type trap = env.map_knowledge(where).trap();
 
     const string marker_desc = env.markers.property_at(where, MAT_ANY,
                                                        "feature_description");
@@ -3424,7 +3423,7 @@ string feature_description_at_j(const coord_def& where, bool covering,
 
     if (covering && you.see_cell(where))
     {
-        if (feat_is_tree(grid) && env.forest_awoken_until)
+        if (env.map_knowledge(where).flags & MAP_AWOKEN_FOREST)
         {
             covers.push_back(tagged_jtrans("[covering]", "awoken"));
             cover_suffix = tagged_jtrans("[covering]",
@@ -3440,7 +3439,9 @@ string feature_description_at_j(const coord_def& where, bool covering,
         }
 
         if (is_temp_terrain(where) && grid != DNGN_BINDING_SIGIL
-                                   && grid != DNGN_TRAP_DISPERSAL_INACTIVE)
+                                   && grid != DNGN_TRAP_DISPERSAL_INACTIVE
+                                   && grid != DNGN_ICE_THORNS
+                                   && !feat_is_dragon_vein(grid))
         {
             covers.clear();
             cover_suffix.clear();
@@ -3535,7 +3536,7 @@ string feature_description_at_j(const coord_def& where, bool covering,
     {
 #if TAG_MAJOR_VERSION == 34
     case DNGN_TRAP_MECHANICAL:
-        return feature_description_j(grid, trap, cover_prefix) + cover_suffix;
+        return feature_description_j(grid, cover_prefix) + cover_suffix;
 
     case DNGN_ENTER_PORTAL_VAULT:
         // Should have been handled at the top of the function.
@@ -3548,7 +3549,7 @@ string feature_description_at_j(const coord_def& where, bool covering,
     default:
         const string featdesc = grid == env.grid(where)
                               ? raw_feature_description_j(where)
-                              : _base_feature_desc_j(grid, trap);
+                              : _base_feature_desc_j(grid);
         return cover_prefix + featdesc + cover_suffix;
     }
 }
@@ -3710,8 +3711,11 @@ static vector<pair<string, string>> _get_monster_desc_vector(const monster_info&
 
     if (mi.fire_blocker)
     {
-        descs.push_back("fire blocked by " // FIXME, renamed features
-                        + feature_description(mi.fire_blocker, "", DESC_A));
+        descs.emplace_back(
+            "fire blocked by " // FIXME, renamed features
+                + feature_description(mi.fire_blocker, "", DESC_A),
+            make_stringf(jtransc("fire blocked by %s"),
+                         feature_description_j(mi.fire_blocker).c_str()));
     }
 
     return descs;
@@ -3764,10 +3768,18 @@ string get_monster_equipment_desc(const monster_info& mi,
     string weap = _describe_monster_weapon(mi);
 
     // Print the rest of the equipment only for full descriptions.
+    // DESC_WEAPON の結果は player-notices.cc で「そこには%sがある。」に入る
+    // (踊る武器のみ)ので、踊る武器などは名詞、それ以外は述語で返す。
     if (level == DESC_NO_EQUIPMENT)
         return desc;
     else if (level == DESC_WEAPON)
-        return desc + weap;
+    {
+        if (weap.empty())
+            return desc;
+        if (!mons_class_is_animated_weapon(mi.type))
+            weap += "ている";
+        return desc.empty() ? weap : desc + "、" + weap;
+    }
 
     item_def* mon_wpn = mi.inv[MSLOT_WEAPON].get();
     item_def* mon_arm = mi.inv[MSLOT_ARMOUR].get();
@@ -3794,6 +3806,7 @@ string get_monster_equipment_desc(const monster_info& mi,
 #undef uninteresting
 
     vector<string> item_descriptions;
+    // 身に着けている物はまとめて「XとYを身に着け」にする
     vector<string> wearing_descriptions;
 
     // Dancing weapons have all their weapon information in their full_name, so
@@ -3813,28 +3826,26 @@ string get_monster_equipment_desc(const monster_info& mi,
     const bool mon_has_wand = mon_wnd;
     const bool mon_carry = mon_alt || mon_has_wand;
 
-    // 身に着けている物はまとめて「XとYを身に着け」にする
-    vector<string> worn;
-
     // as with dancing weapons, don't claim armour echoes 'wear' their armour
     if (mon_arm && mi.type != MONS_ARMOUR_ECHO && mi.type != MONS_HAUNTED_ARMOUR)
-        wearing_descriptions.push_back(mon_arm->name(DESC_A).c_str());
+        wearing_descriptions.push_back(mon_arm->name(DESC_A));
 
     if (mon_shd)
-        wearing_descriptions.push_back(mon_shd->name(DESC_A).c_str());
+        wearing_descriptions.push_back(mon_shd->name(DESC_A));
 
     if (mon_aux)
-        wearing_descriptions.push_back(mon_aux->name(DESC_A).c_str());
+        wearing_descriptions.push_back(mon_aux->name(DESC_A));
 
     if (mon_rng)
-        wearing_descriptions.push_back(mon_rng->name(DESC_A).c_str());
+        wearing_descriptions.push_back(mon_rng->name(DESC_A));
 
     // Merge all of these together to avoid "It is wearing X and wearing Y and wearing Y"
     if (!wearing_descriptions.empty())
     {
-        item_descriptions.push_back(make_stringf("wearing %s",
-                comma_separated_line(wearing_descriptions.begin(),
-                                     wearing_descriptions.end()).c_str()));
+        const string worn_desc = join_strings(wearing_descriptions.begin(),
+                                              wearing_descriptions.end(), "と");
+        item_descriptions.push_back(make_stringf(jtransc("[equip]wearing %s"),
+                                                 worn_desc.c_str()));
     }
 
     if (mon_qvr)

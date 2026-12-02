@@ -1034,3 +1034,23 @@ A small pair of tusks begins to sprout from your jawbone.
 
 ノーム
 %%%%
+[spec name]Gale Centaur
+
+疾風セントール
+%%%%
+[spec adj]Equine
+
+疾風セントール
+%%%%
+[walker]Trott
+
+駆ける者
+%%%%
+[walking]Trott
+
+駆ける
+%%%%
+[child]Foal
+
+仔馬
+%%%%

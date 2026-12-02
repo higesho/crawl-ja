@@ -379,3 +379,49 @@ You pounce on %s with bestial fury!
 
 あなたは獣のごとき激情で%sに飛びかかった！
 %%%%
+# 0.35 で増えた文
+# 下の 2 つは対で使う(訳文の末尾が [charge fail suffix] の訳と一致すること)
+%s %s visible enough to target properly.
+
+%s%sは狙いを定められるほどはっきりとは見えない。
+%%%%
+[charge fail suffix]properly.
+
+はっきりとは見えない。
+%%%%
+there are no targets in range which are valid to charge at.
+
+範囲内に突撃できる対象がいない。
+%%%%
+You feel the power of the Abyss delaying your translocation%s!
+
+アビスの力がテレポートの発動を遅らせ%sているのを感じる！
+%%%%
+ and deflecting it away from its rune
+
+、ルーンから逸らそうとし
+%%%%
+You feel the abyssal rune grow more distant.
+
+アビスのルーンが遠ざかったように感じる。
+%%%%
+Yoink! You pull the item%s %stowards yourself.
+
+えいっ！あなたはアイテム%sを%s自分の方へ引き寄せた。
+%%%%
+[apport]s
+
+群
+%%%%
+[apport]partway
+
+途中まで
+%%%%
+Waves of gravity draw inward%s%s.
+
+%s%s重力の波が内側へと引き寄せた。
+%%%%
+[gravitas] around
+
+を中心に、
+%%%%

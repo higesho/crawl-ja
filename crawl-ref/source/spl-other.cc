@@ -668,8 +668,8 @@ spret cast_spike_launcher(const actor& agent, int pow, bool fail)
 
     if (you.see_cell(spot))
     {
-        mprf("%s shape%s a spike launcher from a nearby wall.",
-             agent.name(DESC_THE).c_str(), agent.is_player() ? "" : "s");
+        mprf(jtransc("%s shape%s a spike launcher from a nearby wall."),
+             agent.name(DESC_THE).c_str(), "");
     }
 
     return spret::success;
@@ -728,7 +728,7 @@ spret cast_dragon_veins(bool fail)
     vector<coord_def> locations = dragon_vein_locations();
     if (locations.empty())
     {
-        mpr("You cannot tap into any power from your present location.");
+        mpr(jtrans("You cannot tap into any power from your present location."));
         return spret::abort;
     }
 
@@ -743,7 +743,7 @@ spret cast_dragon_veins(bool fail)
     _place_dragon_vein(you.pos() + coord_def(1, 0), DNGN_DRAGON_VEIN_ICE, dur);
     _place_dragon_vein(you.pos() + coord_def(-1, 0), DNGN_DRAGON_VEIN_FIRE, dur);
 
-    mprf("You tap into the flow of magic beneath your %s.", you.foot_name(true).c_str());
+    mprf(jtransc("You tap into the flow of magic beneath your %s."), you.foot_name(true).c_str());
 
     you.props.erase(DRAGON_VEIN_USED_KEY);
 
@@ -767,7 +767,7 @@ spret cast_ice_thorns(const actor& agent, const coord_def& pos, int pow, bool fa
     }
 
     if (saw_work)
-        mprf("Thorns of ice sprout around %s.", actor_at(pos)->name(DESC_THE).c_str());
+        mprf(jtransc("Thorns of ice sprout around %s."), actor_at(pos)->name(DESC_THE).c_str());
 
     return spret::success;
 }

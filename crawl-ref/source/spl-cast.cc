@@ -1061,8 +1061,8 @@ spret cast_a_spell(bool check_range, spell_type spell, dist *_target,
     {
         // Abort if there are no hostiles within range, but flash the range
         // markers for a short while.
-        mprf("You can't see any susceptible monsters within range!%s",
-             needs_target ? "" : " (Use <w>Z</w> to cast anyway.)");
+        mprf(jtransc("You can't see any susceptible monsters within range!%s"),
+             needs_target ? "" : jtransc(" (Use <w>Z</w> to cast anyway.)"));
 
         if ((Options.use_animations & UA_RANGE) && Options.darken_beyond_range)
         {
@@ -1160,7 +1160,7 @@ void do_post_spellcast_effects(spell_type spell)
 
     if (you.duration[DUR_SAP_MAGIC])
     {
-        mprf(MSGCH_WARN, "You lose access to your magic!");
+        mprf(MSGCH_WARN, "%s", jtransc("You lose access to your magic!"));
         you.increase_duration(DUR_NO_CAST, 3 + random2(3));
     }
 
@@ -1181,7 +1181,7 @@ void do_post_spellcast_effects(spell_type spell)
                     && !actor_at(*ai))
                 {
                     place_cloud(CLOUD_GLIMMER, *ai, random_range(7, 9), &you);
-                    mpr("The residue of your spell condenses into glimmer.");
+                    mpr(jtrans("The residue of your spell condenses into glimmer."));
                     break;
                 }
             }
@@ -1875,7 +1875,7 @@ static vector<string> _desc_mercury_weak_chance(const monster_info& mi)
 static vector<string> _desc_warp_space_chance(const monster_info& mi, int pow)
 {
     if (mi.is(MB_NO_TELE))
-        return vector<string>{"immune to blinking"};
+        return vector<string>{jtrans("immune to blinking")};
 
     return vector<string>{make_stringf(jtransc("chance to blink: %d%%"),
                             get_warp_space_chance(pow))};
@@ -1933,7 +1933,7 @@ static vector<string> _desc_vampiric_draining_valid(const monster_info& mi, targ
     if (hitfunc && !hitfunc->affects_monster(mi))
         return vector<string>{jtrans("not susceptible")};
     if (mi.is(MB_SUMMONED) || mi.is(MB_FIREWOOD))
-        return vector<string>{"cannot heal from"};
+        return vector<string>{jtrans("cannot heal from")};
 
     return vector<string>{};
 }
@@ -1952,7 +1952,7 @@ static vector<string> _desc_dispersal_chance(const monster_info& mi, int pow)
 {
     const int wl = mi.willpower();
     if (mi.is(MB_NO_TELE))
-        return vector<string>{"immune to dispersal"};
+        return vector<string>{jtrans("immune to dispersal")};
 
     if (wl == WILL_INVULN)
         return vector<string>{jtrans("will blink")};
@@ -2057,7 +2057,7 @@ static vector<string> _desc_teleport_other_chance(const monster_info& mi,
                                                   int pow, targeter* hitfunc)
 {
     if (mi.is(MB_NO_TELE))
-        return vector<string>{"immune to teleportation"};
+        return vector<string>{jtrans("immune to teleportation")};
 
     return desc_wl_success_chance(mi, pow, hitfunc);
 }
@@ -3396,13 +3396,14 @@ pair<string, string> effect_description(spell_type spell, bool evoked, int pow,
     {
     case SPELL_BLINK:
         return make_pair("Cooldown", blink_cooldown_description(pow)
-                                     + (terse ? "" : " turns"));
+                                     + (terse ? "" : tagged_jtrans("[spell effect]", " turns")));
     case SPELL_BORGNJORS_REVIVIFICATION:
         return make_pair("Max HP loss",
                          revivification_loss_description(pow, terse));
     case SPELL_MAXWELLS_COUPLING:
         return make_pair("Charge time",
-            maxwells_coupling_charge_description(pow) + (terse ? "" : " turns"));
+            maxwells_coupling_charge_description(pow)
+            + (terse ? "" : tagged_jtrans("[spell effect]", " turns")));
     case SPELL_OZOCUBUS_ARMOUR:
     {
         double ac_bonus = ice_armour_ac(pow) / 100.0;
@@ -3424,7 +3425,7 @@ pair<string, string> effect_description(spell_type spell, bool evoked, int pow,
         const int hp_loss = player_drain_hp_loss(
                                 putrefaction_drain_amount(pow, false), false);
         return make_pair("Self drain", make_stringf("~%d%s", hp_loss,
-                                                    terse ? "" : " HP"));
+                             terse ? "" : tagged_jtrans("[spell effect]", " HP").c_str()));
     }
     default:
         return make_pair("", "");
@@ -3636,7 +3637,7 @@ string spell_defence_string(spell_type spell, bool is_monster, int pow)
     if (!info.damaging)
         return "";
     if (info.defence_override)
-        return info.defence_override;
+        return tagged_jtrans("[spell defence]", info.defence_override);
 
     vector<string> checks;
     switch (info.ac)
@@ -3652,7 +3653,7 @@ string spell_defence_string(spell_type spell, bool is_monster, int pow)
         checks.push_back("SH");
 
     if (checks.empty())
-        return "None";
+        return tagged_jtrans("[spell defence]", "None");
 
     return comma_separated_line(checks.begin(), checks.end(), ", ", ", ");
 }
@@ -3666,13 +3667,14 @@ string spell_resist_string(spell_type spell, bool is_monster, int pow)
 
     vector<string> descs;
     if (info.will)
-        descs.push_back("Will");
+        descs.push_back(tagged_jtrans("[spell defence]", "Will"));
     if (info.resist_override)
-        descs.push_back(info.resist_override);
+        descs.push_back(tagged_jtrans("[spell defence]", info.resist_override));
     else for (beam_type flavour : info.resists)
     {
         const bool varies = flavour == BEAM_CHAOS || flavour == BEAM_RANDOM;
-        const char *name = varies ? "Varies"
+        const string varies_j = tagged_jtrans("[spell defence]", "Varies");
+        const char *name = varies ? varies_j.c_str()
                                   : beam_resist_name(get_beam_resist_type(flavour));
         if (!name)
             continue;
@@ -3684,7 +3686,7 @@ string spell_resist_string(spell_type spell, bool is_monster, int pow)
     }
 
     if (descs.empty())
-        return "None";
+        return tagged_jtrans("[spell defence]", "None");
 
     return comma_separated_line(descs.begin(), descs.end(), ", ", ", ");
 }
@@ -3816,7 +3818,7 @@ void death_ego_lifedrain(int splevel)
             continue;
         }
 
-        mprf("Your unholy armour drains life force from %s.",
+        mprf(jtransc("Your unholy armour drains life force from %s."),
             act->name(DESC_THE).c_str());
 
         int damage = 1 + random2avg(splevel * 5, 2);
@@ -3832,7 +3834,7 @@ void death_ego_lifedrain(int splevel)
         const int hp_gain = div_rand_round(drain_amount, 2);
         if (hp_gain)
         {
-            mprf("You feel life coursing into your body%s",
+            mprf(jtransc("You feel life coursing into your body%s"),
                  attack_strength_punctuation(hp_gain).c_str());
             inc_hp(hp_gain);
         }

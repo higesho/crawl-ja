@@ -695,9 +695,8 @@ static spret _cast_los_attack_spell(spell_type spell, int pow,
     targeting_tracer tracer;
     beam.foe_ratio = 80;
 
-    const char *player_msg = nullptr, *global_msg = nullptr,
-               *mons_vis_msg = nullptr, *mons_invis_msg = nullptr,
-               *prompt_verb = nullptr;
+    string player_msg, global_msg, mons_vis_msg, mons_invis_msg;
+    const char *prompt_verb = nullptr;
     tileidx_t tile = TILE_BOLT_DEFAULT_WHITE;
     bool (*vulnerable)(const actor *, const actor *) = nullptr;
 
@@ -1182,7 +1181,7 @@ spret cast_permafrost_eruption(actor &caster, int pow, bool fail)
     if (maybe_targets.empty())
     {
         if (caster.is_player())
-            mpr("You can't see anything to fire at!");
+            mpr(jtrans("You can't see anything to fire at!"));
         return spret::abort;
     }
 
@@ -2060,7 +2059,7 @@ spret cast_scorch(const actor& agent, int pow, bool fail)
     if (!targ)
     {
         if (agent.is_player())
-            mpr("You can't see anything to scorch!");
+            mpr(jtrans("You can't see anything to scorch!"));
         return spret::abort;
     }
 
@@ -3277,7 +3276,7 @@ spret cast_plasma_beam(int pow, const actor &agent, bool fail, bool is_tracer)
     if (targets.empty())
     {
         if (!is_tracer && agent.is_player())
-            mpr("You can't see anything to fire at!");
+            mpr(jtrans("You can't see anything to fire at!"));
         return spret::abort;
     }
 
@@ -3839,7 +3838,7 @@ string mons_inner_flame_immune_reason(const monster *mons)
     }
 
     if (!could_harm(&you, mons))
-        return make_stringf("You cannot harm %s.", mons->name(DESC_THE).c_str());
+        return make_stringf(jtransc("You cannot harm %s."), mons->name(DESC_THE).c_str());
 
     return "";
 }
@@ -4295,7 +4294,7 @@ void attempt_jinxbite_hit(actor& victim)
                 _get_jinxsprite_message(*mons).c_str());
     }
     else
-        mprf("A giggling sprite leaps out and plays with %s.", victim.name(DESC_THE).c_str());
+        mprf(jtransc("A giggling sprite leaps out and plays with %s."), victim.name(DESC_THE).c_str());
 
     _player_hurt_monster(*mons, dmg, BEAM_MAGIC);
 
@@ -4972,7 +4971,7 @@ spret cast_magnavolt(coord_def target, int pow, bool fail)
     monster* mon = monster_at(target);
 
     if ((!mon || !you.aware_of(*mon))
-        && !yesno("You can't see a target there. Cast anyway?", false, 'n'))
+        && !yesno(jtransc("You can't see a target there. Cast anyway?"), false, 'n'))
     {
         canned_msg(MSG_OK);
         return spret::abort;
@@ -4982,7 +4981,7 @@ spret cast_magnavolt(coord_def target, int pow, bool fail)
 
     if (!mon)
     {
-        mprf("Your magnetic shrapnel fails to attach to any target and your spell fizzles.");
+        mpr(jtrans("Your magnetic shrapnel fails to attach to any target and your spell fizzles."));
 
         // Don't zap other things at the same time or fishing for unseen targets this way
         // risks being strictly optimal.
@@ -5335,7 +5334,7 @@ spret cast_fortress_blast(actor& caster, int pow, bool fail)
     {
         const int delay = 70 - div_rand_round(pow * 10, 25);
         you.duration[DUR_FORTRESS_BLAST_TIMER] = delay;
-        mprf("You anchor yourself in place and focus your resilience into a mighty blast.");
+        mpr(jtrans("You anchor yourself in place and focus your resilience into a mighty blast."));
     }
     // Todo: Add monster implementation here
 
@@ -5491,12 +5490,12 @@ void trigger_dragon_vein()
 
     if (!can_cast_spells(true, true))
     {
-        mpr("You can't tap into the dragon vein in your current state.");
+        mpr(jtrans("You can't tap into the dragon vein in your current state."));
         return;
     }
     else if (!enough_mp(1, true))
     {
-        mpr("You don't have enough magical energy left to tap into this dragon vein.");
+        mpr(jtrans("You don't have enough magical energy left to tap into this dragon vein."));
         return;
     }
 
@@ -5514,7 +5513,7 @@ void trigger_dragon_vein()
 
     if (targets.empty())
     {
-        mpr("You attempt to draw power from the ground, but there is nothing in range to harm.");
+        mpr(jtrans("You attempt to draw power from the ground, but there is nothing in range to harm."));
         return;
     }
 
@@ -5564,7 +5563,7 @@ void trigger_dragon_vein()
         break;
     }
 
-    mprf("You draw %s magic from the ground and channel it!",
+    mprf(jtransc("You draw %s magic from the ground and channel it!"),
          lowercase_string(spell_schools_string(spell)).c_str());
 
     const dice_def base_dmg = blast.damage;
@@ -5590,7 +5589,7 @@ void trigger_dragon_vein()
         if (spell == SPELL_DRAGON_VEIN_EARTH && dist <= 2 && mon->alive()
             && !one_chance_in(3))
         {
-            simple_monster_message(*mon, " is staggered.");
+            simple_monster_message(*mon, jtransc(" is staggered."));
             mon->speed_increment -= random_range(10, 13);
         }
     }

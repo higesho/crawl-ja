@@ -199,3 +199,15 @@
 
 炎の筋
 %%%%
+[cloud]glimmer
+
+微光
+%%%%
+[cloud]faint frost
+
+薄い霜
+%%%%
+[cloud]blinding haze
+
+目眩ましの靄
+%%%%

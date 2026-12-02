@@ -163,8 +163,9 @@ mutagenic fog cloud
 #   A cloud of pure, unstructured magic, condensed into a scintillating mist;
 #   essentially toxic magical waste. Creatures venturing within will find
 #   themselves increasingly contaminated with magical radiation, sufficient amounts
-#   of which will inflict negative mutations when dissipating.
-きらめく霧へと凝縮した、純粋で無秩序な魔力の雲。いわば有毒な魔法の廃棄物である。中に踏み込んだ生き物は次第に魔法の放射能に汚染され、十分な量がたまると、それが消えていく際に有害な変異を引き起こす。
+#   of which will inflict negative mutations and even explosions of wild magic when
+#   dissipating.
+きらめく霧へと凝縮した、純粋で無秩序な魔力の雲。いわば有毒な魔法の廃棄物である。中に踏み込んだ生き物は次第に魔法の放射能に汚染され、十分な量がたまると、それが消えていく際に有害な変異や、さらには暴走した魔力の爆発までも引き起こす。
 %%%%
 magical condensation cloud
 
@@ -299,4 +300,31 @@ rust cloud
 #   A cloud of oxidising vapour that continuously corrodes and weakens the attacks
 #   of whatever stands inside it (but does only minimal damage).
 中に立つものを絶えず腐食させ、その攻撃を弱める酸化性の蒸気の雲(ただし与えるダメージはごくわずか)。
+%%%%
+glimmer cloud
+
+# en:
+#   A faint cloud of magical residue. Touching this while in Vision form will
+#   convert it into a small projectile and launch it at a nearby enemy.
+#
+#   The cloud will be displaced to a nearby tile if any other entity steps into it,
+#   or if there are no valid targets in range when you step into it.
+魔力の残滓がかすかに漂う雲。心眼の形態のときにこれに触れると、小さな飛び道具に変わり、近くの敵に向けて放たれる。
+
+他の何者かがこの雲に踏み込んだとき、またはあなたが踏み込んだときに射程内に有効な標的がいなければ、この雲は近くのマスへ移る。
+%%%%
+frost cloud
+
+# en:
+#   A cloud of tiny floating ice crystals, glittering in the dungeon air.
+#   Atmospheric, but harmless.
+迷宮の空気の中できらめく、宙に浮かぶ小さな氷の結晶の雲。雰囲気はあるが、害はない。
+%%%%
+blinding haze cloud
+
+# en:
+#   A thick haze that blurs the vision of creatures that spend time inside it,
+#   rendering them temporarily blind. Tougher, more experienced creatures are less
+#   likely to be affected.
+濃いもや。中に留まった生き物の視界をぼやけさせ、一時的に盲目にする。頑強で経験を積んだ生き物ほど影響を受けにくい。
 %%%%

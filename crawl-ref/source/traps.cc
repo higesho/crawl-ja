@@ -341,9 +341,9 @@ void trigger_trap(actor& triggerer)
     {
         dprf("Triggered dispersal.");
         if (you_trigger)
-            mprf("You enter a dispersal trap!");
+            mpr(jtrans("You enter a dispersal trap!"));
         else
-            mprf("%s enters a dispersal trap!", triggerer.name(DESC_THE).c_str());
+            mprf(jtransc("%s enters a dispersal trap!"), triggerer.name(DESC_THE).c_str());
 
         for (monster_near_iterator mi(pos, LOS_NO_TRANS); mi; ++mi)
             if (!mi->no_tele())
@@ -359,11 +359,11 @@ void trigger_trap(actor& triggerer)
     case DNGN_TRAP_TELEPORT:
     case DNGN_TRAP_TELEPORT_PERMANENT:
         if (you_trigger)
-            mprf("You enter a teleport trap!");
+            mpr(jtrans("You enter a teleport trap!"));
         if (type == DNGN_TRAP_TELEPORT)
         {
             destroy_trap(pos);
-            mpr("The teleport trap disappears.");
+            mpr(jtrans("The teleport trap disappears."));
         }
         if (!triggerer.no_tele())
             triggerer.teleport(true);
@@ -484,9 +484,10 @@ void trigger_trap(actor& triggerer)
         {
             if (!you_trigger)
             {
-                mprf("%s %s!", triggerer.name(DESC_THE).c_str(),
-                mons_intel(*m) >= I_HUMAN ? "invokes a devourer's trap upon you" :
-                                            "sets off a devourer's trap");
+                mprf(mons_intel(*m) >= I_HUMAN
+                         ? jtransc("%s invokes a devourer's trap upon you!")
+                         : jtransc("%s sets off a devourer's trap!"),
+                     triggerer.name(DESC_THE).c_str());
             }
             flash_tile(you.pos(), YELLOW, 60, TILE_BOLT_DEFAULT_YELLOW);
             you.corrode(nullptr, "The trap's stomach acid", 6);
@@ -511,9 +512,9 @@ void trigger_trap(actor& triggerer)
                  triggerer.name(DESC_THE).c_str());
 
         if (silenced(pos))
-            mpr("The alarm trap vibrates slightly, failing to make a sound.");
+            mpr(jtrans("The alarm trap vibrates slightly, failing to make a sound."));
         else
-            noisy(40, pos, "The alarm trap emits a blaring wail!", triggerer.mid);
+            noisy(40, pos, jtransc("The alarm trap emits a blaring wail!"), triggerer.mid);
 
         you.sentinel_mark(true);
         destroy_trap(pos);
@@ -657,8 +658,8 @@ void trigger_trap(actor& triggerer)
         // after one use in down_stairs()
         if (!you_trigger)
         {
-            mprf("%s shaft crumbles and collapses.",
-                 triggerer_seen ? "The" : "A");
+            mpr(triggerer_seen ? jtrans("The shaft crumbles and collapses.")
+                               : jtrans("A shaft crumbles and collapses."));
             destroy_trap(pos);
         }
         }

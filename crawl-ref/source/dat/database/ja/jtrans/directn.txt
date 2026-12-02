@@ -448,3 +448,7 @@ statue of %s
 
 壊れた半透明の
 %%%%
+no longer here
+
+もうここにはいない
+%%%%

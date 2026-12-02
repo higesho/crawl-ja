@@ -2239,7 +2239,8 @@ void process_command(command_type cmd, command_type prev_cmd)
 
     case CMD_TOGGLE_AUTOPICKUP:
         Options.autopickup_on = !Options.autopickup_on;
-        mprf("Autopickup is now %s.", Options.autopickup_on ? "on" : "off");
+        mpr(Options.autopickup_on ? jtrans("Autopickup is now on.")
+                                  : jtrans("Autopickup is now off."));
         break;
 
 #ifdef USE_SOUND

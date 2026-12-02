@@ -618,3 +618,36 @@ You enter an ornate necropolis!
 
 あなたは華麗に飾られた死者の都に足を踏み入れた！
 %%%%
+# 0.35 で追加(branch-data.h)
+[branch]Gulch
+
+汚水溝
+%%%%
+[branch]a gutter gulch
+
+汚水溝
+%%%%
+[branch abbrj]Gulch
+
+溝
+%%%%
+You enter the Vaults' gutter gulch!
+
+あなたは宝物庫の汚水溝へと入り込んだ！
+%%%%
+[branch]Arena?
+
+闘技場？
+%%%%
+[branch]Xom's Arena of Wonders
+
+ゾムの驚異の闘技場
+%%%%
+[branch abbrj]Arena?
+
+闘
+%%%%
+You are whisked away to a strange place.
+
+あなたは奇妙な場所へと連れ去られた。
+%%%%

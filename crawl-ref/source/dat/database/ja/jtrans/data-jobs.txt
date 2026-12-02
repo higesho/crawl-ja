@@ -1,5 +1,5 @@
 # data-jobs.txt: 職業名 [job]<名前>
-# 出典: job-data.h (0.34)。表示側は job_name_j() を使う。
+# 出典: job-data.h (0.34、0.35 で Mystic を追加)。表示側は job_name_j() を使う。
 
 %%%%
 [job]Air Elementalist
@@ -81,6 +81,10 @@
 [job]Monk
 
 修行僧
+%%%%
+[job]Mystic
+
+神秘家
 %%%%
 [job]Necromancer
 

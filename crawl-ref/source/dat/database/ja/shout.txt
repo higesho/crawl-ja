@@ -669,3 +669,339 @@ Sphinx riddle failure acknowledged
 #   @_riddle_prefix_@@_riddle_fail_acknowledged_@
 @_riddle_prefix_@@_riddle_fail_acknowledged_@
 %%%%
+__BUGGY says
+
+# en:
+#   doubly-buggily says
+二重にバグって言った
+%%%%
+__BUGGY speaking
+
+# en:
+#   doubly-buggily speaking
+二重にバグって
+%%%%
+__SILENT says
+
+# en:
+#   says
+言った
+%%%%
+__SILENT speaking
+
+# en:
+#   dramatically intoning
+芝居がかった口調で
+%%%%
+__SHOUT says
+
+# en:
+#   shouts
+叫んだ
+%%%%
+__SHOUT speaking
+
+# en:
+#   shouting
+叫ぶように
+%%%%
+__BARK says
+
+# en:
+#   barks
+吠えた
+%%%%
+__BARK speaking
+
+# en:
+#   barking
+吠えるように
+%%%%
+__HOWL says
+
+# en:
+#   howls
+遠吠えした
+%%%%
+__HOWL speaking
+
+# en:
+#   howling
+遠吠えのように
+%%%%
+__TWO_SHOUTS says
+
+# en:
+#   shouts
+叫んだ
+%%%%
+__TWO_SHOUTS speaking
+
+# en:
+#   shouting twice-over
+二重に叫ぶように
+%%%%
+__ROAR says
+
+# en:
+#   roars
+咆哮した
+%%%%
+__ROAR speaking
+
+# en:
+#   roaring
+咆哮するように
+%%%%
+__SCREAM says
+
+# en:
+#   screams
+絶叫した
+%%%%
+__SCREAM speaking
+
+# en:
+#   screaming
+金切り声で
+%%%%
+__BELLOW says
+
+# en:
+#   bellows
+大声で鳴いた
+%%%%
+__BELLOW speaking
+
+# en:
+#   bellowing
+怒鳴るように
+%%%%
+__BLEAT says
+
+# en:
+#   bleats
+メーと鳴いた
+%%%%
+__BLEAT speaking
+
+# en:
+#   bleating
+メエメエと
+%%%%
+__TRUMPET says
+
+# en:
+#   trumpets
+パオーンと鳴いた
+%%%%
+__TRUMPET speaking
+
+# en:
+#   trumpeting
+高らかに鼻を鳴らして
+%%%%
+__SCREECH says
+
+# en:
+#   screeches
+キーキーと鳴いた
+%%%%
+__SCREECH speaking
+
+# en:
+#   screeching
+甲高い声で
+%%%%
+__BUZZ says
+
+# en:
+#   buzzes
+ブンブンとうなった
+%%%%
+__BUZZ speaking
+
+# en:
+#   buzzing
+ブンブンと羽音を立てて
+%%%%
+__MOAN says
+
+# en:
+#   moans
+うめいた
+%%%%
+__MOAN speaking
+
+# en:
+#   chillingly moaning
+ぞっとするようなうめき声で
+%%%%
+__GURGLE says
+
+# en:
+#   gurgles
+ゴボゴボと音を立てた
+%%%%
+__GURGLE speaking
+
+# en:
+#   gurgling
+ゴボゴボと
+%%%%
+__CROAK says
+
+# en:
+#   croaks
+ゲコゲコと鳴いた
+%%%%
+__CROAK speaking
+
+# en:
+#   croaking
+ゲロゲロと
+%%%%
+__GROWL says
+
+# en:
+#   growls
+うなった
+%%%%
+__GROWL speaking
+
+# en:
+#   growling
+唸るように
+%%%%
+__HISS says
+
+# en:
+#   hisses
+シューッと音を立てた
+%%%%
+__HISS speaking
+
+# en:
+#   hissing
+シューッと
+%%%%
+__SKITTER says
+
+# en:
+#   skitters
+カサカサと音を立てた
+%%%%
+__SKITTER speaking
+
+# en:
+#   weaving
+糸を紡ぐように
+%%%%
+__FAINT_SKITTER says
+
+# en:
+#   skitters faintly
+かすかにカサカサと音を立てた
+%%%%
+__FAINT_SKITTER speaking
+
+# en:
+#   faintly weaving
+かすかに糸を紡ぐように
+%%%%
+__DEMON_TAUNT says
+
+# en:
+#   sneers
+嘲笑った
+%%%%
+__DEMON_TAUNT speaking
+
+# en:
+#   sneering
+嘲笑うように
+%%%%
+__CHERUB says
+
+# en:
+#   says
+言った
+%%%%
+__CHERUB speaking
+
+# en:
+#   speaking
+語りかけるように
+%%%%
+__SQUEAL says
+
+# en:
+#   squeals
+悲鳴を上げた
+%%%%
+__SQUEAL speaking
+
+# en:
+#   squealing
+キーキーと
+%%%%
+__LOUD_ROAR says
+
+# en:
+#   roars
+咆哮した
+%%%%
+__LOUD ROAR speaking
+
+# en:
+#   roaring
+咆哮するように
+%%%%
+__RUSTLE says
+
+# en:
+#   rustles
+ざわめいた
+%%%%
+__RUSTLE speaking
+
+# en:
+#   scribing
+書き記すように
+%%%%
+__SQUEAK says
+
+# en:
+#   squeaks
+チューチューと鳴いた
+%%%%
+__SQUEAK speaking
+
+# en:
+#   squeaking
+チューチューと
+%%%%
+__CAW says
+
+# en:
+#   caws
+カーカーと鳴いた
+%%%%
+__CAW speaking
+
+# en:
+#   cawing
+カーカーと
+%%%%
+__LAUGH says
+
+# en:
+#   laughs
+笑った
+%%%%
+__LAUGH speaking
+
+# en:
+#   maniacally laughing
+狂ったように笑いながら
+%%%%

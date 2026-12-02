@@ -25,19 +25,43 @@ The curse of the Prune overcomes you.
 横
 %%%%
 # check_moveto 系の確認文。動作名は [move verb] で引き「〜しますか？」の前に置く。
-# 引数は日本語の語順に入れ替えて渡している(雲の名前、動作名)
-Really %s into that cloud of %s?
+# 引数は日本語の語順に入れ替えて渡している(雲、動作名)
+Really %s into that %s?
 
-本当に%sの雲の中へ%sしますか？
+本当に%sの中へ%sしますか？
+%%%%
+You might %s into a %s, are you sure?
+
+%sの中へ%sすることになるかもしれません。よろしいですか？
+%%%%
+dangerous cloud
+
+危険な雲
 %%%%
 Do you really want to %s into the Zot trap?
 
 本当にゾットの罠へ%sしますか？
 %%%%
+You might %s into a Zot trap, are you sure?
+
+ゾットの罠へ%sすることになるかもしれません。よろしいですか？
+%%%%
+Really %s into a trap?
+
+本当に罠へ%sしますか？
+%%%%
+You might %s into a trap, are you sure?
+
+罠へ%sすることになるかもしれません。よろしいですか？
+%%%%
 # 引数は(罠の名前、[moveto prep]、動作名)
 Really %s %s that %s?
 
 本当に%s%s%sしますか？
+%%%%
+You might %s %s that %s, are you sure?
+
+%s%s%sすることになるかもしれません。よろしいですか？
 %%%%
 [moveto prep]onto
 
@@ -59,16 +83,20 @@ Really %s %s that %s?
 
 溶岩
 %%%%
-# 引数は(警告、地形、[moveto prep]、動作名)
-%sAre you sure you want to %s %s %s?
+# 引数は(条件、地形、[moveto prep]、動作名)
+Are you sure you want to %s %s %s %s?
 
 %s本当に%s%s%sしますか？
 %%%%
-while you are losing your buoyancy?
+You might %s %s %s %s, are you sure?
+
+%s%s%s%sすることになるかもしれません。よろしいですか？
+%%%%
+while you are losing your buoyancy
 
 もうすぐ飛行能力が失われようとしていますが、
 %%%%
-while your transformation is expiring?
+while your transformation is expiring
 
 もうすぐ変身が解けようとしていますが、
 %%%%
@@ -76,9 +104,17 @@ Are you sure you want to %s onto a binding sigil?
 
 本当に束縛の印の上に%sしますか？
 %%%%
+You might %s onto a binding sigil, are you sure?
+
+束縛の印の上に%sすることになるかもしれません。よろしいですか？
+%%%%
 Are you sure you want to %s into a toxic bog?
 
 本当に毒沼に%sしますか？
+%%%%
+You might %s into a toxic bog, are you sure?
+
+毒沼に%sすることになるかもしれません。よろしいですか？
 %%%%
 Really %s into a travel-excluded area?
 
@@ -335,6 +371,14 @@ the sting of sand against your skin
 the taste of poison filling your lungs
 
 肺を満たす毒の味
+%%%%
+icy daggers piercing you
+
+あなたを貫く氷の短剣
+%%%%
+Your magic anchors you in place.
+
+あなたの魔力があなたをその場に繋ぎ止めた。
 %%%%
 (You can now cast %s.)
 
@@ -685,9 +729,18 @@ You dip into the water, and the flames go out!
 
 あなたは水に浸かり、炎を消し去った！
 %%%%
-The liquid fire burns you%s!
+# 引数は([sticky flame]terribly か空、[sticky flame]. You resist. か !)
+The liquid fire burns you%s%s
 
-液体の炎があなたを%s焼いた！
+液体の炎があなたを%s焼いた%s
+%%%%
+[sticky flame]. You resist.
+
+。あなたは炎に耐えた。
+%%%%
+[sticky flame]!
+
+！
 %%%%
 [sticky flame]terribly
 

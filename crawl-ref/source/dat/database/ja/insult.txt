@@ -42,20 +42,20 @@ w:3
 demon_taunt_special
 
 # en:
-#   Thy @body_or_spiritual_part@ shall be my @meal@!
+#   Now @thy_body_or_spiritual_part@ shall be my @meal@!
 #
 #   @give_up@, thou tasty @meal@!
 #
 #   @run_away@ @whilst_thou_can@!
 #
-#   I @will_or_shall@ @feast_or_devour@ thy @body_or_spiritual_part@!
-貴様の@body_or_spiritual_part@は我が@meal@となるのだ！
+#   I @will_or_shall@ @feast_or_devour@ @thy_body_or_spiritual_part@!
+今こそ@thy_body_or_spiritual_part@は我が@meal@となるのだ！
 
 この旨そうな@meal@め、@give_up@！
 
 @whilst_thou_can@@run_away@！
 
-貴様の@body_or_spiritual_part@を@feast_or_devour@@will_or_shall@！
+@thy_body_or_spiritual_part@を@feast_or_devour@@will_or_shall@！
 %%%%
 run_away
 
@@ -103,6 +103,8 @@ run_away
 #   Scamper hence
 #
 #   Scamper home
+#
+#   Scuttle off
 #
 #   Slither away
 #
@@ -166,6 +168,8 @@ run_away
 その面をここから持ち去れ
 
 尻尾を巻いて逃げろ
+
+そそくさと去れ
 %%%%
 give_up
 
@@ -2318,4 +2322,118 @@ insult mummy noun
 火葬の薪
 
 焚きつけ
+%%%%
+thy_body_or_spiritual_part
+
+# en:
+#   w:3
+#   @thine_important_body_part@
+#
+#   w:1
+#   @thine_important_spiritual_part@
+w:3
+@thine_important_body_part@
+
+w:1
+@thine_important_spiritual_part@
+%%%%
+thine_important_body_part
+
+# en:
+#   thy head
+#
+#   thy brain
+#
+#   thy heart
+#
+#   thy viscera
+#
+#   thine eyes
+#
+#   thy lungs
+#
+#   thy liver
+#
+#   thy throat
+#
+#   thy neck
+#
+#   thy gizzard
+#
+#   thy skull
+#
+#   thy spine
+貴様の頭
+
+貴様の脳髄
+
+貴様の心臓
+
+貴様の臓物
+
+貴様の目玉
+
+貴様の肺
+
+貴様の肝臓
+
+貴様の喉
+
+貴様の首
+
+貴様の胃袋
+
+貴様の頭蓋骨
+
+貴様の背骨
+%%%%
+thine_important_spiritual_part
+
+# en:
+#   thy soul
+#
+#   thy spirit
+#
+#   thine inner light
+#
+#   thy hope
+#
+#   thy faith
+#
+#   thy will
+#
+#   thy heart
+#
+#   thy mind
+#
+#   thy sanity
+#
+#   thy fortitude
+#
+#   thy life force
+#
+#   thy vitality
+貴様の魂
+
+貴様の霊
+
+貴様の内なる光
+
+貴様の希望
+
+貴様の信仰
+
+貴様の意志
+
+貴様の心
+
+貴様の精神
+
+貴様の正気
+
+貴様の不屈の心
+
+貴様の生命力
+
+貴様の活力
 %%%%

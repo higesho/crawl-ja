@@ -1959,3 +1959,225 @@ Launch Bomblet cast
 #   @The_monster@ launches a bomblet.
 @The_monster@は小型爆弾を発射した。
 %%%%
+Cleansing Flame cast
+
+# en:
+#   @The_monster@ channels a blast of cleansing flame!
+@The_monster@は浄化の炎を一気に解き放った！
+%%%%
+Summon Illusion cast
+
+# en:
+#   @The_monster@ weaves an illusion.
+#
+#   @The_monster@ shimmers.
+@The_monster@は幻影を紡いだ。
+
+@The_monster@はゆらめいた。
+%%%%
+unseen Summon Illusion cast
+
+# en:
+#   Something weaves an illusion!
+何者かが幻影を紡いだ！
+%%%%
+Antimagic Gaze Goji cast
+
+# en:
+#   {{
+#   if you.see_invisible() then
+#       return "@The_monster@'s mount stares at you."
+#   else
+#       return "@The_monster@ spurs @possessive@ mount on."
+#   end
+#   }}
+{{
+if you.see_invisible() then
+    return "@The_monster@の乗騎があなたをじっと見つめた。"
+else
+    return "@The_monster@は乗騎に拍車をかけた。"
+end
+}}
+%%%%
+Touch of Paradox abyssal acolyte cast
+
+# en:
+#   @The_monster@ calls down @possessive_God@'s blessing.
+#
+#   @The_monster@ invokes a beneficient rending in the name of @possessive_God@.
+@The_monster@は@possessive_God@の祝福を呼び下ろした。
+
+@The_monster@は@possessive_God@の名において、慈悲深き引き裂きを祈願した。
+%%%%
+unseen Touch of Paradox abyssal acolyte cast
+
+# en:
+#   You hear some strange prayers to @possessive_God@.
+@possessive_God@への奇妙な祈りが聞こえた。
+%%%%
+Phase Shift abyssal acolyte cast
+
+# en:
+#   @The_monster@ fiercely shimmers while chanting indecipherable hymns.
+#
+#   @The_monster@ mumbles a few prayers and slips further between dimensions.
+@The_monster@は解読できない賛歌を唱えながら激しくゆらめいた。
+
+@The_monster@は祈りの言葉をいくつか呟き、次元の狭間へとさらに滑り込んだ。
+%%%%
+Warp Space herald of the abyss cast
+
+# en:
+#   @The_monster@ solemnly invokes the wrath of @possessive_God@ @at@ @target@!
+#
+#   @The_monster@ gurgles dread orisons to @possessive_God@ against @target@!
+@The_monster@は@target@に向かって、@possessive_God@の怒りを厳かに呼び起こした！
+
+@The_monster@は@target@を呪って、@possessive_God@への恐ろしい祈りをゴボゴボと唱えた！
+%%%%
+Malign Gateway herald of the abyss cast
+
+# en:
+#   @The_monster@ beckons forth otherworldly terror in the name of @possessive_God@.
+#
+#   @The_monster@ dispassionately intertwines distant dimensions.
+@The_monster@は@possessive_God@の名において、異界の恐怖を招き寄せた。
+
+@The_monster@は淡々と、遥かな次元同士を絡み合わせた。
+%%%%
+Harpoon Shot mongrel wurm cast
+
+# en:
+#   @The_monster@ hacks up a harpoon shot aimed @at@ @foe@.
+#
+#   @The_monster@ half-collapses as it coughs up a harpoon shot @at@ @foe@.
+@The_monster@は@foe@に向かって銛を吐き出した。
+
+@The_monster@は半ば崩れ落ちながら、咳とともに@foe@に向かって銛を吐き出した。
+%%%%
+Scorch mongrel wurm cast
+
+# en:
+#   @The_monster@ nearly chokes as it lobs forward flames.
+#
+#   @The_monster@ expels rasping flames.
+@The_monster@はむせかけながら、炎を前方へ吐き飛ばした。
+
+@The_monster@はかすれた炎を吐き出した。
+%%%%
+Hurl Sludge roaming sludgefish cast
+
+# en:
+#   @The_monster@ coughs and spits up spare sludge @at@ @target@.
+#
+#   @The_monster@ concentrates and launches forth toxic muck @at@ @target@.
+@The_monster@は咳き込み、余ったヘドロを@target@に向かって吐き出した。
+
+@The_monster@は集中し、有毒な汚泥を@target@に向かって放った。
+%%%%
+Bolt of Antimagic roaming sludgefish cast
+
+# en:
+#   @The_monster@ writhes with glee as it focuses its will @at@ @target@.
+#
+#   @The_monster@ burbles hungrily as it manifests raw antimagic @at@ @target@.
+@The_monster@は歓喜に身をよじりながら、@target@に意志を集中させた。
+
+@The_monster@は飢えたようにゴボゴボと音を立て、@target@に向かって純粋な反魔法を形にした。
+%%%%
+silent Bolt of Antimagic roaming sludgefish cast
+
+# en:
+#   @The_monster@ writhes with hunger as it focuses its will @at@ @target@.
+@The_monster@は飢えに身をよじりながら、@target@に意志を集中させた。
+%%%%
+rusted inspector cast
+
+# en:
+#   @The_monster@ fervently clicks and whirrs while staring @at@ @target@.
+#
+#   @The_monster@ surveys @target@ with malign shimmering curiousity.
+#
+#   @The_monster@ [rumbles|shudders] with under-developed magic as it glares @at@ @target@.
+@The_monster@は@target@を見つめながら、カチカチ、ウィーンと熱心に音を立てた。
+
+@The_monster@は邪悪なきらめきを帯びた好奇心で@target@を観察した。
+
+@The_monster@は未熟な魔力で[ゴロゴロと鳴り|身震いし]ながら@target@をにらみつけた。
+%%%%
+silent rusted inspector cast
+
+# en:
+#   @The_monster@ squirms violently as it stares @at@ @target@.
+#
+#   @The_monster@ surveys @target@ with malign shimmering curiousity.
+#
+#   @The_monster@ shudders with under-developed magic as it glares @at@ @target@.
+@The_monster@は@target@を見つめながら激しく身をよじった。
+
+@The_monster@は邪悪なきらめきを帯びた好奇心で@target@を観察した。
+
+@The_monster@は未熟な魔力で身震いしながら@target@をにらみつけた。
+%%%%
+Murky Legion scrapshell chimera cast
+
+# en:
+#   @The_monster@ thrashes about, unleashing tainted phantasms!
+#
+#   @The_monster@'s components convulse as foul spirits manifest!
+#
+#   @The_monster@ screeches thrice-fold calling forth its victims' souls!
+@The_monster@は暴れまわり、穢れた幻影を解き放った！
+
+@The_monster_possessive@部品が痙攣し、穢れた霊が現れた！
+
+@The_monster@は三重の金切り声を上げ、犠牲者たちの魂を呼び出した！
+%%%%
+silent Murky Legion scrapshell chimera cast
+
+# en:
+#   @The_monster@ thrashes silently as it unleashes tainted phantasms!
+#
+#   @The_monster@'s components convulse as foul spirits manifest!
+@The_monster@は音もなく暴れまわり、穢れた幻影を解き放った！
+
+@The_monster_possessive@部品が痙攣し、穢れた霊が現れた！
+%%%%
+Shadow Creatures strange machine cast
+
+# en:
+#   VISUAL:Shadows flit across @the_monster@'s surface and appear to come alive.
+VISUAL:@the_monster_possessive@表面を影がよぎり、命を得たかのように見えた。
+%%%%
+Summon Illusion strange machine cast
+
+# en:
+#   VISUAL:The shadows dancing upon @the_monster@ coalesce into cruel familiarity.
+VISUAL:@the_monster_possessive@上で踊る影が、残酷なほど見覚えのある姿にまとまった。
+%%%%
+Brain Bite telencephalon cast
+
+# en:
+#   @The_monster@ pulsates in unstable patterns.
+#
+#   @The_monster@ spins and shimmers in dizzy loops.
+@The_monster@は不安定な模様で脈打った。
+
+@The_monster@はめまいのするような輪を描いて回転し、ゆらめいた。
+%%%%
+Call Down Lightning telencephalon cast
+
+# en:
+#   Electricity dances across @the_monster_possessive@ nodes.
+#
+#   @The_monster@ bathes in capricious mystic energies.
+@the_monster_possessive@節の上を電気が踊った。
+
+@The_monster@は気まぐれな神秘のエネルギーを浴びた。
+%%%%
+thorn hunter cast
+
+# en:
+#   @The_monster@ reaches out with @possessive@ roots.
+@The_monster@は根を伸ばした。
+%%%%

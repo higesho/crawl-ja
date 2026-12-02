@@ -280,7 +280,7 @@ static const map<spell_type, mons_spell_logic> spell_to_logic = {
         },
         [](monster &caster, mon_spell_slot, bolt&)
         {
-            simple_monster_message(caster, " vitality is bolstered.", true);
+            simple_monster_message(caster, jtransc(" vitality is bolstered."), true);
             flash_tile(caster.pos(), LIGHTBLUE);
             const int dur = random_range(220, 300);
             caster.add_ench(mon_enchant(ENCH_MIGHT, &caster, dur));
@@ -296,9 +296,9 @@ static const map<spell_type, mons_spell_logic> spell_to_logic = {
         [](monster &caster, mon_spell_slot, bolt&)
         {
             if (!you.can_see_invisible())
-                simple_monster_message(caster, " form blurs.", true);
+                simple_monster_message(caster, jtransc(" form blurs."), true);
             else
-                simple_monster_message(caster, " form wavers for a moment.", true);
+                simple_monster_message(caster, jtransc(" form wavers for a moment."), true);
             flash_tile(caster.pos(), LIGHTBLUE);
             const int dur = random_range(220, 300);
             caster.add_ench(mon_enchant(ENCH_PHASE_SHIFT, &caster, dur));
@@ -437,10 +437,10 @@ static const map<spell_type, mons_spell_logic> spell_to_logic = {
                                     && !caster.has_ench(ENCH_REGENERATION));
         },
         [](monster &caster, mon_spell_slot, bolt&) {
-            const string god = apostrophise(
-                                   god_has_name(caster.god) ? god_name(caster.god)
-                                                            : "something");
-            const string msg = make_stringf(" invokes %s protection!",
+            const string god = god_has_name(caster.god)
+                               ? god_name_j(caster.god)
+                               : tagged_jtrans("[mon name]", "something");
+            const string msg = make_stringf(jtransc(" invokes %s protection!"),
                                             god.c_str());
             simple_monster_message(caster, msg.c_str(), false, MSGCH_MONSTER_SPELL);
             // Not spell_hd(spell_cast); this is an invocation
@@ -461,9 +461,8 @@ static const map<spell_type, mons_spell_logic> spell_to_logic = {
         [](monster &caster, mon_spell_slot, bolt&) {
             if (you.can_see(caster))
             {
-                mprf("%s liquefies the ground around %s!",
-                     caster.name(DESC_THE).c_str(),
-                     caster.pronoun(PRONOUN_REFLEXIVE).c_str());
+                mprf(jtransc("%s liquefies the ground around itself!"),
+                     caster.name(DESC_THE).c_str());
 
                 for (radius_iterator ri(caster.pos(), 5, C_SQUARE, LOS_NO_TRANS); ri; ++ri)
                 {
@@ -920,9 +919,8 @@ static const map<spell_type, mons_spell_logic> spell_to_logic = {
             {
                 targeter_radius hitfunc(&caster, LOS_SOLID, 2);
                 flash_view_delay(UA_MONSTER, DARKGREY, 200, 0, &hitfunc);
-                mprf("%s draws nearby shadows into %s.",
-                    caster.name(DESC_THE).c_str(),
-                    caster.pronoun(PRONOUN_REFLEXIVE).c_str());
+                mprf(jtransc("%s draws nearby shadows into itself."),
+                    caster.name(DESC_THE).c_str());
             }
 
             dice_def dmg = zap_damage(ZAP_SHADOW_DRAIN,
@@ -967,7 +965,7 @@ static const map<spell_type, mons_spell_logic> spell_to_logic = {
                     mprf(jtransc("%s shreds %s%s"), caster.name(DESC_THE).c_str(),
                         victim->name(DESC_THE).c_str(),
                         final ? attack_strength_punctuation(final).c_str()
-                                : " but does no damage.");
+                                : jtransc(" but does no damage."));
                 }
 
                 if (final)
@@ -1717,7 +1715,7 @@ static void _cast_touch_of_paradox(monster* caster)
         const int pow = mons_spellpower(*caster, SPELL_TOUCH_OF_PARADOX);
         int dur = (4 + roll_dice(2, pow / 20)) * BASELINE_DELAY;
         flash_tile(targ->pos(), MAGENTA, 120, TILE_BOLT_CORRUPTION);
-        simple_monster_message(*targ, " is touched by paradox!");
+        simple_monster_message(*targ, jtransc(" is touched by paradox!"));
         targ->add_ench(mon_enchant(ENCH_PARADOX_TOUCHED, caster, dur));
     }
 }
@@ -5350,7 +5348,7 @@ void mons_post_cast_effects(monster* mons, spell_type spell_cast, mon_spell_slot
             if (cloud_could_place(*ai, CLOUD_GLIMMER, &you) && !actor_at(*ai))
             {
                 place_cloud(CLOUD_GLIMMER, *ai, random_range(4, 7), &you);
-                mprf("The residue of %s spell condenses into glimmer.",
+                mprf(jtransc("The residue of %s spell condenses into glimmer."),
                      mons->name(DESC_ITS).c_str());
                 break;
             }
@@ -6134,7 +6132,7 @@ static void _mons_start_stampede(monster& mon)
     mon.props[STAMPEDE_DIRECTION_KEY].get_coord() = step;
 
     if (you.can_see(mon))
-        mprf("%s starts stampeding towards %s.", mon.name(DESC_THE).c_str(), foe->name(DESC_THE).c_str());
+        mprf(jtransc("%s starts stampeding towards %s."), mon.name(DESC_THE).c_str(), foe->name(DESC_THE).c_str());
 
     mon_do_stampede(mon);
 }
@@ -9182,7 +9180,7 @@ static void _speech_fill_target(string& targ_prep, string& target,
             if (targ_prep == "at")
             {
                 if (env.grid(pbolt.target) != DNGN_FLOOR)
-                    target = feature_description(env.grid(pbolt.target), "", DESC_THE);
+                    target = feature_description_j(env.grid(pbolt.target), "", DESC_PLAIN);
                 else
                     target = "thin air";
             }

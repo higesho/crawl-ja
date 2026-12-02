@@ -48,3 +48,11 @@ You feel dizzy.
 
 %sは%sに包まれた。
 %%%%
+You condense the glimmer around your %s and fire it at %s!
+
+あなたは%sの周りに微光を凝縮し、%sめがけて放った！
+%%%%
+The haze blurs your vision!
+
+靄であなたの視界がぼやけた！
+%%%%

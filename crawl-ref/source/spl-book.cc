@@ -453,11 +453,11 @@ bool library_add_spells(vector<spell_type> spells, bool quiet)
         if (!quiet)
         {
             vector<string> spellnames(new_spells.size());
-            transform(new_spells.begin(), new_spells.end(), spellnames.begin(), spell_title);
-            mprf("You add the spell%s %s to your library.",
-                spellnames.size() > 1 ? "s" : "",
-                comma_separated_line(spellnames.begin(),
-                                    spellnames.end()).c_str());
+            transform(new_spells.begin(), new_spells.end(), spellnames.begin(),
+                      spell_title_j);
+            mprf(jtransc("You add the spells %s to your library."),
+                 comma_separated_line(spellnames.begin(), spellnames.end(),
+                                      "と", "、").c_str());
         }
         shopping_list.spells_added_to_library(new_spells, quiet);
     }

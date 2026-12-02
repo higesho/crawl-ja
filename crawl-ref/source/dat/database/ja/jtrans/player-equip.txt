@@ -695,3 +695,36 @@ Space warps into you!
 
 ギズモ
 %%%%
+# 0.35 で増えた文
+# "%s forbids the use of this item." は evoke.txt、
+# "%s is chained to your body!" は item-use.txt にある訳を使う
+%s crumbles into nothing.
+
+%sは崩れ去って消えた。
+%%%%
+# 引数は(手の名前、腕の名前)
+You grip the centipede bauble in your %s and it winds around your %s and fuses with it.
+
+あなたが%sでムカデのボーブルを握ると、それは%sに巻きついて融合した。
+%%%%
+# %s は [athame]destroyed / [athame]dead
+Your athame gleams mockingly in your nearly-%s state.
+
+%sあなたを嘲るように、アサメイがきらめいた。
+%%%%
+[athame]destroyed
+
+壊れかけた
+%%%%
+[athame]dead
+
+死にかけた
+%%%%
+Your athame demands its blood price!%s
+
+アサメイが血の代償を求めた！%s
+%%%%
+(Figuratively speaking.)
+
+(比喩的な意味で)
+%%%%

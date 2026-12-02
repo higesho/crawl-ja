@@ -1928,3 +1928,195 @@ The regenerative ooze finishes dripping off of you.
 
 再生の軟泥はあなたの体から滴り落ちきった。
 %%%%
+# ============================================================
+#  0.35 で増えた・変わったもの
+# ============================================================
+# DUR_HIVE_COOLDOWN(綴りが defence に変わった)
+Your swarm has recently come to your defence.
+
+あなたの群れはつい先ほどあなたを守りに駆けつけた。
+%%%%
+# DUR_STAMPEDE
+[dur]Stampede
+
+暴走
+%%%%
+You stop stampeding.
+
+あなたは暴走をやめた。
+%%%%
+# DUR_SALVO
+[dur]Salvo
+
+斉射
+%%%%
+# DUR_TAILWIND
+[dur]Tailwind
+
+追い風
+%%%%
+[dur]ready to rush forward
+
+突進の構え
+%%%%
+Your tailwind grows less brisk.
+
+あなたの追い風は弱まった。
+%%%%
+# DUR_SIROCCO_COOLDOWN
+[dur]-Sirocco
+
+シロッコ×
+%%%%
+[dur]on sirocco cooldown
+
+シロッコ不可
+%%%%
+You are unable to cast Sirocco.
+
+あなたはシロッコを唱えることができない。
+%%%%
+You feel hot winds gather around you again.
+
+あなたは再び熱風が周りに集まってくるのを感じた。
+%%%%
+# DUR_INSUBSTANTIAL
+[dur]Insubst
+
+非実体
+%%%%
+[dur]insubstantial
+
+非実体
+%%%%
+You are insubstantial.
+
+あなたは実体を失っている。
+%%%%
+You feel more solid again.
+
+あなたの体は再び実体を取り戻した。
+%%%%
+# DUR_REACH
+[dur]Reach+
+
+間合い+
+%%%%
+[dur]extra reach
+
+間合い延長
+%%%%
+Your limbs are incredibly long.
+
+あなたの手足は途方もなく長くなっている。
+%%%%
+Your limbs return to their normal size.
+
+あなたの手足は元の長さに戻った。
+%%%%
+# DUR_IRRITATED
+[dur]Irate
+
+苛立ち
+%%%%
+You are quickly growing irritated.
+
+あなたは急速に苛立ちを募らせている。
+%%%%
+# DUR_RAMPAGE_MAX
+[dur]Rampage+++
+
+猛進+++
+%%%%
+[dur]rampage 7
+
+猛進 7
+%%%%
+You rampage instantly towards enemies.
+
+あなたは敵に向かって一瞬で猛進する。
+%%%%
+Your burst of speed ends.
+
+あなたの急加速は終わった。
+%%%%
+# DUR_PLINKING
+[dur]Plink
+
+つぶて
+%%%%
+[dur]plinking
+
+つぶて投げ
+%%%%
+You are rapidly tossing pebbles at your foes.
+
+あなたは敵に次々と小石を投げつけている。
+%%%%
+# DUR_DISGUISED
+[dur]Disguised
+
+変装
+%%%%
+[dur]perfectly disguised
+
+完璧に変装している
+%%%%
+# DUR_STUMBLING
+[dur]stumbling
+
+よろめき
+%%%%
+You are stumbling and have reduced evasion.
+
+あなたはよろめいていて、回避力が下がっている。
+%%%%
+# DUR_BOREAL_BULWARK_COOLDOWN
+[dur]-2ndWind
+
+防壁×
+%%%%
+[dur]on second wind cooldown
+
+北風の防壁の再生不可
+%%%%
+You have recently used your second wind
+
+あなたはつい先ほど北風の防壁で体力を再生した
+%%%%
+You feel your endurance being bolstered by the wind.
+
+あなたは風によって耐久力が支えられているのを感じた。
+%%%%
+# DUR_INDOMITABLE
+[dur]Indom
+
+不屈
+%%%%
+# DUR_EXEGESIS
+[dur]Exegesis
+
+釈義
+%%%%
+Your divinely inspired understanding of %s fades.
+
+神から授かった%sの理解は薄れた。
+%%%%
+# DUR_VAPOURISE
+[dur]Vapour
+
+気化
+%%%%
+Your vapourised %s dissipates without effect.
+
+気化させた%sは何の効果もなく消散した。
+%%%%
+# DUR_XOM_PROTEAN_COOLDOWN
+[dur]-Flesh
+
+肉塊×
+%%%%
+Your body feels full of potential once again.
+
+あなたの体は再び可能性に満ちあふれた。
+%%%%

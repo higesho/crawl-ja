@@ -79,3 +79,23 @@ Your flames quiet as the last of your memories are burnt away.
 
 最後の記憶が燃え尽きると共に、あなたの炎は静まった。
 %%%%
+The spike launcher falls apart.
+
+棘射出機は崩れ去った。
+%%%%
+%s spike launcher falls apart as its owner grows too distant to maintain it.
+
+離れすぎて維持できなくなり、%s棘射出機は崩れ去った。
+%%%%
+%s spike launcher falls apart.
+
+%s棘射出機は崩れ去った。
+%%%%
+hidden defects
+
+隠れた欠陥
+%%%%
+hidden potential
+
+隠れた潜在能力
+%%%%

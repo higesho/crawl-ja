@@ -3229,3 +3229,352 @@ Describe which spell?
 
 どの呪文の説明を見ますか？
 %%%%
+the equivalent of %d.%d XLs
+
+経験レベル%d.%d分相当
+%%%%
+about %d.%d XLs
+
+経験レベルおよそ%d.%d分
+%%%%
+you would reach %d.%d in %s.
+
+%d.%dには%sで到達するだろう。
+%%%%
+you reach %d.%d in %s.
+
+%d.%dには%sで到達する。
+%%%%
+Your adherence to the laws of Zin forbids you from using such a device.
+
+ジンの戒律に従うあなたは、このような装置を使うことを禁じられている。
+%%%%
+You must first come back to life before you may mutate.
+
+変異するには、まず生き返らなければならない。
+%%%%
+This is completely useless to you, as you cannot mutate.
+
+あなたは変異できないので、これはまったく役に立たない。
+%%%%
+While standing here, you can crack open %s with the</w> <cyan>%s</cyan> <w>key</w>.
+
+ここに立っているとき、%sを</w><cyan>%s</cyan><w>キーで割り開けることができる。</w>
+%%%%
+(max power: %s)
+
+(最大威力時: %s)
+%%%%
+[spell stat]Defences
+
+防御
+%%%%
+[spell stat]Resists
+
+抵抗
+%%%%
+[spell stat]Cooldown
+
+再使用
+%%%%
+[spell stat]Max HP loss
+
+最大HP減少
+%%%%
+[spell stat]Charge time
+
+充填時間
+%%%%
+[spell stat]Bonus AC
+
+AC上昇
+%%%%
+[spell stat]Self drain
+
+自身の消耗
+%%%%
+# ---- 0.35 で増えた・変わった文 ----
+It may inflict chaotic effects on those who attack you.
+
+あなたを攻撃した者に混沌の効果をもたらすことがある。
+%%%%
+It may inflict chaos on those you attack in melee.
+
+あなたが近接攻撃した相手に混沌をもたらすことがある。
+%%%%
+%s, one of the %s lords of Pandemonium.
+
+%sは、パンデモニウムの%s王の一柱である。
+%%%%
+[pan lord desc]most pitiful
+
+最も哀れな
+%%%%
+It seems like it would really prefer not to be here right now.
+
+どうやら、今はここにいたくないらしい。
+%%%%
+You cannot currently reach %d.%d.
+
+現在は%d.%dに到達できない。
+%%%%
+Your inability to use magical devices prevents you from drawing on the full power of this staff in melee.
+
+あなたは魔法の道具を使えないため、近接攻撃でこの杖の力を十分に引き出せない。
+%%%%
+Your skills are insufficient to deal any additional %s damage using this staff.
+
+あなたのスキルでは、この杖で追加の%sダメージを与えることはできない。
+%%%%
+At your current Evocations and %s skills, it has a %d%% chance to deal up to %d additional %s damage%s.
+
+現在の発動と%sのスキルでは、%d%%の確率で最大%d点の追加の%sダメージ%sを与える。
+%%%%
+that is resisted by flying
+
+(飛行中の相手には軽減される)
+%%%%
+[staff dam]pain
+
+苦痛
+%%%%
+[staff dam]energy
+
+魔力
+%%%%
+[would slow]heavy armour
+
+重い鎧
+%%%%
+[would slow]a shield
+
+盾
+%%%%
+[would slow]or
+
+や
+%%%%
+Wearing %s would reduce your attack speed with this weapon.
+
+%sを身に着けると、この武器での攻撃速度が落ちる。
+%%%%
+Your attack delay would %s.
+
+あなたの攻撃間隔は%s。
+%%%%
+%s, your spell failure would worsen:
+
+%s、呪文の失敗率は悪化する:
+%%%%
+%s, your spell failure would improve:
+
+%s、呪文の失敗率は改善する:
+%%%%
+If you removed this item
+
+このアイテムを外すと
+%%%%
+If you equipped this item
+
+このアイテムを装備すると
+%%%%
+If you mastered this skill
+
+このスキルを極めると
+%%%%
+If you trained 1 level of this skill
+
+このスキルを1レベル上げると
+%%%%
+With your current SH, it has a %d%% chance to reflect explosive projectiles and a %d%% chance to reflect attacks against your willpower and other normally unblockable effects.
+
+現在のあなたのSHでは、爆発する飛び道具を%d%%の確率で、意志力に対する攻撃や通常は防げない効果を%d%%の確率で跳ね返す。
+%%%%
+[rarity]not found normally
+
+通常は見つからない
+%%%%
+It cannot be found normally.
+
+これは通常は見つからない。
+%%%%
+It bears a divine curse which improves your skill at %s.
+
+これには、あなたの%sのスキルを向上させる神の呪いがかけられている。
+%%%%
+It does %dd%d damage.
+
+%dd%dのダメージを与える。
+%%%%
+It inflicts %s damage when channelled.
+
+力を引き出すと%sのダメージを与える。
+%%%%
+Stepping on it inflicts %dd%d damage.
+
+踏むと%dd%dのダメージを受ける。
+%%%%
+[feat action](>)imbibe
+
+(>)飲む
+%%%%
+With your current stats and equipment, %s this skill would
+
+現在の能力値と装備では、このスキルを%sと、
+%%%%
+It would also
+
+また、
+%%%%
+[skill fail]worsen your spell failure trivially.
+
+呪文の失敗率がわずかに悪化する。
+%%%%
+[skill fail]improve your spell failure trivially.
+
+呪文の失敗率がわずかに改善する。
+%%%%
+[skill fail]worsen your spell failure by up to %d%%%s.
+
+呪文の失敗率が最大%d%%悪化する%s。
+%%%%
+[skill fail]improve your spell failure by up to %d%%%s.
+
+呪文の失敗率が最大%d%%改善する%s。
+%%%%
+(press '!' for details)
+
+('!'で詳細を表示)
+%%%%
+Your current training target is %.1f.
+
+現在の訓練目標は%.1fだ。
+%%%%
+Your current base training target is %.1f.
+
+現在の基本値の訓練目標は%.1fだ。
+%%%%
+%s forbids the training of this skill.
+
+%sはこのスキルの訓練を禁じている。
+%%%%
+You cannot reach a failure rate of %d%% for this spell by training only its schools.
+
+この呪文の系統のスキルを訓練するだけでは、失敗率を%d%%まで下げることはできない。
+%%%%
+With your current stats and equipment, training %s to %d.%d would reduce your failure rate to %d%%.
+
+現在の能力値と装備では、%sを%d.%dまで訓練すると失敗率が%d%%に下がる。
+%%%%
+This would take %s.
+
+それには%sが必要だ。
+%%%%
+You cannot cast this spell: %s
+
+この呪文を唱えることはできない: %s
+%%%%
+You cannot memorise this spell: %s
+
+この呪文を覚えることはできない: %s
+%%%%
+%s (weapon ego)
+
+%s(武器のエゴ)
+%%%%
+%s (armour ego)
+
+%s(防具のエゴ)
+%%%%
+%s (missile ego)
+
+%s(矢弾のエゴ)
+%%%%
+[attack flavour]spread contamination & shallow water
+
+汚染と浅瀬を広げる
+%%%%
+[attack flavour]grow burstshrooms behind the defender
+
+相手の背後に破裂キノコを生やす
+%%%%
+(Cleave)
+
+(薙ぎ払い)
+%%%%
+It can use ranged and thrown weapons in melee range.
+
+近接距離でも射撃武器や投擲武器を使える。
+%%%%
+Chaos blast: %dd%d
+
+混沌の爆発: %dd%d
+%%%%
+Shooting stars: %dd%d
+
+流れ星: %dd%d
+%%%%
+Spore damage: %dd%d
+
+胞子のダメージ: %dd%d
+%%%%
+It deals %s damage when destroyed.
+
+破壊されると%sのダメージを与える。
+%%%%
+It is currently invisible to you and you have merely inferred its position. Its current health and status is unknown to you and your accuracy and defence against its attacks is reduced.
+
+これは現在あなたには見えず、位置を推測しているにすぎない。体力や状態はわからず、これに対するあなたの命中率と防御は下がっている。
+%%%%
+It is currently invisible to you and its true position is unknown, but it was last observed here.
+
+これは現在あなたには見えず、本当の位置はわからないが、最後に確認されたのはここだ。
+%%%%
+[form table]Crystal HP
+
+結晶のHP
+%%%%
+[form table]Charge heal
+
+充填時の回復
+%%%%
+[form table]Elem skill
+
+元素スキル
+%%%%
+[form table]Shed Tail HP
+
+切れた尻尾のHP
+%%%%
+[form table]Distraction Stab Chance
+
+気をそらしての急所突きの確率
+%%%%
+[form table]Cloud range
+
+雲の範囲
+%%%%
+[form table]Cloud duration
+
+雲の持続
+%%%%
+[form table]Distill rate
+
+蒸留の割合
+%%%%
+[form table]Armour egos
+
+防具のエゴ
+%%%%
+[form table]LoS
+
+視界
+%%%%
+[form table]SInv
+
+霊視
+%%%%
+[form table]Non-elemental magic skill
+
+元素以外の魔法スキル
+%%%%

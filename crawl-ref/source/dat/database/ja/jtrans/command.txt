@@ -898,3 +898,7 @@ inventory (select item to view)
 <w>f</w>/<w>p</w> : 前回の対象を撃つ
          (生きていて見えている場合)
 %%%%
+suppress invisible monster warnings
+
+透明なモンスターの警告を抑止
+%%%%

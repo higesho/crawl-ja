@@ -29,3 +29,11 @@ You can't annotate this level.
 
 この階層に注釈を付けることはできない。
 %%%%
+Press: ? - help, v - describe, . - travel
+
+入力: ? - ヘルプ, v - 解説表示, . - 自動移動
+%%%%
+<cyan>Here:</cyan> %s
+
+<cyan>ここ:</cyan> %s
+%%%%

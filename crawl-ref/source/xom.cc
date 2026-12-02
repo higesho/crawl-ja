@@ -352,13 +352,15 @@ static void _xom_is_stimulated(int maxinterestingness,
         return;
     }
 
+    // メッセージは _xom_message_arrays の英文か、呼び出し側から渡された
+    // 英文。ここで訳す(辞書は jtrans/xom.txt)。
     god_speaks(GOD_XOM,
-               ((interestingness > 160) ? message_array[5] :
-                (interestingness >  80) ? message_array[4] :
-                (interestingness >  60) ? message_array[3] :
-                (interestingness >  40) ? message_array[2] :
-                (interestingness >  20) ? message_array[1]
-                                        : message_array[0]));
+               jtransc((interestingness > 160) ? message_array[5] :
+                       (interestingness >  80) ? message_array[4] :
+                       (interestingness >  60) ? message_array[3] :
+                       (interestingness >  40) ? message_array[2] :
+                       (interestingness >  20) ? message_array[1]
+                                               : message_array[0]));
 }
 
 void xom_is_stimulated(int maxinterestingness, xom_message_type message_type,
@@ -480,7 +482,8 @@ static void _xom_random_spell(int tension)
 #endif
 
     your_spells(spell, power, false);
-    const string note = make_stringf("cast spell '%s'", spell_title(spell));
+    const string note = make_stringf(jtransc("cast spell '%s'"),
+                                     spell_title_jc(spell));
     take_note(Note(NOTE_XOM_EFFECT, -1, tension, note), true);
 }
 
@@ -586,7 +589,7 @@ static void _xom_give_item(object_class_type type, int subtype, int quantity = 0
 
     if (thing_created == NON_ITEM)
     {
-        god_speaks(GOD_XOM, "\"No, never mind.\"");
+        god_speaks(GOD_XOM, jtransc("\"No, never mind.\""));
         return;
     }
 
@@ -599,9 +602,9 @@ static void _xom_give_item(object_class_type type, int subtype, int quantity = 0
     if (quantity > 0)
         item.quantity = quantity;
 
-    static char gift_buf[100];
-    snprintf(gift_buf, sizeof(gift_buf), "god gift: %s",
-             item.name(DESC_PLAIN).c_str());
+    // 日本語の名前は 100 バイトに収まらないことがあるので string で持つ
+    const string gift_buf = make_stringf(jtransc("god gift: %s"),
+                                         item.name(DESC_PLAIN).c_str());
 
     // If the player is over terrain that would destroy the item, place an
     // altar here for it to land on.
@@ -1200,9 +1203,8 @@ static void _xom_send_allies(int)
     {
         god_speaks(GOD_XOM, _get_xom_speech("multiple summons").c_str());
 
-        const string note = make_stringf("summons %d friend%s",
-                                         num_actually_summoned,
-                                         num_actually_summoned > 1 ? "s" : "");
+        const string note = make_stringf(jtransc("summons %d friend(s)"),
+                                         num_actually_summoned);
         take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
     }
 }
@@ -1540,9 +1542,10 @@ static void _xom_lights_up_webs(int)
     if (webs_count > 0)
     {
         god_speaks(GOD_XOM, _get_xom_speech("lights up webs").c_str());
-        mprf("%s %s into flame!", number_in_words(webs_count).c_str(),
-              webs_count == 1 ? "web bursts" : "webs burst");
-        string note = make_stringf("lit up %d webs", webs_count);
+        mprf(jtransc(webs_count == 1 ? "%d web bursts into flame!"
+                                     : "%d webs burst into flame!"),
+             webs_count);
+        string note = make_stringf(jtransc("lit up %d webs"), webs_count);
         take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
     }
 }
@@ -1663,7 +1666,7 @@ static void _xom_harmless_flora(int)
         else
             mpr(jtrans("Toadstools sprout up around you!"));
 
-        const string note = make_stringf("made a garden");
+        const string note = jtrans("made a garden");
         take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
     }
     else
@@ -2413,8 +2416,9 @@ static void _xom_change_scenery(int)
 
     if (!effects.empty())
     {
-        take_note(Note(NOTE_XOM_EFFECT, -1, -1, ("scenery: "
-            + comma_separated_line(terse.begin(), terse.end(), ", ", ", ")).c_str()),
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1,
+            make_stringf(jtransc("scenery: %s"),
+                comma_separated_line(terse.begin(), terse.end(), "、", "、").c_str())),
             true);
         // 日本語では各文を「！」で区切って並べる
         mpr(comma_separated_line(effects.begin(), effects.end(), "！", "！")
@@ -2487,8 +2491,9 @@ static void _xom_open_and_close_doors(int)
     }
     if (!effects.empty())
     {
-        take_note(Note(NOTE_XOM_EFFECT, -1, -1, ("scenery: "
-            + comma_separated_line(terse.begin(), terse.end(), ", ", ", ")).c_str()),
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1,
+            make_stringf(jtransc("scenery: %s"),
+                comma_separated_line(terse.begin(), terse.end(), "、", "、").c_str())),
             true);
         // 日本語では各文を「！」で区切って並べる
         mpr(comma_separated_line(effects.begin(), effects.end(), "！", "！")
@@ -2811,21 +2816,12 @@ static void _xom_hyper_enchant_monster(int)
                 continue;
             }
 
-            if (apply == ENCH_DEFLECT_MISSILES || apply == ENCH_REGENERATION
-                || apply == ENCH_TOXIC_RADIANCE || apply == ENCH_MIRROR_DAMAGE
-                || apply == ENCH_SWIFT)
-            {
-                lines += make_stringf("starts %s, ", ench_name.c_str());
-            }
-            else if (apply == ENCH_DOUBLED_VIGOUR || apply == ENCH_CHAOS_LACE
-                || apply == ENCH_WARDING || apply == ENCH_PARADOX_TOUCHED)
-            {
-                lines += make_stringf("becomes %s, ", ench_name.c_str());
-            }
-            else if (apply == ENCH_EMPOWERED_SPELLS)
-                lines += make_stringf("has its spells empowered, ");
-            else
-                lines += make_stringf("looks %s, ", ench_name.c_str());
+            // 英語版は効果ごとに starts / becomes / looks を使い分けるが、日本語では
+            // 効果名(「〜している」の形)を並べる。
+            if (apply == ENCH_EMPOWERED_SPELLS)
+                parts.push_back(jtrans("[xom hyper enchant]has its spells empowered"));
+            else if (!ench_name.empty())
+                parts.push_back(ench_name);
 
             targetable[0]->add_ench(mon_enchant(apply, nullptr, time));
             buff_count++;
@@ -2857,7 +2853,7 @@ static void _xom_hyper_enchant_monster(int)
 
     const string note = make_stringf(jtransc("buffed friendly %s %d time(s)"),
                                      targetable[0]->name(DESC_PLAIN, true).c_str(),
-                                     buff_count, buff_count == 1 ? "time" : "times" );
+                                     buff_count);
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
     }
 }
@@ -2902,8 +2898,8 @@ static void _xom_mass_charm(int)
         iters++;
     }
 
-    const string note = make_stringf("charmed %d monster%s",
-                                     affected,  affected != 1 ? "s" : "");
+    const string note = make_stringf(jtransc("charmed %d monster(s)"),
+                                     affected);
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 }
 
@@ -2959,7 +2955,7 @@ static void _xom_wave_of_despair(int)
     you.strip_willpower(&you, pow, true);
     mass_enchantment(ENCH_FEAR, pow * 5);
 
-    const string note = make_stringf("spooky wave of despair");
+    const string note = jtrans("spooky wave of despair");
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 }
 
@@ -2981,8 +2977,8 @@ static void _xom_blinding_blinkitis(int)
         if (!mi->wont_attack() && !mi->is_peripheral() && !mi->stasis())
             target.push_back(*mi);
 
-    mprf(MSGCH_MONSTER_ENCHANT, "%s %s blinded and untethered in space!",
-         multimonster_name_string(target).c_str(), target.size() > 1 ? "are" : "is");
+    mprf(MSGCH_MONSTER_ENCHANT, jtransc("%s is blinded and untethered in space!"),
+         multimonster_name_string(target).c_str());
 
     for (monster *mon : target)
     {
@@ -3006,9 +3002,8 @@ static void _xom_blinding_blinkitis(int)
     draw_ring_animation(you.pos(), you.current_vision, BLUE, MAGENTA,
                         false, 50, TILE_BOLT_CORRUPTION);
 
-    const string note = make_stringf("warped sight and space for %d monster%s",
-                                     (int) target.size(),
-                                     target.size() > 1 ? "s" : "");
+    const string note = make_stringf(jtransc("warped sight and space for %d monster(s)"),
+                                     (int) target.size());
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 }
 
@@ -3048,13 +3043,11 @@ static void _xom_chaos_vex(int)
         target.push_back(*mi);
     }
 
-    mprf(MSGCH_MONSTER_ENCHANT, "%s %s interlaced with infuriating chaos!",
-         multimonster_name_string(target).c_str(),
-         target.size() > 1 ? "are" : "is");
+    mprf(MSGCH_MONSTER_ENCHANT, jtransc("%s is interlaced with infuriating chaos!"),
+         multimonster_name_string(target).c_str());
 
-    const string note = make_stringf("chaos laced + vexed %d monster%s",
-                                     (int) target.size(),
-                                     target.size() > 1 ? "s" : "");
+    const string note = make_stringf(jtransc("chaos laced + vexed %d monster(s)"),
+                                     (int) target.size());
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 }
 
@@ -3651,7 +3644,7 @@ static void _xom_player_confusion_effect(int)
     if (mons_too)
         conf_msg += jtrans("(+ monsters)");
     if (!you.can_drink())
-        conf_msg += " (+ might)";
+        conf_msg += jtrans("(+ might)");
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, conf_msg), true);
 }
 
@@ -3983,8 +3976,9 @@ static void _xom_torment(int)
         torment(nullptr, TORMENT_XOM, you.pos());
     }
 
-    const string note = make_stringf("torment%s(%d/%d hp)",
-                                      you.penance[GOD_XOM] ? " all (player " : " (",
+    const string note = make_stringf(jtransc(you.penance[GOD_XOM]
+                                             ? "torment all (player %d/%d hp)"
+                                             : "torment (%d/%d hp)"),
                                       you.hp, you.hp_max);
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 }
@@ -4087,11 +4081,10 @@ static void _xom_summon_hostiles(int)
 
     if (num_summoned > 0)
     {
-        const string note = make_stringf("summons %d hostile %s%s",
-                                         num_summoned,
-                                         shadow_creatures ? "shadow creature"
-                                                          : "chaos creature",
-                                         num_summoned > 1 ? "s" : "");
+        const string note = make_stringf(jtransc(shadow_creatures
+                                    ? "summons %d hostile shadow creature(s)"
+                                    : "summons %d hostile chaos creature(s)"),
+                                         num_summoned);
         take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 
         const string speech = _get_xom_speech("hostile monster");
@@ -4148,11 +4141,7 @@ static void _xom_send_in_clones(int)
 
     const string note = make_stringf(jtransc("summoned %d hostile illusion(s) + %d friendly illusion(s)"),
                                      hostiles_summon_count,
-                                     hostiles_summon_count == 1 ? "illusion"
-                                                                : "illusions",
-                                     friendly_summon_count,
-                                     friendly_summon_count == 1 ? "illusion"
-                                                                : "illusions");
+                                     friendly_summon_count);
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 }
 
@@ -4240,8 +4229,8 @@ static void _xom_brain_drain(int)
         }
         else
         {
-            mprf(MSGCH_WARN, "You feel nearly all of your power leaking away!");
-            const string note = make_stringf("drained mp");
+            mprf(MSGCH_WARN, jtransc("You feel nearly all of your power leaking away!"));
+            const string note = jtrans("drained mp");
             take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
         }
     }
@@ -4428,17 +4417,18 @@ static const string _player_leg_name()
     if (form_changes_anatomy())
         return you.foot_name(true);
 
+    // 日本語版: foot_name() と同じく日本語の部位名を返す
     if (you.species == SP_NAGA
         || you.species == SP_MERFOLK && you.fishtail)
     {
-        return "tail";
+        return tagged_jtrans("[body part]", "tail");
     }
     else if (you.species == SP_DJINNI)
-        return "smoke trail";
+        return tagged_jtrans("[xom body part]", "smoke trail");
     else if (you.species == SP_OCTOPODE)
-        return "tentacles";
+        return tagged_jtrans("[body part]", "tentacles");
     else
-        return "legs";
+        return tagged_jtrans("[body part]", "legs");
 }
 
 static void _xom_reaching(int)
@@ -4451,14 +4441,14 @@ static void _xom_reaching(int)
     const string legs = _player_leg_name();
 
     if (you.species == SP_POLTERGEIST || arms == legs)
-        mprf(MSGCH_DURATION, "Your %s grow incredibly long!", arms.c_str());
+        mprf(MSGCH_DURATION, jtransc("Your %s grow incredibly long!"), arms.c_str());
     else
     {
-        mprf(MSGCH_DURATION, "Your %s and %s grow incredibly long!",
+        mprf(MSGCH_DURATION, jtransc("Your %s and %s grow incredibly long!"),
                                arms.c_str(), legs.c_str());
     }
 
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "reaching"), true);
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("reaching")), true);
 }
 
 // Gives instant training in 3 random skills, strongly favoring those in which
@@ -4622,9 +4612,10 @@ static void _xom_hall_of_mirrors(int)
     }
 
     god_speaks(GOD_XOM, _get_xom_speech("mirrors").c_str());
-    mprf(MSGCH_WARN, "%s shimmers and splits into %s!",
+    // 日本語版: 数は英単語でなく数字で出す
+    mprf(MSGCH_WARN, jtransc("%s shimmers and splits into %s!"),
          orig->name(DESC_THE).c_str(),
-         number_in_words(group.size()).c_str());
+         to_string(group.size()).c_str());
 }
 
 static void _xom_make_traps(int)
@@ -4670,7 +4661,7 @@ static void _xom_make_traps(int)
     if (placed)
     {
         god_speaks(GOD_XOM, _get_xom_speech("make traps").c_str());
-        take_note(Note(NOTE_XOM_EFFECT, -1, -1, "made traps"), true);
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("made traps")), true);
     }
 }
 
@@ -5752,7 +5743,6 @@ static void _xom_good_teleport(int /*sever*/)
     if (player_in_a_dangerous_place())
         note += " (dangerous)";
 #endif
-             "");
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 }
 
@@ -5852,8 +5842,8 @@ static void _xom_chaos_reinforcements(int)
 
     if (created)
     {
-        simple_god_message(" dispatches reinforcements to the rest of the floor.", false, GOD_XOM);
-        take_note(Note(NOTE_XOM_EFFECT, -1, -1, "chaos reinforcements"), true);
+        simple_god_message(jtransc(" dispatches reinforcements to the rest of the floor."), false, GOD_XOM);
+        take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("chaos reinforcements")), true);
     }
 }
 
@@ -5951,11 +5941,11 @@ static void _xom_duel(int)
     // to avoid being *too* mean.
     if (!harmless && you.hp * 2 < you.hp_max)
     {
-        god_speaks(GOD_XOM, "Xom even heals you! (How generous.)");
+        god_speaks(GOD_XOM, jtransc("Xom even heals you! (How generous.)"));
         you.heal((you.hp_max * 2 / 3) - you.hp);
     }
 
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "duel"), true);
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("duel")), true);
 }
 
 /// Place a one-tile chaos cloud on the player, with minor spreading.
@@ -5964,7 +5954,7 @@ static void _xom_chaos_cloud(int /*sever*/)
     const int lifetime = 3 + random2(12) * 3;
     const int spread_rate = random_range(5,15);
     place_cloud(CLOUD_CHAOS, you.pos(), lifetime, nullptr, spread_rate);
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "chaos cloud"),
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("chaos cloud")),
               true);
     god_speaks(GOD_XOM, _get_xom_speech("cloud").c_str());
 }
@@ -6077,16 +6067,17 @@ static void _xom_floor_lock(int)
     }
 
     god_speaks(GOD_XOM, _get_xom_speech("floor lock").c_str());
-    mpr("Xom locks all of the stairs on the floor! (Kill monsters to unlock them again.)");
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "floor lock"), true);
+    mpr(jtrans("Xom locks all of the stairs on the floor! (Kill monsters to unlock them again.)"));
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("floor lock")), true);
     you.props[XOM_FLOOR_LOCK_TIME_KEY] = you.elapsed_time + 1000;
 }
 
 static void _xom_minibane(int)
 {
     god_speaks(GOD_XOM, _get_xom_speech("suffering").c_str());
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "minibane"), true);
-    add_bane(NUM_BANES, "Xom's whimsy", 0, 20);
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("minibane")), true);
+    // 理由はノートにそのまま出るので訳して渡す
+    add_bane(NUM_BANES, jtrans("Xom's whimsy"), 0, 20);
     more();
 }
 
@@ -6226,42 +6217,45 @@ static void _xom_cleaving()
 
     const item_def* const weapon = you.weapon();
     bool can_plural = false;
-    const string wpn_name = weapon ? weapon->name(DESC_YOUR).c_str()
-                                   : make_stringf("your bare %s", you.hand_name(true, &can_plural).c_str()).c_str();
-    const char* suffix = can_plural ? "them" : "it";
+    // 日本語版: 動詞の活用と it / them は不要なので、武器名だけを入れる
+    const string wpn_name = weapon ? weapon->name(DESC_YOUR)
+                                   : make_stringf(jtransc("your bare %s"),
+                                         you.hand_name(true, &can_plural).c_str());
     string msg;
 
     switch (brand)
     {
         default:
         case SPWPN_CONCUSSION:
-            msg = make_stringf("%s %s dense and you feel ready to concuss everything with %s.",
-                               wpn_name.c_str(), conjugate_verb("grow", can_plural).c_str(), suffix);
+            msg = make_stringf(jtransc("%s grows dense and you feel ready to concuss everything with it."),
+                               wpn_name.c_str());
             break;
 
         case SPWPN_SUNDERING:
-            msg = make_stringf("%s %s sharply and you feel ready to sunder everything with %s.",
-                               wpn_name.c_str(), conjugate_verb("glint", can_plural).c_str(), suffix);
+            msg = make_stringf(jtransc("%s glints sharply and you feel ready to sunder everything with it."),
+                               wpn_name.c_str());
             break;
 
         case SPWPN_ENTANGLING:
-            msg = make_stringf("Vines sprout from %s and you feel ready to entangle everything with %s.",
-                               wpn_name.c_str(), suffix);
+            msg = make_stringf(jtransc("Vines sprout from %s and you feel ready to entangle everything with it."),
+                               wpn_name.c_str());
             break;
 
         case SPWPN_REBUKE:
-            msg = make_stringf("%s %s with scorn and you feel ready to rebuke everything with %s.",
-                               wpn_name.c_str(), conjugate_verb("quiver", can_plural).c_str(), suffix);
+            msg = make_stringf(jtransc("%s quivers with scorn and you feel ready to rebuke everything with it."),
+                               wpn_name.c_str());
             break;
 
         case SPWPN_VALOUR:
-            msg = make_stringf("%s %s with valour and you feel ready to face down everything with %s.",
-                               wpn_name.c_str(), conjugate_verb("gleam", can_plural).c_str(), suffix);
+            msg = make_stringf(jtransc("%s gleams with valour and you feel ready to face down everything with it."),
+                               wpn_name.c_str());
     }
 
     mpr(msg);
 
-    string note = make_stringf("blessing of cleaving (%s)", brand_type_name(brand, false));
+    // status.cc の同じ英文と訳し分けられるようにタグを付ける
+    string note = make_stringf(jtransc("[xom note]blessing of cleaving (%s)"),
+                               tagged_jtransc("[item adj terse]", brand_type_name(brand, true)));
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
 }
 
@@ -6332,11 +6326,12 @@ static void _xom_eisegesis()
     spell_type spell = choices[random2(choices.size())];
 
     god_speaks(GOD_XOM, _get_xom_speech("eisegesis").c_str());
-    mprf(MSGCH_DURATION, "Xom grants you chaotic knowledge of %s.", spell_title(spell));
+    mprf(MSGCH_DURATION, jtransc("Xom grants you chaotic knowledge of %s."), spell_title_jc(spell));
 
     you.props[EISEGESIS_SPELL] = spell;
 
-    const string msg = make_stringf("blessing of eisegesis (%s)", spell_title(spell));
+    const string msg = make_stringf(jtransc("[xom note]blessing of eisegesis (%s)"),
+                                    spell_title_jc(spell));
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, msg), true);
 
     you.attribute[ATTR_XOM_BLESSING] = XOM_BLESSING_CHAOS_EISEGESIS;
@@ -6378,20 +6373,21 @@ static void _xom_guardian()
                     ? make_name()
                     : do_mon_name_replacements(getRandMonNameString("bland name"));
 
-    string other_name = "Other ";
-    string other_other_name = "Other Other ";
+    // 名前の前に付ける語(日本語版は訳を付ける。訳には空白を入れない)
+    string other_name = tagged_jtrans("[xom guardian]", "Other ");
+    string other_other_name = tagged_jtrans("[xom guardian]", "Other Other ");
 
     // Smaller chance for other name prefixes
     switch (random2(5))
     {
         case 0:
-            other_name = "Not-";
-            other_other_name = "Not-Not-";
+            other_name = tagged_jtrans("[xom guardian]", "Not-");
+            other_other_name = tagged_jtrans("[xom guardian]", "Not-Not-");
             break;
 
         case 1:
-            other_name = "Cooler ";
-            other_other_name = "Even Cooler ";
+            other_name = tagged_jtrans("[xom guardian]", "Cooler ");
+            other_other_name = tagged_jtrans("[xom guardian]", "Even Cooler ");
             break;
     }
     for (int i = 0; i < count; ++i)
@@ -6425,16 +6421,17 @@ static void _xom_guardian()
         if (made_count > 1)
         {
             god_speaks(GOD_XOM, _get_xom_speech("guardian summon plural").c_str());
-            mprf("Xom grants you %s devoted guardians.", number_in_words(made_count).c_str());
+            // 日本語版: 数は英単語でなく数字で出す
+            mprf(jtransc("Xom grants you %s devoted guardians."), to_string(made_count).c_str());
         }
         else
         {
             god_speaks(GOD_XOM, _get_xom_speech("guardian summon").c_str());
-            mpr("Xom grants you a devoted guardian.");
+            mpr(jtrans("Xom grants you a devoted guardian."));
         }
     }
 
-    const string note = make_stringf("blessing of guardians: %d %s",
+    const string note = make_stringf(jtransc("blessing of guardians: %d %s"),
                                      made_count,
                                      mons_type_name(mon_type, DESC_PLAIN).c_str());
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, note), true);
@@ -6456,8 +6453,9 @@ static void _xom_spellstride()
 
     you.props[XOM_SPELLSTRIDE_SPELL] = spell;
 
-    string zname = zap_name(spell_to_zap(spell));
-    zname = replace_all(zname, "bolt of ", "");
+    // 日本語版: 「〜の矢」の訳から「の矢」を外して「〜で強化した」に入れる
+    string zname = zap_name_j(zap_name(spell_to_zap(spell)));
+    zname = replace_all(zname, "の矢", "");
 
     string xomspeak = _get_xom_speech("spellstride");
     xomspeak = replace_all(xomspeak, "@feet@", you.foot_name(true));
@@ -6465,9 +6463,10 @@ static void _xom_spellstride()
 
     god_speaks(GOD_XOM, xomspeak.c_str());
 
-    mprf("You manifest living %s spells as you rampage.", lowercase_string(spell_title(spell)).c_str());
+    mprf(jtransc("You manifest living %s spells as you rampage."), spell_title_jc(spell));
 
-    const string msg = make_stringf("blessing of spellstride (%s)", spell_title(spell));
+    const string msg = make_stringf(jtransc("[xom note]blessing of spellstride (%s)"),
+                                    spell_title_jc(spell));
     take_note(Note(NOTE_XOM_EFFECT, -1, -1, msg), true);
 }
 
@@ -6476,9 +6475,9 @@ static void _xom_mannequins()
     you.attribute[ATTR_XOM_BLESSING] = XOM_BLESSING_MANNEQUINS;
 
     god_speaks(GOD_XOM, _get_xom_speech("mannequin").c_str());
-    mprf("Xom raises dopplegangers of enemies you slay.");
+    mpr(jtrans("Xom raises dopplegangers of enemies you slay."));
 
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "blessing of mannequins"), true);
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("[xom note]blessing of mannequins")), true);
 }
 
 static void _xom_battleshape()
@@ -6487,9 +6486,9 @@ static void _xom_battleshape()
     you.duration[DUR_XOM_BATTLESHAPE_COOLDOWN] = 0;
 
     god_speaks(GOD_XOM, _get_xom_speech("battleshape").c_str());
-    mprf("A polyhedron of chaotic magic now fights alongside you.");
+    mpr(jtrans("A polyhedron of chaotic magic now fights alongside you."));
 
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "blessing of battleshape"), true);
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("[xom note]blessing of battleshape")), true);
 }
 
 static void _xom_protean()
@@ -6497,9 +6496,9 @@ static void _xom_protean()
     you.attribute[ATTR_XOM_BLESSING] = XOM_BLESSING_PROTEAN;
 
     god_speaks(GOD_XOM, _get_xom_speech("protean").c_str());
-    mpr("Your body ripples with infinite possibility.");
+    mpr(jtrans("Your body ripples with infinite possibility."));
 
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "blessing of protean form"), true);
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("[xom note]blessing of protean form")), true);
 }
 
 static void _xom_sneaky()
@@ -6507,9 +6506,9 @@ static void _xom_sneaky()
     you.attribute[ATTR_XOM_BLESSING] = XOM_BLESSING_SNEAKY;
 
     god_speaks(GOD_XOM, _get_xom_speech("sneaky").c_str());
-    mpr("You feel like a master of disguise.");
+    mpr(jtrans("You feel like a master of disguise."));
 
-    take_note(Note(NOTE_XOM_EFFECT, -1, -1, "sneaky"), true);
+    take_note(Note(NOTE_XOM_EFFECT, -1, -1, jtrans("[xom note]sneaky")), true);
 }
 
 static void _xom_disguise(monster* observer)
@@ -6519,18 +6518,18 @@ static void _xom_disguise(monster* observer)
     switch (random2(4))
     {
         case 0:
-            msg = "You disguise yourself as a nondescript pile of rubble";
+            msg = tagged_jtrans("[xom disguise]", "a nondescript pile of rubble");
             tile = random_choose(TILEP_MONS_DISGUISE_RUBBLE_1,
                                  TILEP_MONS_DISGUISE_RUBBLE_2);
             break;
 
         case 1:
-            msg = "You disguise yourself as a common bush";
+            msg = tagged_jtrans("[xom disguise]", "a common bush");
             tile = TILEP_MONS_DISGUISE_BUSH;
             break;
 
         case 2:
-            msg = "You disguise yourself as a convenient statue";
+            msg = tagged_jtrans("[xom disguise]", "a convenient statue");
             tile = random_choose(TILEP_MONS_DISGUISE_STATUE_HERO,
                                  TILEP_MONS_DISGUISE_STATUE_HORSE,
                                  TILEP_MONS_DISGUISE_STATUE_IMP,
@@ -6540,7 +6539,7 @@ static void _xom_disguise(monster* observer)
             break;
 
         case 3:
-            msg = "You disguise yourself as an ordinary barrel";
+            msg = tagged_jtrans("[xom disguise]", "an ordinary barrel");
             if (you.body_size(PSIZE_BODY) >= SIZE_LARGE)
                 tile = TILEP_MONS_DISGUISE_BARREL_LARGE;
             else if (you.body_size(PSIZE_BODY) < SIZE_MEDIUM)
@@ -6550,9 +6549,10 @@ static void _xom_disguise(monster* observer)
             break;
     }
 
-    mprf("%s to avoid %s notice.",
-         msg.c_str(),
-         observer->name(DESC_ITS).c_str());
+    // 日本語版: 「〜の注意を逃れるため」を先に置くので引数の順を入れ替える
+    mprf(jtransc("To avoid %s notice, you disguise yourself as %s."),
+         observer->name(DESC_ITS).c_str(),
+         msg.c_str());
     you.duration[DUR_DISGUISED] = random_range(80, 130);
     you.props[XOM_DISGUISE_APPEARANCE_KEY].get_int() = tile;
 
@@ -6654,11 +6654,11 @@ void xom_end_disguise(bool force)
 
     if (!observer)
     {
-        mprf(MSGCH_DURATION, "With no witnesses left, you stow your disguise for future use.");
+        mprf(MSGCH_DURATION, jtransc("With no witnesses left, you stow your disguise for future use."));
         return;
     }
 
-    mprf(MSGCH_DURATION, "Your disguise falls apart.");
+    mprf(MSGCH_DURATION, jtransc("Your disguise falls apart."));
 
     you.props[XOM_DISGUISE_RECOVERY_KEY] = random_range(120, 170);
 
@@ -6720,24 +6720,25 @@ string xom_remove_blessing()
     switch (you.attribute[ATTR_XOM_BLESSING])
     {
         case XOM_BLESSING_CLEAVE:
-            msg = "Your cleaving frenzy subsides.";
+            msg = jtrans("Your cleaving frenzy subsides.");
             you.props.erase(XOM_CLEAVE_BRAND_KEY);
             break;
 
         case XOM_BLESSING_CHAOS_EISEGESIS:
-            msg = make_stringf("Your divinely inspired misunderstanding of %s fades.",
-                    spell_title(static_cast<spell_type>(you.props[EISEGESIS_SPELL].get_int())));
+            msg = make_stringf(jtransc("Your divinely inspired misunderstanding of %s fades."),
+                    spell_title_jc(static_cast<spell_type>(you.props[EISEGESIS_SPELL].get_int())));
             you.props.erase(EISEGESIS_SPELL);
             break;
 
         case XOM_BLESSING_GUARDIAN:
-            msg = make_stringf("Xom sends your guardian%s elsewhere.",
-                               xom_guardians.size() > 1 ? "s" : "");
+            msg = jtrans(xom_guardians.size() > 1
+                         ? "Xom sends your guardians elsewhere."
+                         : "Xom sends your guardian elsewhere.");
             xom_remove_guardians();
             break;
 
         case XOM_BLESSING_MANNEQUINS:
-            msg = "Xom cuts the strings.";
+            msg = jtrans("Xom cuts the strings.");
             for (monster_iterator mi; mi; ++mi)
                 if (mi->was_created_by(MON_SUMM_XOM_MANNEQUIN))
                     monster_die(**mi, KILL_TIMEOUT, NON_MONSTER);
@@ -6748,20 +6749,21 @@ string xom_remove_blessing()
         case XOM_BLESSING_BATTLESHAPE:
         {
             monster* mon = find_chaos_battleshape();
-            msg = make_stringf("You no longer feel a connection to %s.",
-                               mon ? mon->name(DESC_THE).c_str() : "your battlecube");
+            msg = make_stringf(jtransc("You no longer feel a connection to %s."),
+                               mon ? mon->name(DESC_THE).c_str()
+                                   : jtransc("your battlecube"));
             if (mon)
                 monster_die(*mon, KILL_RESET, NON_MONSTER);
         }
         break;
 
         case XOM_BLESSING_PROTEAN:
-            msg = "Your body no longer feels quite so unstable.";
+            msg = jtrans("Your body no longer feels quite so unstable.");
             you.duration[DUR_XOM_PROTEAN_COOLDOWN] = 0;
             break;
 
         case XOM_BLESSING_SNEAKY:
-            msg = "You feel abruptly conspicuous.";
+            msg = jtrans("You feel abruptly conspicuous.");
             xom_end_disguise();
             break;
 

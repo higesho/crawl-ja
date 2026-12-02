@@ -9,6 +9,7 @@
 
 #include "act-iter.h"
 #include "coordit.h"
+#include "database.h"
 #include "defines.h"
 #include "env.h"
 #include "fixedarray.h"
@@ -135,7 +136,7 @@ static monster* _try_to_reveal_lurker(lurker_data& lurker)
 
     if (you.can_see(*real_mon))
     {
-        string msg = make_stringf(" warns you of the presence of a lurking %s.",
+        string msg = make_stringf(jtransc(" warns you of the presence of a lurking %s."),
                                     real_mon->name(DESC_PLAIN).c_str());
         simple_god_message(msg.c_str());
     }

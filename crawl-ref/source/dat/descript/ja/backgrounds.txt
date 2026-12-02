@@ -74,8 +74,9 @@ Hedge Wizard
 Hunter
 
 # en:
-#   Hunters carry a shortbow, light armour and a scroll of butterflies.
-狩人はショートボウ、軽鎧、蝶の巻物を携えている。
+#   Hunters carry a shortbow, light armour, two scrolls of poison and a scroll of
+#   butterflies.
+狩人はショートボウ、軽鎧、2枚の毒の巻物、蝶の巻物を携えている。
 %%%%
 Ice Elementalist
 
@@ -87,9 +88,10 @@ Ice Elementalist
 Monk
 
 # en:
-#   Monks start with a simple weapon of their choice, an orb of light, and a potion
-#   of divine ambrosia, and gain additional piety with the first god they worship.
-修行僧は好みの簡素な武器、光のオーブ、アンブロシアの薬を持って出発し、最初に崇拝する神に対して付加的な信仰心を得る。
+#   Monks start with a simple weapon of their choice, an orb of light, a potion
+#   of divine ambrosia, a potion of enlightenment, and gain additional piety with
+#   the first god they worship.
+修行僧は好みの簡素な武器、光のオーブ、アンブロシアの薬、悟りの薬を持って出発し、最初に崇拝する神に対して付加的な信仰心を得る。
 %%%%
 Necromancer
 
@@ -179,4 +181,19 @@ Alchemist
 #   Alchemists start with the Poisonous Vapours spell, and their magic is very
 #   effective against foes susceptible to poison.
 錬金術師は有毒の蒸気の呪文を持って出発し、その魔法は毒の効く敵に対してとても効果的だ。
+%%%%
+Mystic
+
+# en:
+#   Mystics transform their bodies with talismans to be more attuned with magic.
+#   Their spells require mobility in combat, but can tap into all four elements.
+神秘家はタリスマンで肉体を変身させ、魔法とより深く通じ合う。その呪文は戦闘中に動き回ることを求めるが、四大元素すべての力を引き出すことができる。
+%%%%
+Stalker
+
+# en:
+#   Stalkers transform their bodies with talismans to better deceive and debilitate
+#   their enemies. Eventually they can even transform potions into sprays of harmful
+#   clouds.
+追跡者はタリスマンで肉体を変身させ、敵を欺き弱らせることに長ける。やがては薬を有害な雲の噴霧に変えることさえできるようになる。
 %%%%

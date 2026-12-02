@@ -449,7 +449,8 @@ static void _handle_encounter_messages(const vector<monster*> monsters,
                             _describe_monsters_from_species(species).c_str());
     }
     else if (sc == SC_LURKER_AMBUSH)
-        out << _describe_monsters_from_species(species) << " ambushes you!";
+        out << make_stringf(jtransc("%s ambushes you!"),
+                            _describe_monsters_from_species(species).c_str());
     else
     {
         out << make_stringf(jtransc("You encounter %s."),
@@ -709,8 +710,9 @@ void seen_monster(monster* mons, bool do_encounter_message)
         && coinflip()
         && mons->get_experience_level() >= random2(you.experience_level))
     {
-        mprf(MSGCH_GOD, GOD_GOZAG, "Gozag grants %s a complimentary blessing in "
-                                   "exchange for %s services.",
+        // 訳では代名詞を使わない(2 つ目の %s は訳に無い)
+        mprf(MSGCH_GOD, GOD_GOZAG, jtransc("Gozag grants %s a complimentary blessing in "
+                                   "exchange for %s services."),
                 mons->name(DESC_THE).c_str(),
                 mons->pronoun(PRONOUN_POSSESSIVE).c_str());
         gozag_incite(mons);

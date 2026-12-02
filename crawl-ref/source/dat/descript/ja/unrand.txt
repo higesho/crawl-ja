@@ -201,12 +201,11 @@ greatsling "Punk"
 longbow "Zephyr"
 
 # en:
-#   This bow was woven from the air itself by Eiolaiphi the air mage as a gift for
-#   one of the children of Uskayaw. The bow can be pulled with incredible speed,
-#   and it launches swift and true. It is also nearly indestructible, which is
-#   fortunate given that the original owner was ripped to pieces by jealous
-#   celebrants.
-風の魔術師エイオライフィが、ウスカヤーの子らのひとりへの贈り物として大気そのものから編み上げた弓だ。信じられないほどの速さで引くことができ、矢は速く正確に飛ぶ。また、ほとんど壊れることがない。最初の持ち主が嫉妬に駆られた祝祭の参加者たちに八つ裂きにされたことを思えば、幸いなことである。
+#   A golden bow, strung with a lock of hair from the West Wind themselves. Tales
+#   say it was crafted as a gift to an unrequited love and even centuries after their
+#   untimely death, one can still feel longing carried on the gentle breeze that
+#   surrounds its wielder.
+金色の弓で、西風その人の髪の房が弦として張られている。叶わぬ恋の相手への贈り物として作られたと伝えられ、その相手が早すぎる死を迎えてから何世紀もたった今でも、使い手を包むそよ風に乗って、思慕の念が感じられるという。
 %%%%
 giant club "Skullcrusher"
 
@@ -670,8 +669,9 @@ obsidian axe
 # en:
 #   An axe with a powerful curse placed on it by one of the lords of Pandemonium,
 #   so that unsuspecting adventurers would unleash demons into this world. Beware,
-#   for it has ways of taking its wielder under its command...
-パンデモニウムの王のひとりによって強力な呪いをかけられた斧で、不用心な冒険者がこの世に悪魔を解き放つよう仕組まれている。用心せよ、この斧には使い手を意のままにする術があるのだから……
+#   for it has ways of mesmerising its wielder, no matter how clear and focused
+#   their mind...
+パンデモニウムの王のひとりによって強力な呪いをかけられた斧で、不用心な冒険者がこの世に悪魔を解き放つよう仕組まれている。用心せよ、どれほど澄みきって集中した心の持ち主であろうと、この斧には使い手を魅了する術があるのだから……
 %%%%
 consecrated labrys
 
@@ -1152,4 +1152,164 @@ crown of vainglory
 #   could feel immodest wearing. It grants its wearer a regal aura the match of any
 #   in heaven and also a great deal of unearned confidence.
 王でさえ身につけるのが気恥ずかしくなるほどの、金細工と煌めく宝石でできた豪奢な王冠だ。着用者に天上の誰にも引けを取らない王者の風格と、身の丈に合わない大いなる自信を授ける。
+%%%%
+partisan of Prune
+
+# en:
+#   The partisan of Prune carries a terrible and insidious curse. Unless its wielder
+#   maintains firm self-control, they are doomed to undergo a horrifying (albeit
+#   temporary) transformation. This is normally trivial to resist, but incapacitated
+#   wielders are certain to succumb, finding themselves nightmarishly purple, squishy,
+#   and delicious. They can take comfort in learning that it's surprisingly hard to
+#   injure a giant prune.
+プルーンのパルチザンには恐ろしく陰湿な呪いがかかっている。使い手が強い自制心を保っていなければ、おぞましい(一時的なものではあるが)変身を遂げる運命にある。普段なら抵抗するのはたやすいが、行動不能になった使い手は必ず屈してしまい、気がつけば悪夢のように紫色で、ぶよぶよで、おいしそうな姿になっている。巨大なプルーンを傷つけるのは驚くほど難しいと知れば、少しは慰めになるだろう。
+%%%%
+amulet of Tranquillity
+
+# en:
+#   A pendant made of purest jade. It grants its wearer immense willpower and
+#   mental fortitude.
+最も純粋な翡翠で作られたペンダントだ。着用者に計り知れない意志力と精神の強さを授ける。
+%%%%
+ghost crab claws
+
+# en:
+#   A large pair of ghostly claws fashioned into gloves by a fenstrider coven for
+#   use in necromantic rites. The magically inclined and pugilistically favoured
+#   alike may grasp their connection with the spirits of the dead, but these pincers
+#   make grasping anything else an exercise in frustration.
+#
+#   (This item prohibits the use of a weapon or shield while equipped.)
+沼渡りの魔女の一団が死霊術の儀式に用いるため、手袋に仕立てた大きな一対の幽霊の鋏だ。魔術の心得がある者も、拳で戦うのを好む者も、これを通じて死者の霊とのつながりをつかむことができるだろう。だが、この鋏で他の何かをつかもうとすれば、苛立たしい思いをするばかりだ。
+
+(これを装備している間は、武器や盾を使うことができない。)
+%%%%
+swamp witch's dragon scales
+
+# en:
+#   A flamboyant suit of ancient armour that has led to many minor schisms between
+#   historians, as it is uncertain whether it was made from some renowned witch's
+#   pet dragon, or her frequent prey, or from her own non-human body itself.
+#   Regardless of its origins, the magic woven into it freely rains toxins all
+#   over its bearer's especially misfortunate foes.
+派手な古代の鎧で、歴史家たちの間にいくつもの小さな分裂を招いてきた。名高いある魔女のペットのドラゴンから作られたのか、彼女がたびたび狩った獲物から作られたのか、それとも人ならざる彼女自身の体から作られたのか、定かでないからだ。その起源はどうあれ、織り込まれた魔法は、着用者の格別に不運な敵たちに惜しみなく毒を降り注ぐ。
+%%%%
+athame "Fimbulwinter"
+
+# en:
+#   An instrument of terror crafted by some of Qazlal's most infamous prophets,
+#   meant to coax forth a three-year winter preceding the end of time. Those chilled
+#   by its wielder will feel fate's icy grip upon their throat.
+#
+#   As with all athames, blows made with it against those suffering baleful negative
+#   statuses (other than poison) have increased base damage.
+クァズラルの最も悪名高い預言者たちによって作られた恐怖の道具で、時の終わりに先立つ三年続く冬を呼び起こすためのものだ。使い手に凍えさせられた者は、運命の凍てつく手に喉をつかまれるのを感じるだろう。
+
+すべてのアサメイと同様に、(毒以外の)忌まわしい悪い状態にある相手への攻撃は、基本ダメージが増える。
+%%%%
+fire dragon occultist's scales
+
+# en:
+#   The resonating scales of the great fire-breathing dragon Zmysua, an ancient
+#   occultist fond of debilitation and devastation. Her loving rivalry with the
+#   elder dragon arcanist Yntzoia was legendarily destructive, and led to the both
+#   of them seeking out endless mystic augmentations to triumph over one another-
+#   even now, these scales still hum with thirst to confront what remains of their
+#   opposite beyond death.
+偉大な火を吐く竜ズミスアの、共鳴する鱗。彼女は衰弱と破壊を好んだ古の呪術師だった。年長の竜の秘術師インツォイアとの愛ある競い合いは伝説的なまでに破壊的で、二頭はともに相手を打ち負かそうと、果てしなく神秘の強化を追い求めた。今なお、この鱗は死の向こうに残る相手の名残と対決したいという渇望に唸りを上げている。
+%%%%
+ice dragon arcanist's scales
+
+# en:
+#   The thrumming scales of the great frost-breathing dragon Yntzoia, an ancient
+#   arcanist fond of spectacle and destruction. Her tumultous relationship with the
+#   elder dragon occultist Zmysua was quite infamous, and led to the both of them
+#   seeking out endless mystic augmentations seeking more time for reconciliation-
+#   even now, these scales still reverberate with hunger to return to what remains
+#   of their opposite beyond death.
+偉大な冷気を吐く竜インツォイアの、脈打つ鱗。彼女は見世物と破壊を好んだ古の秘術師だった。年長の竜の呪術師ズミスアとの波乱に満ちた関係は悪名高く、二頭はともに和解のための時間を求めて、果てしなく神秘の強化を追い求めた。今なお、この鱗は死の向こうに残る相手の名残のもとへ帰りたいという飢えに震えている。
+%%%%
+giant spiked club "Carina at Dusk"
+
+# en:
+#   Even the trolls have their share of nature poets, glassy-eyed dreamers, and
+#   starving artists. This is the masterwork of one such restless soul, a paean to
+#   the heavens far above.
+トロルにも自然詩人や、うつろな目をした夢想家や、飢えた芸術家はいる。これはそうした落ち着かぬ魂のひとりが生んだ傑作であり、はるか頭上の天への賛歌である。
+%%%%
+coolibah bardiche
+
+# en:
+#   A massive polearm hewn in one piece from a coolibah tree. Its blade is no less
+#   sharp for being made of wood, and those caught in its enchanted branches will
+#   soon find themselves at home in the bog from which this deadly weapon sprouted.
+クーリバーの木を一本まるごと削り出して作られた、巨大な長柄武器だ。刃は木でできているからといって鋭さに劣るわけではなく、その魔法のかかった枝に捕らえられた者は、ほどなくこの恐るべき武器が芽吹いた沼地に身を落ち着けることになるだろう。
+%%%%
+staff of Five Virtues
+
+# en:
+#   The staff of a venerable master monk who drove away her foes as easily as her
+#   attachments and (so the legend says) eventually transcended life and death
+#   altogether. A worthy wielder may unlock the staff's great potential, provided
+#   they follow its former owner's peculiar ideas of balance and comportment.
+高名な老師である尼僧の杖。彼女は執着を断つのと同じくらいたやすく敵を退け、(伝説によれば)ついには生と死をも完全に超越したという。ふさわしい使い手は、かつての持ち主の独特な均衡と立ち居振る舞いの考え方に従う限り、この杖の大いなる潜在能力を引き出せるだろう。
+%%%%
+Stagehand's Sword
+
+# en:
+#   An unassuming sword resembling a prop weapon for theatrical use. But behold!
+#   A twist here, a press there, and the real blade springs forth; glittering,
+#   wicked, murderous. Has it killed before? If so, it left no witnesses. Shall it
+#   kill for you? If you're sly enough, it will do just as you like.
+芝居で使う小道具の武器に似た、目立たない剣だ。だが見よ！ ここをひねり、そこを押せば、本物の刃が飛び出す。きらめき、邪悪で、血に飢えた刃が。これはかつて人を殺したことがあるのか？ もしそうなら、目撃者は残さなかった。あなたのために殺してくれるだろうか？ あなたが十分に狡猾なら、思いのままに働いてくれるだろう。
+%%%%
+Hana's Scimitar
+
+# en:
+#   The favored sword of one of the battlemage Yara's most illustrious pupils, an
+#   alleged demigoddess who often boasted that one spell and one slash were enough
+#   to settle any battle. Indeed, all of her duels ended in just such a fashion,
+#   including her last.
+戦闘魔術師ヤーラの最も名高い弟子のひとりが愛用した剣だ。彼女は半神であると噂され、どんな戦いも呪文一つと斬撃一つで決着がつくとよく豪語していた。実際、彼女の決闘はすべてそのとおりの形で終わった。最後の決闘も含めて。
+%%%%
+arcane splint mail
+
+# en:
+#   A truly ancient set of armour designed for maximum protection and flexibility.
+#   Evidently intended for use by mounted hexslingers, its magic wards and sigils
+#   are in a hopeless state of disrepair. Nevertheless, some traces of their power
+#   still remain.
+最大限の防御と柔軟性を目指して設計された、まさに太古の鎧だ。明らかに騎乗して呪術を放つ者たちのためのものだが、その魔法の護りと印章はどうしようもなく傷んでいる。それでも、その力の名残はいくらか残っている。
+%%%%
+bone dragon armour
+
+# en:
+#   The half-stitched, or half-unstitched, torso of a bone dragon, fashioned (if one
+#   may call it that) into a truly wretched piece of armour. Its jagged bones seem
+#   to pulse with unlife, awaiting the command of some unholy master.
+半ば縫い合わされた、あるいは半ばほどかれた骸骨ドラゴンの胴体を、(そう呼べるならだが)実にみすぼらしい鎧に仕立てたものだ。そのぎざぎざの骨は不死の命に脈打ち、どこかの不浄な主の命令を待っているように見える。
+%%%%
+Forgewarden's cuirass
+
+# en:
+#   A bronze chestpiece of masterful make. It is etched all over with religious
+#   imagery, but the focus of the scene is obscured by a great dark stain {{
+#       if you.can_smell() then
+#           return "that smells strongly "
+#       end
+#   }}of ashes and salt. It seems somehow blasphemous to wear.
+見事な作りの青銅の胸当てだ。一面に宗教的な図像が刻まれているが、場面の中心は灰と塩の{{
+    if you.can_smell() then
+        return "強い匂いがする"
+    end
+}}大きな黒い染みに覆い隠されている。身につけるのはどこか冒涜的に思える。
+%%%%
+boreal bulwark
+
+# en:
+#   A towering wall of ancient tamarack and patterned steel, said to have been
+#   quenched in the sweat of the North Wind itself. Despite its weight, those who
+#   carry it find their steps bolstered by bracing gusts and given the strength to
+#   endure even the toughest hardships.
+古いカラマツと紋様入りの鋼でできた、そびえ立つ壁のような盾だ。北風そのものの汗で焼き入れされたと言われる。その重さにもかかわらず、これを持つ者の足取りは身の引き締まる突風に支えられ、最も過酷な苦難にさえ耐える力を与えられる。
 %%%%

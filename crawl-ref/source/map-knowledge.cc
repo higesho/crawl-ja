@@ -812,7 +812,7 @@ void invis_monster_knowledge::suppress_invis_warning()
     }
 
     if (did_work)
-        mpr("Marking recently encountered invisible creatures as non-dangerous.");
+        mpr(jtrans("Marking recently encountered invisible creatures as non-dangerous."));
 }
 
 // Are there any known-invisible monsters which the player doesn't currently

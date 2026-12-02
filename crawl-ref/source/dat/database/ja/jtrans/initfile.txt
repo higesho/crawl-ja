@@ -292,3 +292,7 @@ Command '%s' can't be bound to a gamepad button
 
 コマンド '%s' はゲームパッドのボタンに割り当てられない
 %%%%
+Bad longwalk_range: "%s" (expected los, visible, unlimited, or a positive number)
+
+longwalk_range が不正: "%s" (los、visible、unlimited、または正の数を指定する)
+%%%%

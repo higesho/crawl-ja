@@ -815,7 +815,7 @@ tutorial4 memorise2
 #   After forgetting one of your old spells to make space, memorise this new spell
 #   with <input>$cmd[CMD_MEMORISE_SPELL]</input><localtiles> or by
 #   <input>clicking</input> on the memorisation tab and selecting the spell
-#   tile</localtiles>. Then try your new spell and summon some demonic allies!
+#   tile</localtiles>. Then try your new spell and summon a demonic ally!
 古い呪文をひとつ忘れて空きを作ったら、<input>$cmd[CMD_MEMORISE_SPELL]</input>を押<localtiles>すか、
 呪文記憶タブを<input>クリック</input>して呪文のアイコンを選択</localtiles>して、この新しい呪文を記憶してください。
 そして新しい呪文を試して、悪魔の味方を召喚してみましょう!
@@ -832,14 +832,14 @@ tutorial4 displace_allies
 tutorial4 order_allies
 
 # en:
-#   Try to let your allies do the killing! If necessary, you can order them about
+#   Try to let your ally do the killing! If necessary, you can order it about
 #   with <input>$cmd[CMD_SHOUT]</input>. Before opening this gate, you may want to
-#   wait with <input>$cmd[CMD_WAIT]</input> until your allies have caught
-#   up with you. Your summons will only stick around for a short time, so don't
-#   wait too long, or summon some new ones before starting a fight.
+#   wait with <input>$cmd[CMD_WAIT]</input> until your ally has caught up with you.
+#   Your summons will only stick around for a short time, so don't wait too long,
+#   or refresh your summon by casting it again before starting a fight.
 味方に敵を倒させてみましょう! 必要であれば、<input>$cmd[CMD_SHOUT]</input>で味方に命令することができます。
 この門を開ける前に、<input>$cmd[CMD_WAIT]</input>で待機して、味方があなたに追いつくのを待つとよいでしょう。
-召喚したものは短い時間しかとどまらないので、待ちすぎないようにするか、戦闘を始める前に新しく召喚し直しましょう。
+召喚したものは短い時間しかとどまらないので、待ちすぎないようにするか、戦闘を始める前に呪文を唱え直して召喚し直しましょう。
 %%%%
 tutorial4 heavy_armour
 

@@ -759,7 +759,7 @@ static MenuEntry* _item_menu_gen(char letter, const string &str, string &key)
 static MenuEntry* _feature_menu_gen(char letter, const string &str, string &key)
 {
     const dungeon_feature_type feat = feat_by_desc(str);
-    const string name_j = feat ? feature_description_j(feat, NUM_TRAPS, "",
+    const string name_j = feat ? feature_description_j(feat, "",
                                                        DESC_A, NUM_BRANCHES)
                                : str;
     MenuEntry* me = new MenuEntry(_ja_en(name_j, str), MEL_ITEM, 1, letter);
@@ -933,6 +933,54 @@ static MenuEntry* _bane_menu_gen(char letter, const string &str, string &key)
 {
     return _simple_menu_gen(letter, _ja_en(tagged_jtrans("[bane]", str), str),
                             key);
+}
+
+// 「[item adj]of <エゴ>」の訳(「火炎の」)から末尾の「の」を除く
+static string _item_adj_ego_j(const string &name)
+{
+    string adj = tagged_jtrans("[item adj]", "of " + name);
+    if (ends_with(adj, "の"))
+        adj.erase(adj.size() - strlen("の"));
+    return adj;
+}
+
+/**
+ * Generate a ?/W menu entry. (ref. _simple_menu_gen()).
+ * エゴの名前は data-items.txt の [item adj] で引く
+ */
+static MenuEntry* _weapon_ego_menu_gen(char letter, const string &str,
+                                       string &key)
+{
+    const brand_type wpn = weapon_ego_from_name(str);
+    const string name_j = wpn == NUM_SPECIAL_WEAPONS ? ""
+                        : _item_adj_ego_j(brand_type_name(wpn, false));
+    return _simple_menu_gen(letter, _ja_en(name_j, str), key);
+}
+
+/**
+ * Generate a ?/R menu entry. (ref. _simple_menu_gen()).
+ */
+static MenuEntry* _armour_ego_menu_gen(char letter, const string &str,
+                                       string &key)
+{
+    const special_armour_type arm = armour_ego_from_name(str);
+    const string name_j = arm == NUM_SPECIAL_ARMOURS ? ""
+                        : _item_adj_ego_j(special_armour_type_name(arm, false));
+    return _simple_menu_gen(letter, _ja_en(name_j, str), key);
+}
+
+/**
+ * Generate a ?/E menu entry. (ref. _simple_menu_gen()).
+ * 矢弾のエゴの名前は data-items.txt の [missile brand] で引く
+ */
+static MenuEntry* _missile_ego_menu_gen(char letter, const string &str,
+                                        string &key)
+{
+    const special_missile_type msl = missile_ego_from_name(str);
+    const string name_j = msl == NUM_SPECIAL_MISSILES ? ""
+                        : tagged_jtrans("[missile brand]",
+                              special_missile_type_name(msl, MBN_BRAND));
+    return _simple_menu_gen(letter, _ja_en(name_j, str), key);
 }
 
 
@@ -1611,13 +1659,13 @@ static const vector<LookupType> lookup_types = {
     // dat/defaults/menu_colours.txt don't colour the menu titles green
     // just for containing "ego".
     LookupType('W', "weapon Ego", nullptr, _weapon_ego_filter,
-               nullptr, nullptr, _simple_menu_gen,
+               nullptr, nullptr, _weapon_ego_menu_gen,
                _describe_weapon_ego, lookup_type::db_suffix),
     LookupType('R', "armour Ego", nullptr, _armour_ego_filter,
-               nullptr, nullptr, _simple_menu_gen,
+               nullptr, nullptr, _armour_ego_menu_gen,
                _describe_armour_ego, lookup_type::db_suffix),
     LookupType('E', "missile Ego", nullptr, _missile_ego_filter,
-               nullptr, nullptr, _simple_menu_gen,
+               nullptr, nullptr, _missile_ego_menu_gen,
                _describe_missile_ego, lookup_type::db_suffix),
 };
 

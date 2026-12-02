@@ -1004,7 +1004,7 @@ const string make_cost_description(ability_type ability)
         ret += jtrans(", Noise");
 
     if (ability == ABIL_XOM_CHAOS_EISEGESIS)
-        ret += make_stringf(", Contam (up to %d%%)", _xom_eisegesis_max_contam() / 10);
+        ret += make_stringf(jtransc(", Contam (up to %d%%)"), _xom_eisegesis_max_contam() / 10);
 
     if (ability == ABIL_ASHENZARI_BIND
         && !you.props[CURSE_KNOWLEDGE_KEY].get_vector().empty())
@@ -1052,7 +1052,7 @@ const string make_cost_description(ability_type ability)
     }
 
     if (abil.flags & abflag::curse)
-        ret += ", Bound item";
+        ret += jtrans(", Bound item");
 
     if (abil.flags & abflag::gold)
     {
@@ -1130,7 +1130,7 @@ static const string _detailed_cost_description(ability_type ability)
     if (abil.flags & abflag::curse)
     {
         have_cost = true;
-        ret << "\nOne bound item";
+        ret << jtrans_notrim("\nOne bound item");
     }
 
     if (abil.flags & abflag::torchlight)
@@ -1142,7 +1142,7 @@ static const string _detailed_cost_description(ability_type ability)
     if (abil.ability == ABIL_XOM_CHAOS_EISEGESIS)
     {
         have_cost = true;
-        ret << "\nMagic contamination";
+        ret << jtrans_notrim("\nMagic contamination");
     }
 
     if (!have_cost)
@@ -1454,6 +1454,20 @@ string ability_name_j(ability_type ability)
             return make_stringf(jtransc("Accept %s"),
                     jtransc(mutation_name(makhleb_ability_to_mutation(ability))));
 
+        case ABIL_SIF_MUNA_REPEAT_EXEGESIS:
+            if (!you.props.exists(EXEGESIS_SPELL))
+                return tagged_jtrans("[ability]", "Repeat Exegesis");
+            return make_stringf(jtransc("Recast %s"),
+                    spell_title_jc(static_cast<spell_type>(
+                        you.props[EXEGESIS_SPELL].get_int())));
+
+        case ABIL_XOM_CHAOS_EISEGESIS:
+            if (!you.props.exists(EISEGESIS_SPELL))
+                return tagged_jtrans("[ability]", "Chaos Eisegesis");
+            return make_stringf(jtransc("Eisegesis: %s"),
+                    spell_title_jc(static_cast<spell_type>(
+                        you.props[EISEGESIS_SPELL].get_int())));
+
         default:
             return tagged_jtrans("[ability]", get_ability_def(ability).name);
     }
@@ -1477,13 +1491,12 @@ static string _curse_desc()
     if (curses.empty())
         return "";
 
-    return "\nIf you bind an item with this ritual Ashenzari will enhance "
-           "the following skills:\n"
-           +  desc_curse_skills(curses) + ".";
+    return jtrans_notrim("\nIf you bind an item with this ritual Ashenzari will enhance "
+                         "the following skills:\n")
+           +  desc_curse_skills(curses) + "。";
 }
 
-// 日本語では mut_upgrade_summary() の英文(先頭を小文字にし '.' を除いたもの)は
-// 辞書を引けないので、元の文(mutation_desc())を訳して 1 行ずつ並べる
+// innate_mut_upgrade_summary() は日本語を返す(mutation.cc)
 static string _desc_sac_mut(const CrawlStoreValue &mut_store)
 {
     return innate_mut_upgrade_summary(static_cast<mutation_type>(mut_store.get_int()));
@@ -1709,7 +1722,7 @@ string get_ability_desc(const ability_type ability, bool need_title)
             lookup += getLongDescription(make_stringf("%s spell", spell_name));
             lookup += player_spell_desc(spell);
 
-            lookup += make_stringf("\nUsing this now could inflict up to %d%% magic contamination.",
+            lookup += make_stringf(jtrans_notrimc("\nUsing this now could inflict up to %d%% magic contamination."),
                                    _xom_eisegesis_max_contam() / 10);
         }
         break;
@@ -2473,14 +2486,14 @@ static bool _check_ability_possible(const ability_def& abil, bool quiet = false)
             if (!ancestor || !you.can_see(*ancestor))
             {
                 if (!quiet)
-                    mprf("%s is not nearby!", hepliaklqana_ally_name().c_str());
+                    mprf(jtransc("%s is not nearby!"), hepliaklqana_ally_name().c_str());
                 return false;
             }
         }
         else if (companions_are_adjacent())
         {
             if (!quiet)
-                mprf("%s is already by your side!", ancestor->name(DESC_THE).c_str());
+                mprf(jtransc("%s is already by your side!"), ancestor->name(DESC_THE).c_str());
             return false;
         }
 
@@ -2621,9 +2634,9 @@ static bool _check_ability_possible(const ability_def& abil, bool quiet = false)
             if (!quiet)
             {
                 if (get_num_apostles() > 1)
-                    mpr("Your apostles are already by your side.");
+                    mpr(jtrans("Your apostles are already by your side."));
                 else
-                    mpr("Your apostle is already by your side.");
+                    mpr(jtrans("Your apostle is already by your side."));
             }
             return false;
         }
@@ -3687,7 +3700,7 @@ static spret _do_ability(const ability_def& abil, bool fail, dist *target,
     case ABIL_TSO_CLEANSING_FLAME:
     {
         fail_check();
-        mpr("You channel a blast of cleansing flame!");
+        mpr(jtrans("You channel a blast of cleansing flame!"));
         cleansing_flame(_tso_cleansing_flame_power(),
                         cleansing_flame_source::invocation, you.pos(), &you);
         break;

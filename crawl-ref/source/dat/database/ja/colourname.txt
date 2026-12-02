@@ -86,6 +86,8 @@ misc_colour
 #
 #   baby blue
 #
+#   balge yellow
+#
 #   banana yellow
 #
 #   beetroot red
@@ -369,6 +371,8 @@ misc_colour
 #   imperial red
 #
 #   imperial yellow
+#
+#   incarnadine
 #
 #   indanthrone blue
 #
@@ -685,6 +689,8 @@ misc_colour
 #   strawberry red
 #
 #   strontium yellow
+#
+#   sunflower yellow
 #
 #   tamarind
 #
@@ -1510,6 +1516,12 @@ misc_colour
 ゾンプ
 
 ズッキーニグリーン
+
+バルジイエロー
+
+肉紅色
+
+向日葵色
 %%%%
 mono_colour
 
@@ -1597,6 +1609,8 @@ any_pattern
 #   triangles
 #
 #   whorls
+#
+#   zigzags
 唐草模様
 
 矢羽根模様
@@ -1648,6 +1662,8 @@ any_pattern
 三角模様
 
 渦紋
+
+ジグザグ模様
 %%%%
 glowing_adj
 
@@ -1657,6 +1673,8 @@ glowing_adj
 #   brilliant
 #
 #   dark
+#
+#   deep
 #
 #   dull
 #
@@ -1681,6 +1699,8 @@ glowing_adj
 #   murky
 #
 #   pale
+#
+#   rutilant
 #
 #   shimmering
 #
@@ -1722,6 +1742,10 @@ glowing_adj
 輝く
 
 鮮やかな
+
+深い
+
+赤く照り輝く
 %%%%
 any_glowing_colour
 

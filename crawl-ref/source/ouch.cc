@@ -882,8 +882,8 @@ static void _maybe_spawn_aspiring_flesh()
     if (created)
     {
         mprf(MSGCH_FRIEND_SPELL,
-             "Protean flesh bursts from your body and begins taking on the form of %s!",
-             mons_type_name(target, DESC_A).c_str());
+             jtransc("Protean flesh bursts from your body and begins taking on the form of %s!"),
+             mons_type_name_j(target, DESC_A).c_str());
         you.duration[DUR_XOM_PROTEAN_COOLDOWN] = random_range(120, 360);
     }
 }
@@ -1195,7 +1195,7 @@ static void _handle_boreal_bulwark()
 
     you.duration[DUR_INDOMITABLE] += you.hp_max * 33;
     you.duration[DUR_BOREAL_BULWARK_COOLDOWN] = random_range(550, 750);
-    mprf(MSGCH_DURATION, "You feel a bracing wind giving you strength to keep fighting!");
+    mprf(MSGCH_DURATION, jtransc("You feel a bracing wind giving you strength to keep fighting!"));
 }
 
 static void _place_player_corpse(bool explode)
@@ -1498,7 +1498,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
 
     if (dam >= you.hp && you.hp_max > 0 && god_protects_from_harm())
     {
-        simple_god_message(" protects you from harm!");
+        simple_god_message(jtransc(" protects you from harm!"));
         // Ensure divine intervention wakes sleeping players. Necessary
         // because we otherwise don't wake players who take fatal damage.
         you.wake_up();
@@ -1518,7 +1518,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
     // Even if we have low HP messages off, we'll still give a
     // big hit warning (in this case, a hit for half our HPs) -- bwr
     if (dam > 0 && you.hp_max <= dam * 2)
-        mprf(MSGCH_DANGER, "Ouch! That really hurt!");
+        mprf(MSGCH_DANGER, jtransc("Ouch! That really hurt!"));
 
     if (you.hp > 0 && dam > 0)
     {
@@ -1533,7 +1533,7 @@ void ouch(int dam, kill_method_type death_type, mid_t source, const char *aux,
         if (is_noteworthy_hp(you.hp, you.hp_max))
         {
             string damage_desc = scorefile_entry(dam, source, death_type, aux, true)
-                                    .death_description(scorefile_entry::DDV_TERSE);
+                                    .death_description_j(scorefile_entry::DDV_TERSE);
 
             take_note(Note(NOTE_HP_CHANGE, you.hp, you.hp_max, damage_desc.c_str()));
         }

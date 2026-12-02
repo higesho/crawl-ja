@@ -1,5 +1,4 @@
 # rand_wpn.txt(主に武器の語彙)。0.19-ja の訳を移し、0.34 で増えた項目を追訳。
-
 %%%%
 _power_or_anger_
 
@@ -709,6 +708,8 @@ _diviner_name_
 #
 #   Oracle
 #
+#   Prognosticator
+#
 #   Seeker
 #
 #   Seer
@@ -735,6 +736,8 @@ _diviner_name_
 空想家
 
 風水師
+
+予言者
 %%%%
 _people_name_
 
@@ -1529,8 +1532,6 @@ _catastrophe_name_
 #
 #   Armageddon
 #
-#   Fimbulwinter
-#
 #   Ragnarok
 #
 #   World Downfall
@@ -1540,6 +1541,8 @@ _catastrophe_name_
 #   the Apocalypse
 #
 #   the End of Times
+#
+#   the Eschaton
 #
 #   Famine
 #
@@ -1564,8 +1567,6 @@ _catastrophe_name_
 
 ハルマゲドン
 
-フィンブルの冬
-
 神々の黄昏
 
 世界滅亡
@@ -1581,6 +1582,8 @@ _catastrophe_name_
 疫病
 
 戦争
+
+終末
 %%%%
 _chaos_name_
 
@@ -2358,6 +2361,8 @@ _philosophy_name_
 #
 #   Orthodoxy
 #
+#   Orthopraxy
+#
 #   Panentheism
 #
 #   Pantheism
@@ -2468,6 +2473,8 @@ _philosophy_name_
 有限神論
 
 自尊心
+
+正行主義
 %%%%
 _science_name_
 
@@ -3111,6 +3118,8 @@ _real_weapon_name_
 #
 #   Sarcophage
 #
+#   Serial Peacemaker
+#
 #   Tormentor
 #
 #   Transmigrator
@@ -3183,6 +3192,8 @@ w:5
 虫けらの逆襲
 
 グラム
+
+連続調停者
 %%%%
 _joke_weapon_name_
 

@@ -480,7 +480,7 @@ void monster::remove_enchantment_effect(const mon_enchant &me, bool quiet)
     case ENCH_DOUBLED_VIGOUR:
         scale_hp(1, 2);
         if (!quiet)
-            simple_monster_message(*this, " divine vigour fades away.", true);
+            simple_monster_message(*this, jtransc(" divine vigour fades away."), true);
         break;
 
     case ENCH_HASTE:
@@ -889,12 +889,12 @@ void monster::remove_enchantment_effect(const mon_enchant &me, bool quiet)
             {
                 if (constricted_type == CONSTRICT_BVC)
                 {
-                    mprf("The zombie hands constricting %s return to the earth.",
+                    mprf(jtransc("The zombie hands constricting %s return to the earth."),
                          name(DESC_THE).c_str());
                 }
                 else if (constricted_type == CONSTRICT_ROOTS)
                 {
-                    mprf("The roots constricting %s sink back into the ground.",
+                    mprf(jtransc("The roots constricting %s sink back into the ground."),
                          name(DESC_THE).c_str());
                 }
             }
@@ -1009,9 +1009,8 @@ void monster::remove_enchantment_effect(const mon_enchant &me, bool quiet)
         if (can_see(you))
         {
             target = you.pos();
-            mprf("%s turns %s attention back to you.",
-                    name(DESC_THE).c_str(),
-                    pronoun(PRONOUN_POSSESSIVE).c_str());
+            mprf(jtransc("%s turns its attention back to you."),
+                    name(DESC_THE).c_str());
         }
         break;
 
@@ -1091,12 +1090,12 @@ void monster::remove_enchantment_effect(const mon_enchant &me, bool quiet)
 
     case ENCH_EXPOSED:
         if (!quiet)
-            simple_monster_message(*this, " is no longer exposed.");
+            simple_monster_message(*this, jtransc(" is no longer exposed."));
         break;
 
     case ENCH_STAMPEDE:
         if (!quiet)
-            simple_monster_message(*this, " stops stampeding.");
+            simple_monster_message(*this, jtransc(" stops stampeding."));
         break;
 
     case ENCH_PREPARING_TO_LURK:
@@ -1106,7 +1105,7 @@ void monster::remove_enchantment_effect(const mon_enchant &me, bool quiet)
 
     case ENCH_DIVINE_SHIELD:
         if (!quiet)
-            simple_monster_message(*this, " divine shield fades away.", true);
+            simple_monster_message(*this, jtransc(" divine shield fades away."), true);
         break;
 
     case ENCH_SPELL_CHARGED:
@@ -1114,13 +1113,13 @@ void monster::remove_enchantment_effect(const mon_enchant &me, bool quiet)
         {
             jademantle_crystal_uncharge(type);
             if (!quiet)
-                simple_monster_message(*this, " is no longer glowing with power.");
+                simple_monster_message(*this, jtransc(" is no longer glowing with power."));
         }
         break;
 
     case ENCH_INSUBSTANTIAL:
         if (!quiet && !is_insubstantial())
-            simple_monster_message(*this, " is no longer insubstantial");
+            simple_monster_message(*this, jtransc(" is no longer insubstantial"));
         break;
 
     default:
@@ -1541,11 +1540,11 @@ void monster::apply_enchantment(const mon_enchant &me)
             int rf = this->res_fire();
             string msg;
             if (rf < 0)
-                msg = " burns terribly!";
+                msg = jtransc(" burns terribly!");
             else if (rf == 0)
                 msg = jtransc(" burns!");
             else
-                msg = " burns.";
+                msg = jtransc(" burns.");
             simple_monster_message(*this, msg.c_str());
             dprf("sticky flame damage: %d", dam);
             hurt(me.agent(), dam, BEAM_STICKY_FLAME);

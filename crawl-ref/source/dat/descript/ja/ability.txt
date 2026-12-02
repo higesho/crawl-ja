@@ -42,7 +42,11 @@ Evoke Invisibility ability
 
 # en:
 #   Turns the user invisible for a short period of time.
+#
+#   [[player invis desc]]
 短い間、使用者を透明にする。
+
+[[player invis desc]]
 %%%%
 End Transformation ability
 
@@ -121,9 +125,8 @@ Summon Divine Warrior ability
 Recall Undead Harvest ability
 
 # en:
-#   Recalls your undead followers from anywhere in the dungeon to your immediate
-#   surroundings.
-迷宮のどこにいるアンデッドの従者も、あなたのすぐ周りへと呼び戻す。
+#   Recalls your undead followers from anywhere in the dungeon to your side.
+迷宮のどこにいるアンデッドの従者も、あなたのそばへと呼び戻す。
 %%%%
 Bind Soul ability
 
@@ -186,7 +189,11 @@ Brothers in Arms ability
 
 # en:
 #   Summons huge angry allies to wreak havoc.
+#
+#   The strength of the summoned allies increases with the user's experience level.
 大破壊をもたらす巨大な怒れる盟友を召喚する。
+
+召喚される盟友の強さは、使用者の経験レベルに応じて増す。
 %%%%
 Purification ability
 
@@ -424,8 +431,10 @@ Shaft Self ability
 
 # en:
 #   Sends you to a random position one to three floors down, as if you jumped into
-#   a shaft trap. It takes some time to dig the shaft.
-縦穴の罠に飛び込んだかのように、1〜3階層下の無作為な位置へ移動する。縦穴を掘るには多少の時間がかかる。
+#   a shaft trap. It takes some time to dig the shaft, and requires solid, dry
+#   ground beneath you. You cannot shaft yourself while standing on stairs or
+#   portals or while in watery terrain.
+縦穴の罠に飛び込んだかのように、1〜3階層下の無作為な位置へ移動する。縦穴を掘るには多少の時間がかかり、足元が固く乾いた地面でなければならない。階段やポータルの上、水のある地形にいるときは縦穴を掘ることができない。
 %%%%
 Evoke Blink ability
 
@@ -832,16 +841,21 @@ Channel Magic ability
 
 # en:
 #   Dramatically increases the user's regeneration of magical power for a duration
-#   that increases with Invocations skill.
-使用者の魔力の回復速度を劇的に高める。効果の持続時間は祈祷のスキルに応じて延びる。
+#   that increases with Spellcasting skill.
+使用者の魔力の回復速度を劇的に高める。効果の持続時間は呪文詠唱のスキルに応じて延びる。
 %%%%
 Divine Exegesis ability
 
 # en:
 #   Casts any spell from your spell library with guaranteed success. You receive a
-#   bonus to spell power based on your Invocations skill that is worth 50% more
-#   than equivalent levels of training in the relevant skills of the spell itself.
-あなたの呪文の蔵書にある呪文を、どれでも確実に成功させて唱える。祈祷のスキルに応じて呪文の威力にボーナスを得る。このボーナスは、その呪文自体に関係するスキルを同じだけ鍛えた場合より50%大きい。
+#   bonus to spell power based on your Spellcasting skill that is worth the same as
+#   equivalent levels of training in the relevant skills of the spell itself.
+#
+#   For a short time afterward, you may recast the same spell (using the Recast
+#   ability), at a greatly reduced piety cost.
+あなたの呪文の蔵書にある呪文を、どれでも確実に成功させて唱える。呪文詠唱のスキルに応じて呪文の威力にボーナスを得る。このボーナスは、その呪文自体に関係するスキルを同じだけ鍛えた場合と同じ大きさである。
+
+その後しばらくの間は、(再詠唱の能力を使って)大幅に少ない信仰心の消費で同じ呪文をもう一度唱えることができる。
 %%%%
 Trog's Hand ability
 
@@ -905,9 +919,8 @@ Draw ability
 Recall Apostles ability
 
 # en:
-#   Recalls your apostles from anywhere in the dungeon to your immediate
-#   surroundings.
-迷宮のどこにいる使徒も、あなたのすぐ周りへと呼び戻す。
+#   Recalls your apostles from anywhere in the dungeon to your side.
+迷宮のどこにいる使徒も、あなたのそばへと呼び戻す。
 %%%%
 Dismiss Apostle ability
 
@@ -1015,8 +1028,9 @@ Curse Item ability
 Shatter The Chains ability
 
 # en:
-#   Destroys a chosen cursed equipped item, relieving the wearer of the curse.
-装備している選んだ呪われたアイテムを破壊し、装備者を呪いから解放する。
+#   Destroys a chosen bound item, relieving the wearer of its weight, but lessening
+#   their favour in Ashenzari's eyes.
+選んだ呪縛されたアイテムを破壊して装備者をその重荷から解放するが、アシェンザリの目に映るあなたの評価は下がる。
 %%%%
 Shadowslip ability
 
@@ -1338,9 +1352,8 @@ Donate Gold ability
 Recall Ancestor ability
 
 # en:
-#   Recalls your ancestor from anywhere in the dungeon to your immediate
-#   surroundings.
-迷宮のどこにいる祖霊も、あなたのすぐ周りへと呼び戻す。
+#   Recalls your ancestor from anywhere in the dungeon to your side.
+迷宮のどこにいる祖霊も、あなたのそばへと呼び戻す。
 %%%%
 Idealise ability
 
@@ -1535,4 +1548,85 @@ Bestial Takedown ability
 捕食者の本能の力をすべて解き放ち、恐慌状態の敵に向かって跳びかかって、獰猛な近接攻撃を加える。この攻撃は、変身術のスキルに応じたダメージの倍率を得る。この攻撃で敵を倒すと、そのあとで必ず遠吠えを行う。
 
 恐慌状態にあり、隣に少なくとも1つ立ち入れるマスがある敵しか対象にできない。
+%%%%
+Pacify ability
+
+# en:
+#   Attempts to soothe a hostile creature and convince them to give up their violent
+#   ways. If successful, the creature will turn neutral and attempt to leave the
+#   floor as quickly as possible. You will be granted its full experience value.
+#
+#   This works best on holy and living creatures, with the undead and demons being
+#   progressively harder to pacify - particularly if they are intelligent.
+#
+#   Neither mindless nor nonliving creatures can be pacified and no monster can be
+#   pacified while it is asleep.
+#
+#   Invocations skill increases your chance of success and allows you to pacify more
+#   powerful creatures.
+敵対的な生き物をなだめ、暴力を捨てるよう説得を試みる。成功すると、その生き物は中立になり、できるだけ早くその階から立ち去ろうとする。あなたはその生き物の経験値をすべて獲得する。
+
+これは聖なる存在と生き物に最も有効に働き、アンデッドや悪魔の順に中立化が難しくなっていく。知性のあるものは特に難しい。
+
+精神を持たないものや生命を持たないものは中立化できず、眠っているモンスターも中立化できない。
+
+祈祷のスキルが高いほど成功率が上がり、より強力な生き物を中立化できるようになる。
+%%%%
+Divine Alms ability
+
+# en:
+#   Comforts a friendly creature who is suffering, healing some of its wounds
+#   (based on your Invocations skill) and also curing poison, confusion, slowing,
+#   sickness, weakness, draining, and petrification.
+#
+#   Any summoned creature who is healed by this ability may also be granted a
+#   small amount of additional time in this world.
+苦しんでいる友好的な生き物を慰め、(祈祷のスキルに応じて)傷をいくらか癒やし、毒、混乱、減速、病気、弱体化、生命力吸収、石化も治す。
+
+この能力で癒やされた召喚された生き物は、この世にとどまれる時間を少し延ばしてもらえることもある。
+%%%%
+Aura of Vigour ability
+
+# en:
+#   Greatly increases your maximum health and magic points, depending on
+#   Invocations skill. Your current health and magic points will also be increased
+#   proportionally.
+#
+#   Any friendly creatures near you will also have their health doubled for as long
+#   as the effect lasts.
+祈祷のスキルに応じて、最大体力と最大魔力を大幅に高める。現在の体力と魔力も、それに比例して増える。
+
+効果が続く間は、あなたの近くにいる友好的な生き物の体力も2倍になる。
+%%%%
+Ritual of Binding ability
+
+# en:
+#   Binds a chosen equipped item to the wearer in exchange for a sliver of
+#   Ashenzari's knowledge. Items bound in this way can no longer be enchanted
+#   or modified by most means, and cannot be removed without shattering them.
+装備している選んだアイテムを、アシェンザリの知識のひとかけらと引き換えに装備者へと呪縛する。こうして呪縛されたアイテムは、ほとんどの方法で強化も改変もできなくなり、砕かない限り外すことができない。
+%%%%
+Purchase Blessing ability
+
+# en:
+#   Petitions Gozag to grant you healing or empowerment at a fair market rate. Three
+#   sets of random blessings (with effects similar to potions) will be offered each
+#   time you invoke this ability, each at a different price. Buyer beware: once
+#   shown the merchandise, you cannot opt out of purchasing one.
+ゴザーグに、相場どおりの値段で回復や力の強化を授けてくれるよう陳情する。この能力を使うたびに、(薬と似た効果を持つ)無作為な祝福の組が3つ、それぞれ異なる値段で提示される。買い手は注意せよ: いったん商品を見せられたら、どれかひとつを買うのを断ることはできない。
+%%%%
+Ancestor Life: Elementalist ability
+
+# en:
+#   Remembers your ancestor as an elementalist, a powerful but fragile mage capable
+#   of unleashing destructive spells from a safe distance. This choice is permanent
+#   and cannot be undone.
+あなたの祖霊を精霊使いとして思い出す。精霊使いは、安全な距離から破壊的な呪文を解き放つことのできる、強力だが脆い魔術師である。この選択は恒久的で、取り消すことはできない。
+%%%%
+Chaos Eisegesis ability
+
+# en:
+#   Harnesses raw chaos (and tempts fate) to cast the following spell without risk
+#   of failure:
+生の混沌を操り(そして運命を試して)、次の呪文を失敗の危険なしに唱える:
 %%%%

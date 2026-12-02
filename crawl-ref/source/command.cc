@@ -1121,7 +1121,7 @@ static void _add_formatted_keyhelp(column_composer &cols)
     _add_command(cols, 1, CMD_SHOW_TERRAIN, jtrans("toggle view layers"));
     _add_command(cols, 1, CMD_DISPLAY_OVERMAP, jtrans("show dungeon Overview"));
     _add_command(cols, 1, CMD_TOGGLE_AUTOPICKUP, jtrans("toggle auto-pickup"));
-    _add_command(cols, 1, CMD_IGNORE_INVISIBLE, "suppress invisible monster warnings");
+    _add_command(cols, 1, CMD_IGNORE_INVISIBLE, jtrans("suppress invisible monster warnings"));
 #ifdef USE_SOUND
     _add_command(cols, 1, CMD_TOGGLE_SOUND, jtrans("mute/unmute sound effects"));
 #endif

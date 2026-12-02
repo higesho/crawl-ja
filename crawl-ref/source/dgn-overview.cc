@@ -354,10 +354,10 @@ static string _get_seen_branches(bool display, bool &any_shafted)
 
                 const bool shafted = shafted_in(branch);
                 any_shafted |= shafted;
+                // brname は align_right() で幅を揃えてある(%*s はバイト数で数える)
                 const string main_desc = make_stringf(
-                    "<yellow>%*s</yellow> <darkgrey>(%d/%d)%s</darkgrey>%s",
-                    7,
-                    brname, lid.depth, brdepth[branch],
+                    "<yellow>%s</yellow> <darkgrey>(%d/%d)%s</darkgrey>%s",
+                    brname.c_str(), lid.depth, brdepth[branch],
                     shafted ? "*" : "",
                     entry_desc.c_str());
                 cells.push_back(_pad_cs(main_desc, 23) + zclock_desc);
@@ -488,7 +488,7 @@ static string _get_branches(bool display)
     bool any_shafted = false;
     string disp = _get_seen_branches(display, any_shafted) + _get_unseen_branches();
     if (any_shafted)
-        disp += "\n<darkgrey>*You can no longer be shafted in this branch</darkgrey>\n";
+        disp += jtrans_notrim("\n<darkgrey>*You can no longer be shafted in this branch</darkgrey>\n");
     return disp;
 }
 

@@ -933,7 +933,7 @@ void floor_transition(dungeon_feature_type how,
         mpr(jtrans("Thank you for visiting Hell. Please come again soon."));
     }
     else if (old_level.branch == BRANCH_XOM_ARENA)
-        mprf("You exit %s.", getMiscString("xom_arena_name").c_str());
+        mprf(jtransc("You exit %s."), getMiscString("xom_arena_name").c_str());
 
     if (how == DNGN_EXIT_ABYSS
         || how == DNGN_EXIT_PANDEMONIUM
@@ -1076,7 +1076,7 @@ void floor_transition(dungeon_feature_type how,
 
         if (branch == BRANCH_GULCH && !from_portal)
         {
-            mpr("Mutagenic energy floods into you!");
+            mpr(jtrans("Mutagenic energy floods into you!"));
             if (you.can_safely_mutate())
             {
                 temp_mutate(RANDOM_CORRUPT_MUTATION, "entering Gulch");
@@ -1085,7 +1085,7 @@ void floor_transition(dungeon_feature_type how,
             }
             else
             {
-                mprf(MSGCH_MUTATION, "Your body decomposes!");
+                mprf(MSGCH_MUTATION, jtransc("Your body decomposes!"));
                 drain_player(150, false, true, true);
             }
         }

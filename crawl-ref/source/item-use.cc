@@ -34,6 +34,7 @@
 #include "item-prop.h"
 #include "item-status-flag-type.h"
 #include "items.h"
+#include "japanese.h"
 #include "known-items.h"
 #include "level-state-type.h"
 #include "libutil.h"
@@ -1673,13 +1674,14 @@ void do_equipment_change(item_def* to_equip, equipment_slot equip_slot,
             {
                 if (item->is_type(OBJ_WEAPONS, WPN_CENTIPEDE))
                 {
-                    mprf("You rip the centipede off your %s and it falls limp.",
+                    mprf(jtransc("You rip the centipede off your %s and it falls limp."),
                          you.arm_name(false).c_str());
                 }
                 else
                 {
-                    mprf("You %s %s.", item_unequip_verb(*item).c_str(),
-                                    item->name(DESC_YOUR).c_str());
+                    // 動詞ごとに書式ごと訳す(例:「あなたは%sを外した。」)
+                    mprf(tagged_jtransc("[unequip msg]", item_unequip_verb(*item)),
+                         item->name(DESC_YOUR).c_str());
                 }
                 unequip_item(*item);
             }
@@ -1736,7 +1738,7 @@ bool can_unequip_item(item_def& item, bool silent)
     {
         if (!silent)
         {
-            mprf(MSGCH_PROMPT, "%s is chained to your body!",
+            mprf(MSGCH_PROMPT, jtransc("%s is chained to your body!"),
                                 item.name(DESC_YOUR).c_str());
         }
         return false;
@@ -1987,14 +1989,14 @@ bool oni_drunken_swing(bool is_moonshine)
 
     if (!targets.empty())
     {
-        string msg = you.weapon() ? make_stringf("twirl %s", you.weapon()->name(DESC_YOUR).c_str())
-                                  : "flex your muscles";
+        string msg = you.weapon() ? make_stringf(jtransc("twirl %s"), you.weapon()->name(DESC_YOUR).c_str())
+                                  : jtrans("flex your muscles");
 
         bool success = false;
         if (is_moonshine)
-            mprf("You take an eager swig of the potion and %s. Strong stuff!", msg.c_str());
+            mprf(jtransc("You take an eager swig of the potion and %s. Strong stuff!"), msg.c_str());
         else
-            mprf("You take a swig of the potion and %s.", msg.c_str());
+            mprf(jtransc("You take a swig of the potion and %s."), msg.c_str());
 
         for (actor* victim : targets)
         {
@@ -2034,8 +2036,8 @@ bool drink(item_def* potion)
         return false;
     }
 
-    string prompt = make_stringf("Really quaff the %s?",
-                                 potion->name(DESC_DBNAME).c_str());
+    string prompt = make_stringf(jtransc("Really quaff the %s?"),
+                                 jtransc(potion->name(DESC_DBNAME)));
     if (alreadyknown && is_dangerous_item(*potion, true)
         && Options.bad_item_prompt
         && !yesno(prompt.c_str(), false, 'n'))
@@ -2423,8 +2425,9 @@ bool enchant_weapon(item_def &wpn, bool quiet)
 
     if (!quiet)
     {
-        const char* dur = wpn.plus < MAX_WPN_ENCHANT ? "moment" : "while";
-        mprf("%s glows red for a %s.", iname.c_str(), dur);
+        mprf(wpn.plus < MAX_WPN_ENCHANT ? jtransc("%s glows red for a moment.")
+                                        : jtransc("%s glows red for a while."),
+             iname.c_str());
     }
 
     you.wield_change = true;
@@ -2587,11 +2590,9 @@ bool enchant_armour(item_def &arm, bool quiet)
 
     if (!quiet)
     {
-        const bool plural = armour_is_hide(arm)
-                            && arm.sub_type != ARM_TROLL_LEATHER_ARMOUR;
-        string glow = conjugate_verb("glow", plural);
-        const char* dur = is_enchantable_armour(arm) ? "moment" : "while";
-        mprf("%s %s green for a %s.", iname.c_str(), glow.c_str(), dur);
+        mprf(is_enchantable_armour(arm) ? jtransc("%s glows green for a moment.")
+                                        : jtransc("%s glows green for a while."),
+             iname.c_str());
     }
 
     return true;
@@ -2692,7 +2693,7 @@ static spret _handle_amnesia(bool alreadyknown)
 
 static void _plinking_scroll()
 {
-    mprf(MSGCH_DURATION, "A flurry of pebbles and grit begins flying from you!");
+    mprf(MSGCH_DURATION, jtransc("A flurry of pebbles and grit begins flying from you!"));
     you.duration[DUR_PLINKING] = random_range(4, 7);
 }
 
@@ -2706,7 +2707,7 @@ void do_plinking_effect()
 
 
     if (--you.duration[DUR_PLINKING] <= 0)
-        mprf(MSGCH_DURATION, "A final flurry of detritus flies from you.");
+        mprf(MSGCH_DURATION, jtransc("A final flurry of detritus flies from you."));
 
     for (coord_def targ : targs)
     {
@@ -3040,7 +3041,9 @@ bool read(item_def* scroll, dist *target)
     if (alreadyknown)
     {
         const bool hostile_check = scroll_hostile_check(which_scroll);
-        string verb_object = "read the " + scroll->name(DESC_DBNAME);
+        // stop_attack_prompt にも渡すので日本語の動詞句(「〜を読む」)にする
+        string verb_object = make_stringf(jtransc("read the %s"),
+                                          jtransc(scroll->name(DESC_DBNAME)));
 
         targeter_radius hitfunc(&you, LOS_NO_TRANS);
 
@@ -3451,9 +3454,9 @@ void handle_post_scroll_effects(item_def* scroll, spret read_result,
         && which_scroll != SCR_AMNESIA
         && which_scroll != SCR_ACQUIREMENT)
     {
-        mprf("It %s %s.",
-             read_result == spret::abort ? "is" : "was",
-             article_a(scroll_name).c_str());
+        mprf(read_result == spret::abort ? jtransc("It is %s.")
+                                         : jtransc("It was %s."),
+             scroll_name.c_str());
     }
 
     if (!alreadyknown)
@@ -3589,10 +3592,10 @@ string cannot_put_on_talisman_reason(const item_def& talisman, bool temp,
             *god_forbids = true;
 
         if (you_worship(GOD_OKAWARU))
-            return "you have forsworn all allies in Okawaru's name.";
+            return jtrans("you have forsworn all allies in Okawaru's name.");
 
-        return make_stringf("%s forbids the use of this talisman.",
-                            uppercase_first(god_name(you.religion)).c_str());
+        return make_stringf(jtransc("%s forbids the use of this talisman."),
+                            god_name_jc(you.religion));
     }
     const string form_unreason = cant_transform_reason(trans, false, temp);
     if (!form_unreason.empty())

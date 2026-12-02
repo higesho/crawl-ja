@@ -464,33 +464,33 @@ void actor::end_constriction(mid_t whom, bool intentional, bool quiet,
         && (you.see_cell(pos()) || you.see_cell(constrictee->pos())))
     {
         string attacker_desc;
-        bool force_plural = true;
+        // 日本語版: 複数形の判定(force_plural)は不要なので削った
 
         if (ctype == CONSTRICT_BVC)
-            attacker_desc = "the zombie hands";
+            attacker_desc = tagged_jtrans("[constrictor]", "zombie hands");
         else if (ctype == CONSTRICT_ROOTS)
-            attacker_desc = "the grasping roots";
+            attacker_desc = tagged_jtrans("[constrictor]", "grasping roots");
         else if (ctype == CONSTRICT_ENTANGLE)
-            attacker_desc = "the vines";
+            attacker_desc = tagged_jtrans("[constrictor]", "vines");
         else
             attacker_desc = name(DESC_THE);
 
         // Print a different message when breaking free of constriction via
         // blinking or similar
+        // 日本語版: escape_verb は英語("break", "slip", "blinks" など)で
+        // 渡ってくるので "[escape verb]" で連用の副詞句(「するりと」など)に訳す。
         if (!intentional)
         {
-            mprf("%s %s free of %s!",
+            mprf(jtransc("%s %s free of %s!"),
                  constrictee->name(DESC_THE).c_str(),
-                 constrictee->conj_verb(escape_verb).c_str(),
+                 tagged_jtrans("[escape verb]", escape_verb).c_str(),
                  attacker_desc.c_str());
         }
         else
         {
-            mprf("%s %s %s grip on %s.",
-                attacker_desc.c_str(),
-                force_plural ? "release" : "releases",
-                force_plural ? "their" : pronoun(PRONOUN_POSSESSIVE).c_str(),
-                constrictee->name(DESC_THE).c_str());
+            mprf(jtransc("%s releases its grip on %s."),
+                 attacker_desc.c_str(),
+                 constrictee->name(DESC_THE).c_str());
         }
     }
 }
@@ -769,7 +769,7 @@ void actor::constriction_damage_defender(actor &defender)
     if (damage <= 0 && is_player()
         && you.can_see(defender))
     {
-        exclamations = " but do no damage.";
+        exclamations = jtrans(" but do no damage.");
     }
     else
         exclamations = attack_strength_punctuation(damage);

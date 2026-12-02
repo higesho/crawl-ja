@@ -1855,29 +1855,26 @@ void upgrade_hepliaklqana_ancestor(bool quiet_force)
 
     if (!quiet_force)
     {
-        mprf("%s remembers more of %s old skill.",
-             ancestor->name(DESC_YOUR, true).c_str(),
-             ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+        // 日本語では所有格の代名詞は使わない(訳の %s は名前だけ)
+        mprf(jtransc("%s remembers more of %s old skill."),
+             ancestor->name(DESC_YOUR, true).c_str());
 
         if (ancestor->type == MONS_ANCESTOR_ELEMENTALIST && old_hd < 13 && hd >= 13)
         {
-            mprf("%s remembers how to cast %s spells more powerfully.",
-                    ancestor->name(DESC_YOUR, true).c_str(),
-                    ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+            mprf(jtransc("%s remembers how to cast %s spells more powerfully."),
+                    ancestor->name(DESC_YOUR, true).c_str());
         }
 
         if (ancestor->type == MONS_ANCESTOR_KNIGHT && old_hd < 10 && hd >= 10)
         {
-            mprf("%s remembers how to pin enemies in place with %s attacks.",
-                    ancestor->name(DESC_YOUR, true).c_str(),
-                    ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+            mprf(jtransc("%s remembers how to pin enemies in place with %s attacks."),
+                    ancestor->name(DESC_YOUR, true).c_str());
         }
 
         if (ancestor->type == MONS_ANCESTOR_KNIGHT && old_hd < 16 && hd >= 16)
         {
-            mprf("%s remembers the full extent of %s fortitude.",
-                ancestor->name(DESC_YOUR, true).c_str(),
-                ancestor->pronoun(PRONOUN_POSSESSIVE, true).c_str());
+            mprf(jtransc("%s remembers the full extent of %s fortitude."),
+                ancestor->name(DESC_YOUR, true).c_str());
         }
     }
 
@@ -2821,12 +2818,12 @@ static void _ash_uncurse()
     handle_chain_removal(cursed, false);
 
     if (num_cursed > 0)
-        mprf(MSGCH_GOD, GOD_ASHENZARI, "Your curses shatter.");
+        mprf(MSGCH_GOD, GOD_ASHENZARI, jtransc("Your curses shatter."));
     for (size_t i = 0; i < cursed.size(); ++i)
     {
         // The appended items lost their slot rather than their curse.
         if (i >= num_cursed)
-            mprf("%s falls away from you.", cursed[i]->name(DESC_YOUR).c_str());
+            mprf(jtransc("%s falls away from you."), cursed[i]->name(DESC_YOUR).c_str());
         unequip_item(*cursed[i]);
     }
 }
@@ -3083,7 +3080,7 @@ void excommunication(bool voluntary, god_type new_god)
         const int fee = you.gold / 2;
         if (fee > 0)
         {
-            mprf(MSGCH_GOD, "Gozag exacts a cancellation fee of %d gold.", fee);
+            mprf(MSGCH_GOD, jtransc("Gozag exacts a cancellation fee of %d gold."), fee);
             you.del_gold(fee);
         }
         if (you.attribute[ATTR_GOZAG_SHOPS_CURRENT])
@@ -3359,22 +3356,22 @@ string cannot_join_god_reason(god_type which_god, bool include_temp, bool check_
                 || which_god == GOD_VEHUMET
                 || which_god == GOD_KIKUBAAQUDGHA)))
     {
-        return god + " does not accept worship from those such as you!";
+        return god + jtrans(" does not accept worship from those such as you!");
     }
 
     if (which_god == GOD_GOZAG && include_temp && you.gold < gozag_service_fee())
     {
         const int fee = gozag_service_fee();
-        string reason = god + " does not accept service from beggars like you! ";
+        string reason = god + jtrans(" does not accept service from beggars like you! ");
         if (you.gold == 0)
         {
-            reason += make_stringf("The service fee for joining is currently %d"
-                                   " gold; you have none.", fee);
+            reason += make_stringf(jtransc("The service fee for joining is currently %d"
+                                   " gold; you have none."), fee);
         }
         else
         {
-            reason += make_stringf("The service fee for joining is currently %d"
-                                   " gold; you only have %d.", fee, you.gold);
+            reason += make_stringf(jtransc("The service fee for joining is currently %d"
+                                   " gold; you only have %d."), fee, you.gold);
         }
         return reason;
     }
@@ -3382,17 +3379,17 @@ string cannot_join_god_reason(god_type which_god, bool include_temp, bool check_
     if (you.get_base_mutation_level(MUT_NO_LOVE, true, include_temp, include_temp)
         && _god_rejects_loveless(which_god))
     {
-        return god + " does not accept worship from the loveless!";
+        return god + jtrans(" does not accept worship from the loveless!");
     }
 
     if (include_temp && !transformed_player_can_join_god(which_god) && check_gear)
     {
         if (which_god == GOD_OKAWARU)
         {
-            return god + " says: You must forswear the aid of any and all before"
-                         " you are fit to worship.";
+            return god + jtrans(" says: You must forswear the aid of any and all before"
+                                " you are fit to worship.");
         }
-        return god + " says: How dare you approach in such a loathsome form!";
+        return god + jtrans(" says: How dare you approach in such a loathsome form!");
     }
 
     // You can't join a god while wearing gear they hate.
@@ -3404,9 +3401,10 @@ string cannot_join_god_reason(god_type which_god, bool include_temp, bool check_
                 hated.push_back(item->name(DESC_YOUR, false, false, false));
         if (!hated.empty())
         {
-            return god + " will not accept your worship while you use "
-                   + comma_separated_line(hated.begin(), hated.end(), " or ")
-                   + ".";
+            return god + make_stringf(
+                       jtransc(" will not accept your worship while you use %s."),
+                       comma_separated_line(hated.begin(), hated.end(),
+                                            "や", "、").c_str());
         }
     }
 
@@ -3771,7 +3769,7 @@ static void _join_okawaru()
         if (mi->was_created_by(you) && mons_can_hate(mi->type))
         {
             if (!did_message)
-                mpr("Your summoned allies are dismissed!");
+                mpr(jtrans("Your summoned allies are dismissed!"));
             monster_die(**mi, KILL_TIMEOUT, NON_MONSTER);
             did_message = true;
         }

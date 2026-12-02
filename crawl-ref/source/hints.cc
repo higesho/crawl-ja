@@ -1906,8 +1906,8 @@ string hints_describe_item(const item_def &item)
                 if (you.skills[curr_wpskill] + 2 < you.skills[best_wpskill])
                 {
                     ostr << _get_hint("HINT_WEAPON_SKILL",
-                                      skill_name(best_wpskill),
-                                      skill_name(curr_wpskill));
+                                      skill_name_j(best_wpskill),
+                                      skill_name_j(curr_wpskill));
                 }
             }
             else // wielded weapon
@@ -2193,7 +2193,7 @@ static void _hints_describe_feature(int x, int y, ostringstream& ostr)
                 else
                 {
                     ostr << _get_hint("HINT_DESCRIBE_FADED_ALTAR_ATHEIST",
-                                      god_name(altar_god));
+                                      god_name_j(altar_god));
                 }
             }
             else if (you_worship(altar_god))
@@ -2204,12 +2204,13 @@ static void _hints_describe_feature(int x, int y, ostringstream& ostr)
             else if (altar_god == GOD_ECUMENICAL)
             {
                 ostr << _get_hint("HINT_DESCRIBE_FADED_ALTAR",
-                                  god_name(you.religion));
+                                  god_name_j(you.religion));
             }
             else
             {
                 ostr << _get_hint("HINT_DESCRIBE_FADED_ALTAR",
-                                  god_name(you.religion), god_name(altar_god));
+                                  god_name_j(you.religion),
+                                  god_name_j(altar_god));
             }
             Hints.hints_events[HINT_SEEN_ALTAR] = false;
             break;
@@ -2255,7 +2256,8 @@ static void _hints_describe_cloud(int x, int y, ostringstream& ostr)
         hint_key = plural ? "HINT_DESCRIBE_CURRENTLY_HARMLESS_CLOUD_PLURAL"
                           : "HINT_DESCRIBE_CURRENTLY_HARMLESS_CLOUD_SINGULAR";
     }
-    ostr << uppercase_first(_get_hint(hint_key, "the " + cname));
+    // 日本語では "the " を付けない(訳は「この$1は〜」)
+    ostr << uppercase_first(_get_hint(hint_key, cname));
 
     if (is_opaque_cloud(ctype))
         ostr << _get_hint("HINT_DESCRIBE_OPAQUE_CLOUD");

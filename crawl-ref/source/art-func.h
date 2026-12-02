@@ -632,8 +632,8 @@ static void _WYRMBANE_melee_effects(item_def* weapon, actor* /*attacker*/,
         // Including you, if you were a dragonform felid with lives left.
         if (weapon->plus == 18)
         {
-            mprf("<white>The lance glows brightly as it skewers %s. You feel "
-                 "that it has reached its full power.</white>",
+            mprf(jtransc("<white>The lance glows brightly as it skewers %s. You feel "
+                 "that it has reached its full power.</white>"),
                  defender->name(DESC_THE).c_str());
         }
         else
@@ -807,12 +807,12 @@ static void _DAMNATION_launch(bolt* beam)
 
 static void _ZEPHYR_equip(item_def */*item*/, bool *show_msgs, bool /*unmeld*/)
 {
-    _equip_mpr(show_msgs, "You feel the wind guiding your aim.");
+    _equip_mpr(show_msgs, jtransc("You feel the wind guiding your aim."));
 }
 
 static void _ZEPHYR_unequip(item_def */*item*/, bool *show_msgs)
 {
-    _equip_mpr(show_msgs, "The winds around you sigh wistfully and grow still.");
+    _equip_mpr(show_msgs, jtransc("The winds around you sigh wistfully and grow still."));
 }
 
 /**
@@ -1802,7 +1802,7 @@ static void _VAINGLORY_equip(item_def */*item*/, bool *show_msgs, bool unmeld)
 static void _SWAMP_WITCH_SCALES_equip(item_def */*item*/, bool *show_msgs, bool unmeld)
 {
     if (!unmeld)
-        _equip_mpr(show_msgs, "The air around you shimmers with cruel toxic glee.");
+        _equip_mpr(show_msgs, jtransc("The air around you shimmers with cruel toxic glee."));
 }
 
 /////////////////////////////////////////////////////
@@ -1849,10 +1849,10 @@ static void _STAGEHANDS_SWORD_melee_effects(item_def* /*weapon*/, actor* attacke
         if (x_chance_in_y(you.props[DEVIOUS_KEY].get_int(), 3) &&
             (!you.duration[DUR_INVIS] || coinflip()))
         {
-            mprf("The Stagehand's Sword gleams wickedly %s",
-                you.backlit() ? "but you remain visible."
-                : you.duration[DUR_INVIS] ? "and you become more transparent."
-                : "and you slip into invisibility!");
+            mprf(jtransc("The Stagehand's Sword gleams wickedly %s"),
+                you.backlit() ? jtransc("but you remain visible.")
+                : you.duration[DUR_INVIS] ? jtransc("and you become more transparent.")
+                : jtransc("and you slip into invisibility!"));
             you.increase_duration(DUR_INVIS, 3 + random2(5), 20);
         }
     }
@@ -1864,19 +1864,19 @@ static void _HANAS_SCIMITAR_equip(item_def */*item*/, bool *show_msgs, bool unme
     if (!unmeld)
     {
         if (you.has_mutation(MUT_INNATE_CASTER))
-            _equip_mpr(show_msgs, "You feel unable to tap into the sword's magical power.");
+            _equip_mpr(show_msgs, jtransc("You feel unable to tap into the sword's magical power."));
         else if (!you.skill(SK_SPELLCASTING))
-            _equip_mpr(show_msgs, "You feel strangely lacking in power.");
+            _equip_mpr(show_msgs, jtransc("You feel strangely lacking in power."));
         else if (you.magic_points * 100 >= you.max_magic_points * 80)
-            _equip_mpr(show_msgs, "You feel powerful.");
+            _equip_mpr(show_msgs, jtransc("You feel powerful."));
         else
-            _equip_mpr(show_msgs, "You feel potentially powerful.");
+            _equip_mpr(show_msgs, jtransc("You feel potentially powerful."));
     }
 }
 
 static void _HANAS_SCIMITAR_unequip(item_def */*item*/, bool *show_msgs)
 {
-    _equip_mpr(show_msgs,"You feel a bit dim.");
+    _equip_mpr(show_msgs, jtransc("You feel a bit dim."));
     you.diminish(&you, 10);
 }
 
@@ -1889,7 +1889,7 @@ static void _FORGEWARDEN_equip(item_def */*item*/, bool *show_msgs, bool unmeld)
         if (!faith_has_penalty())
         {
             if (you.religion == GOD_NO_GOD && !you.has_mutation(MUT_FORLORN))
-                _equip_mpr(show_msgs, "You feel a strange surge of divine displeasure.");
+                _equip_mpr(show_msgs, jtransc("You feel a strange surge of divine displeasure."));
             return;
         }
         if (you_worship(GOD_RU))
@@ -1901,12 +1901,12 @@ static void _FORGEWARDEN_equip(item_def */*item*/, bool *show_msgs, bool unmeld)
         }
 
         if (show_msgs)
-            simple_god_message(" seems less inclined to favour you.");
+            simple_god_message(jtransc(" seems less inclined to favour you."));
 
         // Identical penalty to removing an amulet of faith
         const int piety_loss = div_rand_round(you.raw_piety, 3);
         if (show_msgs)
-            mprf(MSGCH_GOD, "You feel less pious.");
+            mprf(MSGCH_GOD, jtransc("You feel less pious."));
 
         lose_piety(piety_loss);
     }
@@ -1916,13 +1916,13 @@ static void _BOREAL_BULWARK_equip(item_def */*item*/, bool *show_msgs, bool unme
 {
     if (!unmeld && you.has_mutation(MUT_NORTH_WIND))
     {
-        const string msg = make_stringf("You feel a strange kinship with the steel in your %s.",
+        const string msg = make_stringf(jtransc("You feel a strange kinship with the steel in your %s."),
                                         you.hand_name(true).c_str());
         _equip_mpr(show_msgs, msg.c_str());
     }
 
     you.duration[DUR_BOREAL_BULWARK_COOLDOWN] = random_range(550, 750);
-    mprf(MSGCH_DURATION, "You feel a cold wind start to gather around you.");
+    mprf(MSGCH_DURATION, jtransc("You feel a cold wind start to gather around you."));
 }
 
 static void _BOREAL_BULWARK_unequip(item_def */*item*/, bool */*show_msgs*/)

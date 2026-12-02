@@ -148,3 +148,33 @@ Your paragon could not survive being deployed there.
 
 あなたの傑作はそこに配置されると生き延びられない。
 %%%%
+You can't reach that far!
+
+そんなに遠くまで届かない！
+%%%%
+# 0.35 で増えた文
+You can't see that clearly enough to target.
+
+狙いを定められるほどはっきりとは見えない。
+%%%%
+%s can't be transferred to your ancestor's location.
+
+%sを祖霊のいる場所へ移すことはできない。
+%%%%
+You can't see that clearly enough.
+
+それははっきりとは見えない。
+%%%%
+This spell must target an enemy.
+
+この呪文は敵を対象にしなければならない。
+%%%%
+There is nowhere near that target where thorns could grow.
+
+その対象の近くには棘が生えられる場所がない。
+%%%%
+# target.h の targeter_single_monster の既定の文(target.cc で jtrans する)
+You can only target hostiles.
+
+敵対している相手しか対象にできない。
+%%%%

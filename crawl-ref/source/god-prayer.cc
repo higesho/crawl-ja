@@ -128,13 +128,13 @@ static bool _pray_ecumenical_altar()
     {
         vector<string> consequences;
         if (form_at_risk)
-            consequences.emplace_back("leave your current form");
+            consequences.emplace_back(jtrans("leave your current form"));
         if (gear_at_risk)
-            consequences.emplace_back("remove some of your equipment");
-        const string prompt = "Praying here may force you to "
-            + comma_separated_line(consequences.begin(), consequences.end(),
-                                   " or ")
-            + ". Pray anyway?";
+            consequences.emplace_back(jtrans("remove some of your equipment"));
+        const string prompt = make_stringf(
+            jtransc("Praying here may force you to %s. Pray anyway?"),
+            comma_separated_line(consequences.begin(), consequences.end(),
+                                 "か", "、").c_str());
         if (!yesno(prompt.c_str(), false, 'n'))
         {
             canned_msg(MSG_OK);
@@ -166,7 +166,7 @@ static bool _pray_ecumenical_altar()
         // unset_default_form without untransform in that case.
         if (!transformed_player_can_join_god(altar_god))
         {
-            mprf(MSGCH_GOD, "%s dispels your loathsome form.",
+            mprf(MSGCH_GOD, jtransc("%s dispels your loathsome form."),
                   uppercase_first(god_name_j(altar_god)).c_str());
             unset_default_form();
             untransform();

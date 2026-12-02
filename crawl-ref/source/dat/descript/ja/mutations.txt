@@ -191,11 +191,11 @@ time-warped blood mutation
 
 # en:
 #   Your blood has desynchronised itself from the flow of time. Whenever you fall
-#   below 50% of your maximum HP, the spilling of your blood surges strangely
+#   below 66% of your maximum HP, the spilling of your blood surges strangely
 #   through your surroundings, hasting two of your strongest allies in sight for
 #   each level of this mutation. After doing so, your blood will be unable to
 #   further dilate time until your HP has fully recovered.
-あなたの血は時の流れからずれている。体力が最大HPの50%を下回るたびに、流れ出た血が周囲に奇妙にほとばしり、この変異のレベルごとに、視界内で最も強い味方2体を加速させる。そうした後、HPが完全に回復するまで、あなたの血はそれ以上時を引き延ばすことができない。
+あなたの血は時の流れからずれている。体力が最大HPの66%を下回るたびに、流れ出た血が周囲に奇妙にほとばしり、この変異のレベルごとに、視界内で最も強い味方2体を加速させる。そうした後、HPが完全に回復するまで、あなたの血はそれ以上時を引き延ばすことができない。
 %%%%
 efficient metabolism mutation
 
@@ -215,13 +215,13 @@ protean grace mutation
 #
 #   You currently gain
 #   {{
-#       num = math.min(you.how_mutated(true, false, false, true, false), 7) - 1
+#       num = math.min(you.how_mutated(true, false, false, true, false) - 1, 7)
 #       return "+" .. num .. " EV and Slay +" .. num .. " from this mutation."
 #   }}
 あなたの四肢には形態形成の力があふれ、あらゆる動きを導いている。あなたが持つ生来のものでない他の変異1つにつき、回避+1と殺傷+1を得て(最大7まで)、近接攻撃と射撃の命中とダメージが高まる。これは、別の形態によって変異が抑えられているときにも適用される。
 
 あなたは現在、この変異によって{{
-    num = math.min(you.how_mutated(true, false, false, true, false), 7) - 1
+    num = math.min(you.how_mutated(true, false, false, true, false) - 1, 7)
     return "回避+" .. num .. "と殺傷+" .. num .. "を得ている。"
 }}
 %%%%
@@ -1230,23 +1230,20 @@ double potion healing mutation
 drunken brawling mutation
 
 # en:
-#   Whenever you drink a potion that restores health or magic, you perform an
-#   immediate attack against all enemies adjacent to you.
-#
-#   (This includes potions of curing, heal wounds, magic, and ambrosia.)
-体力や魔力を回復する薬を飲むたびに、あなたは隣接するすべての敵に即座に攻撃を行う。
-
-(これには治療の薬、怪我の治療の薬、魔力の薬、アンブロシアの薬が含まれる。)
+#   Whenever you drink a potion, you perform an immediate attack against all enemies
+#   within melee range.
+薬を飲むたびに、あなたは近接攻撃の届く範囲にいるすべての敵に即座に攻撃を行う。
 %%%%
 artefact enchanting mutation
 
 # en:
-#   You can use scrolls of enchant weapon and armour upon random artefacts.
+#   You can use scrolls of brand weapon, enchant weapon, and enchant armour upon
+#   random artefacts.
 #
 #   This cannot raise their enchantment above what would normally be possible on a
 #   mundane item of the same type, and cannot affect especially unusual artefacts
 #   at all.
-あなたは武器強化の巻物と防具強化の巻物を、無作為アーティファクトに使うことができる。
+あなたは魔力の武器の巻物、武器強化の巻物、防具強化の巻物を、無作為アーティファクトに使うことができる。
 
 これによって強化値を、同じ種類の普通のアイテムで通常可能な値より上に上げることはできず、特に変わったアーティファクトにはまったく効果がない。
 %%%%
@@ -1349,15 +1346,21 @@ mnemnophage mutation
 #   them in the unholy fire that wreathes your body.
 #
 #   Once you have accumulated enough memories, you may choose to burn them all away
-#   as fuel to greatly enhance your spellcasting for a short period of time.
+#   as fuel to greatly enhance your damage-dealing spells for a short period of time.
 #
 #   At your current experience level, you can hold enough memories to cast a maximum
 #   of {{return 3 + math.floor(you.xl() * 3 / 20);}} spells in a row this way.
+#
+#   Upon first gaining this ability, you will recall a fragment of your undead
+#   origins, granting knowledge of a damage-dealing spell that can be enhanced in
+#   this way.
 あなたは倒した者の記憶を、さらにはその存在そのものまでも貪り、あなたの体を包む不浄な炎の中に取り込む。
 
-十分な記憶が溜まったら、それらをすべて燃料として燃やし尽くし、短い間呪文の詠唱を大きく強化することを選べる。
+十分な記憶が溜まったら、それらをすべて燃料として燃やし尽くし、短い間ダメージを与える呪文を大きく強化することを選べる。
 
 現在の経験レベルでは、この方法で最大{{return 3 + math.floor(you.xl() * 3 / 20);}}回連続して呪文を唱えられるだけの記憶を蓄えられる。
+
+この能力を初めて得たとき、あなたはアンデッドとしての出自の断片を思い出し、この方法で強化できるダメージを与える呪文をひとつ知る。
 %%%%
 spellclaws mutation
 
@@ -1760,7 +1763,7 @@ Mark of Haemoclasm mutation
 Mark of the Celebrant mutation
 
 # en:
-#   Whenever you fall below 50% of your maximum HP, you perform an infernal rite,
+#   Whenever you fall below 1/3rd of your maximum HP, you perform an infernal rite,
 #   unleashing a flurry of blood arrows aimed at nearby enemies. You will fire at
 #   least one arrow for every valid target, but may fire additional ones if few are
 #   present. Invocations increases the damage of these arrows, and Makhleb will
@@ -1768,7 +1771,7 @@ Mark of the Celebrant mutation
 #
 #   After performing a blood rite, you cannot perform another until your HP has
 #   fully recovered.
-体力が最大HPの50%を下回るたびに、あなたは地獄の儀式を執り行い、近くの敵を狙った血の矢を乱射する。有効な標的1体につき少なくとも1本の矢を放ち、標的が少なければ追加の矢を放つこともある。祈祷のスキルは矢のダメージを高め、矢で倒した敵については、マクレブが必ずあなたに回復を授ける。
+体力が最大HPの1/3を下回るたびに、あなたは地獄の儀式を執り行い、近くの敵を狙った血の矢を乱射する。有効な標的1体につき少なくとも1本の矢を放ち、標的が少なければ追加の矢を放つこともある。祈祷のスキルは矢のダメージを高め、矢で倒した敵については、マクレブが必ずあなたに回復を授ける。
 
 血の儀式を執り行った後は、HPが完全に回復するまで次の儀式を行えない。
 %%%%
@@ -2048,9 +2051,8 @@ claustrophobia bane
 stumbling bane
 
 # en:
-#   Your evasion is decreased by 25 on any turn where you either moved or waited in
-#   place without doing anything else.
-移動したか、何もせずにその場で待機したターンには、回避が25低下する。
+#   Your evasion is decreased by 25 on any turn where you move or are moved.
+移動したか、移動させられたターンには、回避が25低下する。
 %%%%
 succour bane
 
@@ -2111,4 +2113,183 @@ mortality bane
 あなたがひどく傷ついて孤立していると、切り裂きの悪魔があなたを迎えに来ることがある。この悪魔は隣接していない源からのあらゆるダメージを無効化し、あなたの経験レベルが14未満なら、さらに動きが遅い。経験レベルが高いと、一度に複数現れることがある。
 
 この災厄が解けると、こうして召喚された悪魔はすべてただちに消え去る。
+%%%%
+spark swarm mutation
+
+# en:
+#   A subtle flock of eager sparks and bright cinders chases after your movements.
+#   Whenever you deal fire damage to a foe without rFire∞ or electric damage to a
+#   foe without rElec∞, you have a chance to outline it with a soft glow of light,
+#   which makes it easier to hit and reveals it if invisible. Each level of this
+#   mutation increases the chance this happens.
+意欲旺盛な火花と明るい燃えさしの群れが、あなたの動きをそっと追いかけている。火炎耐性∞を持たない敵に火炎ダメージを与えるか、電撃耐性∞を持たない敵に電撃ダメージを与えるたびに、その敵を柔らかな光の輪郭で縁取ることがある。縁取られた敵は攻撃が当たりやすくなり、透明であれば姿が見えるようになる。この変異のレベルが上がるごとに、こうなる確率が高まる。
+%%%%
+stampede mutation
+
+# en:
+#   You rampage swiftly towards enemies and can continue to trample forward once
+#   you reach them, pushing entire lines of enemies backwards as you attack.
+#
+#   Performing any action besides a rampage movement will end your stampede.
+#
+#   The second level of this mutation augments your stampede with the blessing of
+#   one of the four winds, based on your highest skill:
+#
+#    North Wind: Melee weapon skills (except Short Blades)\n
+#   South Wind: Short Blades or Stealth\n
+#   East Wind:  Magic skills (except Spellcasting)\n
+#   West Wind:  Ranged Weapons skill\n
+あなたは敵に向かって素早く猛進し、敵にたどり着いたあとも前へ踏み込み続けることができ、攻撃しながら敵の列をまるごと後ろへ押し戻す。
+
+猛進の移動以外の行動をとると、暴走は終わる。
+
+この変異のレベル2では、最も高いスキルに応じて、四方の風のいずれかの祝福が暴走に加わる:
+
+ 北風: 近接武器のスキル(短剣を除く)\n
+南風: 短剣または隠密\n
+東風: 魔法のスキル(呪文詠唱を除く)\n
+西風: 射撃武器のスキル\n
+%%%%
+North Wind's embodiment mutation
+
+# en:
+#   You rapidly regenerate up to 70% of all damage you suffer while Stampeding. The
+#   rate of this regeneration increases with your maximum HP.
+暴走中に受けたダメージの最大70%までを急速に再生する。この再生の速さは最大HPに応じて高まる。
+%%%%
+West Wind's embodiment mutation
+
+# en:
+#   Whenever you rampage towards foes while wielding a ranged weapon, you also fire
+#   a penetrating shot that does increased damage and your next normal attack
+#   becomes empowered to fire at multiple foes at once.
+射撃武器を構えて敵に向かって猛進するたびに、威力の高い貫通する射撃も放ち、次の通常の攻撃は複数の敵を同時に撃てるように強化される。
+%%%%
+East Wind's embodiment mutation
+
+# en:
+#   Whenever you Rampage, you regain a small percentage of your maximum MP and
+#   unleash a bitter wind that makes all enemies within 2 spaces of you Exposed,
+#   increasing the damage they take from non-attack sources by 35% and also their
+#   chance to be hit or affected by them.
+#
+#   Additionally, casting spells will not cause you to stop Stampeding.
+猛進するたびに、最大MPのわずかな割合を回復し、身を切るような風を解き放って2マス以内のすべての敵を無防備にする。無防備になった敵は、攻撃以外の要因から受けるダメージが35%増え、それらに命中されたり影響を受けたりする確率も高まる。
+
+さらに、呪文を唱えても暴走が終わらなくなる。
+%%%%
+South Wind's embodiment mutation
+
+# en:
+#   Your stealth is increased by 50% while Rampaging and whenever you successfully
+#   stab an enemy, your next Rampage movement becomes instant.
+猛進中は隠密が50%高まり、敵への不意打ちに成功するたびに、次の猛進の移動が一瞬で行われるようになる。
+%%%%
+fleshless physiology mutation
+
+# en:
+#   Your body lacks a metabolism that can be affected by poison or disease. You do
+#   not need to breathe, protecting you from mushroom spores and drowning attacks.
+#   You also cannot be put to sleep.
+あなたの体には、毒や病気の影響を受けうる代謝がない。呼吸を必要としないので、キノコの胞子や溺れさせる攻撃から守られる。また、眠らされることもない。
+%%%%
+plant physiology mutation
+
+# en:
+#   You do not need to breathe air, protecting you from mushroom spores and drowning
+#   attacks. You cannot be blinded or put to sleep.
+あなたは空気を呼吸する必要がないので、キノコの胞子や溺れさせる攻撃から守られる。盲目にされることも、眠らされることもない。
+%%%%
+undead mutation
+
+# en:
+#   You are fully undead, granting you immunity to poison, miasma, fear, sleep,
+#   negative energy, torment, drowning, and the effects of spore attacks.
+#
+#   Your form cannot be further changed by magical means, protecting you from
+#   polymorph, but also preventing you from wearing talismans. If an effect would
+#   mutate you, your health will be temporarily drained instead.
+#
+#   You are vulnerable to weapons of holy wrath and certain magics, and cannot go
+#   berserk.
+あなたは完全なアンデッドであり、毒、瘴気、恐怖、睡眠、負のエネルギー、苦痛、溺死、胞子による攻撃の効果を無効化する。
+
+あなたの姿は魔法の手段でそれ以上変えることができないため、変容から守られるが、タリスマンを身につけることもできない。変異させられるような効果を受けると、代わりに体力が一時的に吸収される。
+
+あなたは神罰の武器と特定の魔法に弱く、バーサークすることができない。
+%%%%
+glimmercast mutation
+
+# en:
+#   Whenever you cast spells while in sight of enemies (or witness monsters cast
+#   spells themselves), the leftover magical energy will condense into a short-lived
+#   cloud of glimmer. Touching that cloud will convert it into a small projectile
+#   which unerringly strikes a nearby enemy.
+#
+#   Other creatures walking into those clouds will merely push them out of the way.
+敵の見えるところで呪文を唱える(またはモンスターが呪文を唱えるのを目にする)たびに、残った魔力が凝縮して、短命な微光の雲になる。その雲に触れると小さな飛び道具に変わり、近くの敵に必ず命中する。
+
+他の生き物がその雲に踏み込んでも、雲を押しのけるだけである。
+%%%%
+elemental crystals mutation
+
+# en:
+#   Four elemental crystals float alongside you - one corresponding to each of
+#   Earth, Fire, Air, and Ice magic. Casting a spell of one of those schools will
+#   cause a matching crystal with enemies in range of it to surge with power,
+#   damaging up to 3 enemies within 3 tiles and charging it.
+#
+#   When all crystals become fully charged, you will temporarily gain resistance to
+#   elemental damage and regenerate a small amount of health over time.
+4つの元素の結晶があなたのそばに浮かんでいる。それぞれが地、火、風、氷の魔法のひとつに対応している。そのいずれかの系統の呪文を唱えると、射程内に敵がいる対応した結晶が力をみなぎらせ、3マス以内の最大3体の敵にダメージを与えて充填される。
+
+すべての結晶が完全に充填されると、一時的に元素のダメージへの耐性を得て、時間とともに体力を少しずつ再生する。
+%%%%
+autotomy mutation
+
+# en:
+#   When gravely wounded, you automatically shed your tail as a defensive response
+#   and step away to an adjacent tile. The shed tail will pulse with scintillating
+#   colours that distract all nearby monsters and force them to attack it instead of
+#   you.
+#
+#   Your tail will eventually regrow as you explore more of the dungeon.
+重傷を負うと、防衛反応として自動的に尻尾を切り離し、隣のマスへ退く。切り離された尻尾はきらめく色で明滅し、近くのすべてのモンスターの気をそらして、あなたの代わりに尻尾を攻撃させる。
+
+迷宮をさらに探索するうちに、尻尾はやがて再び生えてくる。
+%%%%
+gather mist mutation
+
+# en:
+#   As you explore, you will gradually condense the dungeon air into potions of mist,
+#   which allow you to become intangible.
+#
+#   You can carry no more than five of these at a time and they will be destroyed if
+#   you ever permanently leave this form.
+探索するにつれて、迷宮の空気を少しずつ凝縮して霧の薬にする。霧の薬を飲むと実体を持たない姿になれる。
+
+一度に5本までしか持てず、この姿を永久に捨てると霧の薬は失われる。
+%%%%
+potion clouds mutation
+
+# en:
+#   Whenever you drink a potion, vapours from it are transmuted within your mane. If
+#   you perform a melee attack shortly thereafter, you will spray hazardous clouds
+#   in a wide line in the direction of your attack, whose quantity and duration are
+#   increased by your Shapeshifting skill.
+#
+#   The type of cloud created depends on the potion drank:
+#
+#    Mist and Curing: Blinding Haze\n
+#   Berserk: Flame\n
+#   Mutation: Mutagenic Fog\n
+#   All Others: Noxious Fumes\n
+薬を飲むたびに、その蒸気があなたのたてがみの中で変質する。その直後に近接攻撃を行うと、攻撃した方向へ幅広い列状に有害な雲を吹き付ける。雲の量と持続時間は変身術のスキルに応じて増える。
+
+できる雲の種類は、飲んだ薬によって決まる:
+
+ 霧の薬と治療の薬: 目眩ましの靄\n
+狂戦士の薬: 炎\n
+突然変異の薬: 変異性の霧\n
+その他すべて: 悪臭\n
 %%%%

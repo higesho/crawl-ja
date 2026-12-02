@@ -429,7 +429,7 @@ bool del_spell_from_memory_by_slot(int slot)
     if (you.last_cast_spell == you.spells[slot])
         you.last_cast_spell = SPELL_NO_SPELL;
 
-    mprf("Your memory of %s unravels.", spell_title(you.spells[slot]));
+    mprf(jtransc("Your memory of %s unravels."), spell_title_jc(you.spells[slot]));
 
     you.spells[slot] = SPELL_NO_SPELL;
 
@@ -1244,8 +1244,8 @@ string casting_uselessness_reason(spell_type spell, bool temp, bool *god_forbids
     {
         if (god_forbids)
             *god_forbids = true;
-        return make_stringf("%s won't allow you to cast this spell.",
-                            uppercase_first(god_name(you.religion)).c_str());
+        return make_stringf(jtransc("%s won't allow you to cast this spell."),
+                            god_name_jc(you.religion));
     }
 
     // Check for banned schools (Currently just Ru sacrifices)
@@ -1637,7 +1637,7 @@ string spell_uselessness_reason(spell_type spell, bool temp, bool prevent,
 
     case SPELL_SIROCCO:
         if (temp && you.duration[DUR_SIROCCO_COOLDOWN])
-            return "you need to wait for the hot winds to gather around you again.";
+            return jtrans("you need to wait for the hot winds to gather around you again.");
         break;
 
     default:

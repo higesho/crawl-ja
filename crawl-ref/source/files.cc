@@ -2497,8 +2497,10 @@ bool load_level(dungeon_feature_type stair_taken, load_mode_type load_mode,
                 && feat_stair_direction(feat) != CMD_NO_CMD
                 && feat_stair_direction(stair_taken) != CMD_NO_CMD)
             {
-                string stair_str = feature_description(feat, "", DESC_THE);
-                string verb = stair_climb_verb(feat);
+                string stair_str = feature_description_j(feat, "", DESC_THE);
+                // 訳は終止形(「使う」など)。
+                string verb = tagged_jtrans("[stair slide verb]",
+                                            stair_climb_verb(feat));
 
                 if (coinflip()
                     && slide_feature_over(you.pos()))
@@ -3651,16 +3653,16 @@ static bool _convert_obsolete_species()
     else if (you.species == SP_ARMATAUR)
     {
         if (!yesno(
-            "This Armataur save game cannot be loaded as-is. If you load it now,\n"
-            "your character will be converted to a Gale Centaur. Continue?",
+            jtransc("This Armataur save game cannot be loaded as-is. If you load it now,\n"
+            "your character will be converted to a Gale Centaur. Continue?"),
                        false, 'N'))
         {
             you.save->abort(); // don't even rewrite the header
             delete you.save;
             you.save = 0;
             game_ended(game_exit::abort,
-                "Please load the save in an earlier version "
-                "if you want to remain an Armataur.");
+                jtrans("Please load the save in an earlier version "
+                "if you want to remain an Armataur."));
         }
         change_species_to(SP_GALE_CENTAUR);
         you.duration[DUR_STAMPEDE] = 0; // Was DUR_ROLLPAGE

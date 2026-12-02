@@ -715,7 +715,7 @@ bool summon_berserker(actor *caster, monster_type type)
     // Make the berserking last slightly less time than the berserker themselves,
     // so we can see them looking exhausted at the end. It's flavourful!
     mons->add_ench(mon_enchant(ENCH_BERSERK, mons, dur - random_range(30, 60)));
-    simple_monster_message(*mons, " goes berserk!");
+    simple_monster_message(*mons, jtransc(" goes berserk!"));
     return true;
 }
 
@@ -838,7 +838,7 @@ static bool _check_tukima_validity(const actor *target)
     // Our god won't let us animate a weapon they abhor.
     if (god_forbids_item(*wpn))
     {
-        simple_god_message(" forbids you from animating such a foul weapon!");
+        simple_god_message(jtransc(" forbids you from animating such a foul weapon!"));
         return false;
     }
 
@@ -1216,10 +1216,10 @@ spret summon_frog()
         if (pow > 22)
             mons->add_ench(mon_enchant(ENCH_MIGHT, &you, INFINITE_DURATION));
 
-        mpr("You hear a cheerful croaking...");
+        mpr(jtrans("You hear a cheerful croaking..."));
     }
     else
-        mpr("You hear a very distant croak, but nothing seems to happen.");
+        mpr(jtrans("You hear a very distant croak, but nothing seems to happen."));
 
     return spret::success;
 }
@@ -2186,7 +2186,7 @@ bool trigger_chaos_battleshape_spell(int spell_level)
     if (targs.empty())
         return false;
 
-    mprf(MSGCH_FRIEND_SPELL, "%s violently unleashes its stored power!",
+    mprf(MSGCH_FRIEND_SPELL, jtransc("%s violently unleashes its stored power!"),
          battleshape->name(DESC_THE).c_str());
 
     bool is_aoe = false;
@@ -2800,7 +2800,7 @@ void fedhas_wall_of_briars()
 static void _overgrow_wall(const coord_def &pos)
 {
     const dungeon_feature_type feat = env.grid(pos);
-    const string what = feature_description(feat, "", DESC_THE);
+    const string what = feature_description_j(feat, "", DESC_THE);
 
     if (monster_at(pos))
     {
@@ -3952,7 +3952,7 @@ string surprising_crocodile_unusable_reason(const actor& agent, const coord_def&
         return jtrans("You can't see a valid target there.");
 
     if (targ->invisible())
-        return "Your crocodile wouldn't be able to see that.";
+        return jtrans("Your crocodile wouldn't be able to see that.");
 
     const coord_def drag_shift = -(target - agent.pos()).sgn();
     const coord_def move_pos = agent.pos() + drag_shift;
@@ -4677,9 +4677,9 @@ spret cast_splinterfrost_shell(const actor& agent, const coord_def& aim,
             mprf(jtransc("You construct a shell of ice in front of yourself."));
         else if (you.can_see(agent))
         {
-            mprf("%s constructs a shell of ice in front of %s.",
-                    agent.name(DESC_THE).c_str(),
-                    agent.pronoun(PRONOUN_REFLEXIVE).c_str());
+            // 日本語では再帰代名詞を使わない
+            mprf(jtransc("%s constructs a shell of ice in front of %s."),
+                    agent.name(DESC_THE).c_str(), "");
         }
     }
     else

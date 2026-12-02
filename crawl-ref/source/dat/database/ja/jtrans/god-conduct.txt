@@ -275,3 +275,49 @@ With your torch unlit, %s soul goes wasted...
 
 穢れなき
 %%%%
+# 0.35 で増えた文
+# get_god_forbids(): 前に神の名前が付く。%s は下の禁止行為を「、」でつないだもの
+forbids you from %s.
+
+はあなたに、%sを禁じている。
+%%%%
+using evil magic or items
+
+邪悪な魔法やアイテムを使うこと
+%%%%
+using chaotic magic or items
+
+混沌の魔法やアイテムを使うこと
+%%%%
+mutating or transforming yourself or others
+
+自分や他者を変異・変身させること
+%%%%
+using holy magic or items
+
+神聖な魔法やアイテムを使うこと
+%%%%
+casting or memorising spells
+
+呪文を唱えたり記憶したりすること
+%%%%
+training magic skills
+
+魔法のスキルを訓練すること
+%%%%
+using magical staves or other wizardly items
+
+魔法の杖などの魔術師の道具を使うこと
+%%%%
+hastening yourself or using unnaturally quick items
+
+自らを加速したり、不自然な速さをもたらすアイテムを使ったりすること
+%%%%
+Your tail finishes growing back.
+
+あなたの尻尾はすっかり生え戻った。
+%%%%
+You have finished assembling a new disguise.
+
+あなたは新しい変装をすっかり整え終えた。
+%%%%

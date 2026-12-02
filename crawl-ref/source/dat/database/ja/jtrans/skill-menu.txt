@@ -178,6 +178,10 @@ Skills reduced by %s are in <magenta>magenta</magenta>.
 
 書記の知識
 %%%%
+[skill menu cause]jademantle form
+
+翡翠のマントの形態
+%%%%
 [skill menu cause]Ashenzari's anger
 
 アシェンザリの憤り
@@ -267,10 +271,10 @@ set skill target
 #####################################################################
 # 訓練目標の入力
 #####################################################################
-# %s はスキル名
-Enter a skill target for %s:
+# 1 つ目の %s は空か "[skill level]base " の訳(「補正なしの」)、2 つ目はスキル名
+Enter a %sskill target for %s:
 
-%sの訓練目標を入力:
+%s%sの訓練目標を入力:
 %%%%
 <lightred>Your training target must be 27 or below!</lightred>
 

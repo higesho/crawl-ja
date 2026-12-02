@@ -128,3 +128,20 @@ Your spike launcher falls apart.
 
 水晶の棘
 %%%%
+# 0.35 で増えた文
+%s shape%s a spike launcher from a nearby wall.
+
+%s%sは近くの壁から棘射出機を形作った。
+%%%%
+You cannot tap into any power from your present location.
+
+今いる場所からは何の力も引き出せない。
+%%%%
+You tap into the flow of magic beneath your %s.
+
+あなたは%sの下に流れる魔力を引き出した。
+%%%%
+Thorns of ice sprout around %s.
+
+%sの周りに氷の棘が生えた。
+%%%%

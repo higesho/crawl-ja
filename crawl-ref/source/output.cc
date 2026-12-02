@@ -1481,8 +1481,10 @@ static void _draw_wizmode_flag(const char *word)
 static void _redraw_title()
 {
     const unsigned int WIDTH = crawl_view.hudsz.x;
-    string title = filtered_lang(player_title());
-    title = you.your_name + title;
+    // 日本語の形は「称号『名前』」(player_title() は冠詞なし)
+    const string jtitle = filtered_lang(player_title());
+    string title = make_stringf("%s『%s』", jtitle.c_str(),
+                                you.your_name.c_str());
     const bool small_layout = _is_using_small_layout();
 
     if (small_layout)
@@ -1875,14 +1877,13 @@ static string _monster_list_entry(const monster_info& mi, int count,
     return entry;
 }
 
-static string _describe_from_list(string prefix,
-                                  const vector<monster_info>& mons,
+// 日本語版: 一覧(「A、B、C」)だけを返す。前後の文は mpr_monster_list() で付ける。
+static string _describe_from_list(const vector<monster_info>& mons,
                                   bool show_glyphs)
 {
     if (mons.empty())
         return "";
 
-    string msg = prefix;
     vector<string> describe;
     int count = 0;
     for (unsigned int i = 0; i < mons.size(); ++i)
@@ -1898,11 +1899,8 @@ static string _describe_from_list(string prefix,
     describe.push_back(_monster_list_entry(mons[mons.size()-1], count, show_glyphs));
 
     if (describe.size() == 1)
-        list = describe[0];
-    else
-        msg += comma_separated_line(describe.begin(), describe.end());
-
-    return msg;
+        return describe[0];
+    return comma_separated_line(describe.begin(), describe.end(), "、", "、");
 }
 
 // If past is true, the messages should be printed in the past tense
@@ -1916,31 +1914,33 @@ string mpr_monster_list(bool past, bool show_glyphs)
     vector<monster_info> invis_mons;
     get_nearby_monster_info(mons, &invis_mons);
 
-    string msg = "";
     if (mons.empty() && invis_mons.empty())
     {
-        msg  = "There ";
-        msg += (past ? "were" : "are");
-        msg += " no monsters in sight!";
-
-        return msg;
+        return jtrans(past ? "There were no monsters in sight!"
+                           : "There are no monsters in sight!");
     }
 
-    string vis_describe = _describe_from_list(
-        past ? "could see " : "can see ",
-        mons,
-        show_glyphs);
-    string invis_describe = _describe_from_list(
-        past ? "were aware of " : "are aware of ",
-        invis_mons,
-        show_glyphs);
+    const string vis_describe = _describe_from_list(mons, show_glyphs);
+    const string invis_describe = _describe_from_list(invis_mons, show_glyphs);
 
     if (invis_describe.empty())
-        return "You " + vis_describe + ".";
+    {
+        return make_stringf(jtransc(past ? "You could see %s."
+                                         : "You can see %s."),
+                            vis_describe.c_str());
+    }
     else if (vis_describe.empty())
-        return "You " + invis_describe + ".";
+    {
+        return make_stringf(jtransc(past ? "You were aware of %s."
+                                         : "You are aware of %s."),
+                            invis_describe.c_str());
+    }
     else
-        return "You " + vis_describe + " and " + invis_describe + ".";
+    {
+        return make_stringf(jtransc(past ? "You could see %s and were aware of %s."
+                                         : "You can see %s and are aware of %s."),
+                            vis_describe.c_str(), invis_describe.c_str());
+    }
 }
 
 #ifndef USE_TILE_LOCAL

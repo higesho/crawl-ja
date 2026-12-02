@@ -16,6 +16,7 @@
 #include "art-enum.h"
 #include "colour.h"
 #include "coordit.h"
+#include "database.h"
 #include "delay.h"
 #include "dungeon.h"
 #include "english.h"
@@ -1186,7 +1187,7 @@ void enter_glimmer_cloud(const actor& triggerer, const coord_def& pos)
         if (target_tracer.friend_info.power == 0
             && target_tracer.foe_info.power > 0)
         {
-            mprf("You condense the glimmer around your %s and fire it at %s!",
+            mprf(jtransc("You condense the glimmer around your %s and fire it at %s!"),
                     you.hand_name(true).c_str(), mon->name(DESC_THE).c_str());
             beam.fire();
             delete_cloud(pos);
@@ -1328,9 +1329,9 @@ static bool _actor_apply_cloud_side_effects(actor *act,
             else
             {
                 if (!old_glow.degree)
-                    simple_monster_message(*mons, " begins to glow.");
+                    simple_monster_message(*mons, jtransc(" begins to glow."));
                 else
-                    simple_monster_message(*mons, " glows dangerously bright.");
+                    simple_monster_message(*mons, jtransc(" glows dangerously bright."));
                 mons->add_ench(mon_enchant(ENCH_CONTAM, cloud.agent(), 0, 1));
 
                 // Try to interrupt travelling players if some ally they have in
@@ -1374,7 +1375,7 @@ static bool _actor_apply_cloud_side_effects(actor *act,
         {
             if (x_chance_in_y(70 - you.get_experience_level() * 2, 100))
             {
-                mpr("The haze blurs your vision!");
+                mpr(jtrans("The haze blurs your vision!"));
                 blind_player(random_range(3, 6), BLACK);
                 return true;
             }

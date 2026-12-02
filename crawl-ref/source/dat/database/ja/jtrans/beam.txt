@@ -1354,3 +1354,16 @@ Really fire towards %s%s?%s
 
 寄生
 %%%%
+# 0.35 で増えた文
+%s forbids you from animating such a foul weapon!
+
+%sはそのような汚らわしい武器に命を吹き込むことを許さない！
+%%%%
+...but it dissipates before reaching you.
+
+……しかしそれはあなたに届く前に消散した。
+%%%%
+ is distracted by the glint of gold.
+
+は金の輝きに気を取られた。
+%%%%

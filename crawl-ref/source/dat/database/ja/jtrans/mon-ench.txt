@@ -415,3 +415,44 @@ Your grip on %s soul is slipping...
 
 は霜枯れから回復した。
 %%%%
+# 0.35 で増えた文
+ divine vigour fades away.
+
+神秘の活力が消え去った。
+%%%%
+The zombie hands constricting %s return to the earth.
+
+%sを締め付けていたゾンビの手は地中へと戻っていった。
+%%%%
+The roots constricting %s sink back into the ground.
+
+%sを締め付けていた根は地中へと沈んでいった。
+%%%%
+ is no longer exposed.
+
+はもう無防備ではない。
+%%%%
+ stops stampeding.
+
+は暴走をやめた。
+%%%%
+ divine shield fades away.
+
+神気の盾が消え去った。
+%%%%
+ is no longer glowing with power.
+
+はもう力に輝いていない。
+%%%%
+ is no longer insubstantial
+
+はもう非実体ではない。
+%%%%
+ burns terribly!
+
+の体はひどく燃えた！
+%%%%
+ burns.
+
+の体は燃えた。
+%%%%

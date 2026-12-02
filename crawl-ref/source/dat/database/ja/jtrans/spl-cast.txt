@@ -417,3 +417,80 @@ Casting this now could dangerously contaminate you. Continue?
 
 今これを唱えると、危険なほど魔力に汚染されるかもしれません。続けますか？
 %%%%
+# 0.35 で増えた文
+You can't see any susceptible monsters within range!%s
+
+射程距離内には効果を受けるモンスターが見当たらない！%s
+%%%%
+ (Use <w>Z</w> to cast anyway.)
+
+(構わずに唱えたい場合、<w>Z</w> コマンドを使ってください)
+%%%%
+The residue of your spell condenses into glimmer.
+
+呪文の残滓が凝縮し、微光となった。
+%%%%
+immune to blinking
+
+ブリンクしない
+%%%%
+cannot heal from
+
+吸収による回復なし
+%%%%
+immune to dispersal
+
+転送されない
+%%%%
+immune to teleportation
+
+テレポートしない
+%%%%
+Your unholy armour drains life force from %s.
+
+あなたの不浄な鎧が%sの生命力を吸い取った。
+%%%%
+[spell effect]turns
+
+ターン
+%%%%
+[spell effect]HP
+
+HP
+%%%%
+[spell defence]None
+
+なし
+%%%%
+[spell defence]Will
+
+意志力
+%%%%
+[spell defence]Varies
+
+不定
+%%%%
+[spell defence]None (50% rC for icy explosions)
+
+なし(氷の爆発は 50% が rC で軽減)
+%%%%
+[spell defence]AC (x3) (x1 for icy explosions)
+
+AC (x3) (氷の爆発は x1)
+%%%%
+[spell defence]rC (explosion only)
+
+rC (爆発のみ)
+%%%%
+[spell defence]AC (main blast only)
+
+AC (本体の衝撃のみ)
+%%%%
+[spell defence]rF, rElec (one beam each)
+
+rF、rElec (光線 1 本ずつ)
+%%%%
+[spell defence]Flying, gelatinous, insubstantial
+
+飛行・ゼラチン状・非実体
+%%%%

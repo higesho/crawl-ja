@@ -288,8 +288,10 @@ level-map
 #                (Moves cursor to the staircase destination if a known staircase is
 #                highlighted.)
 #   <w>G</w>          : View another level by choosing a branch and depth.
-#   <w>o</w>          : Move the cursor to the next autoexplore target.
-#   <w>{</w> or <w>}</w>     : Zoom out or in (tiles only).
+#   <w>o</w>          : Move the cursor to the next autoexplore target.{{
+#   if crawl.is_tiles() then
+#       return "\n<w>{</w> or <w>}</w>     : Zoom out or in."
+#   end }}
 #
 #   <h>Travel exclusions</h>
 #   <w>e</w>          : Create a travel exclusion, change its radius, or remove it.
@@ -316,6 +318,10 @@ level-map
 #   <w>Ctrl-C</w>     : Clear monster memory.
 #   <w>Ctrl-F</w>     : Forget level map.
 #   <w>Ctrl-U</w>     : Restore forgotten level map.{{
+#   if not crawl.is_tiles() then
+#       return "\n"
+#              .. "<w>=</w>          : Toggle always showing stair list."
+#   end }}{{
 #   if you.wizard() then
 #       return "\n\n"
 #             .. "<h>Wizard commands</h>\n"
@@ -333,8 +339,10 @@ level-map
              (既知の階段にカーソルがあるときは、階段の行き先にカーソルを
              動かす。)
 <w>G</w>          : 分岐と階を選んでほかの階を見る。
-<w>o</w>          : 次の自動探索の目標にカーソルを動かす。
-<w>{</w>か<w>}</w>       : 縮小・拡大する(タイル版のみ)。
+<w>o</w>          : 次の自動探索の目標にカーソルを動かす。{{
+if crawl.is_tiles() then
+    return "\n<w>{</w>か<w>}</w>       : 縮小・拡大する。"
+end }}
 
 <h>立入禁止区域</h>
 <w>e</w>          : 立入禁止区域を作る、半径を変える、または取り除く。
@@ -361,6 +369,10 @@ level-map
 <w>Ctrl-C</w>     : モンスターの記憶を消す。
 <w>Ctrl-F</w>     : 階のマップを忘れる。
 <w>Ctrl-U</w>     : 忘れた階のマップを元に戻す。{{
+if not crawl.is_tiles() then
+    return "\n"
+           .. "<w>=</w>          : 階段の一覧を常に表示するかを切り替える。"
+end }}{{
 if you.wizard() then
     return "\n\n"
           .. "<h>ウィザード用コマンド</h>\n"

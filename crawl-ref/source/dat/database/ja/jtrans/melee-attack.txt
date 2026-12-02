@@ -998,3 +998,50 @@ __NONE
 
 ぶった切った
 %%%%
+# 0.35 で増えた文
+# block_event_string() に渡す「<攻撃者の>攻撃」(its own は「自分自身の」)
+%s attack
+
+%s攻撃
+%%%%
+%s is struck blind by the light.
+
+%sは光に目が眩んだ。
+%%%%
+You are blinded by the light!
+
+あなたは光に目が眩んだ！
+%%%%
+A bog forms beneath %s!
+
+%sの足元に沼が生じた！
+%%%%
+Your %s shimmers with wild colours.
+
+あなたの%sが奔放な色彩に揺らめいた。
+%%%%
+# 引数: 手の名前、空文字列
+Your %s flash%s viciously!
+
+あなたの%s%sが凶悪に閃いた！
+%%%%
+Your blow resonates through %s.
+
+あなたの一撃が%sの中で共鳴した。
+%%%%
+ fades away in a splash of mutagenic energy!
+
+は変異性のエネルギーをまき散らして消え去った！
+%%%%
+ sprays mutagenic energy!
+
+は変異性のエネルギーを噴き出した！
+%%%%
+ fails to spray mutagenic energy.
+
+は変異性のエネルギーを噴き出せなかった。
+%%%%
+[verb degree]balefully
+
+禍々しく
+%%%%

@@ -59,6 +59,7 @@
 #include "transform.h"
 #include "traps.h"
 #include "travel.h"
+#include "unicode.h"
 #include "xom.h"
 
 /**
@@ -450,10 +451,10 @@ static void _knight_pinning_attack(monster* mon)
                 {
                     if (you.can_see(*mon))
                     {
-                        mprf("%s pins %s in place with %s attack.",
+                        // 日本語では所有代名詞を使わない(3 つ目は空文字列)
+                        mprf(jtransc("%s pins %s in place with %s attack."),
                             mon->name(DESC_THE).c_str(),
-                            targ->name(DESC_THE).c_str(),
-                            mon->pronoun(PRONOUN_POSSESSIVE).c_str());
+                            targ->name(DESC_THE).c_str(), "");
                     }
                     targ->add_ench(mon_enchant(ENCH_BOUND, mon, 20));
                 }
@@ -1096,9 +1097,16 @@ bool wielded_weapon_check(string attack_verb)
                           : tagged_jtrans("[weapon check]", attack_verb);
 
     string prompt;
-    prompt = make_stringf("Really %s while wielding %s?",
-        attack_verb.size() ? attack_verb.c_str() : "attack",
-        wpn_desc.c_str());
+    if (!weapon && !offhand)
+    {
+        prompt = make_stringf(jtransc("Really %s while wielding nothing?"),
+                              verb.c_str());
+    }
+    else
+    {
+        prompt = make_stringf(jtransc("Really %s while wielding %s?"),
+                              wpn_desc.c_str(), verb.c_str());
+    }
 
     const bool result = yesno(prompt.c_str(), true, 'n');
 
@@ -1723,14 +1731,15 @@ bool warn_about_bad_targets(const char* source_name, vector<coord_def> targets,
     const string and_more = bad_targets.size() > 1 ?
             make_stringf(jtransc(" (and %zu other bad targets)"),
                          bad_targets.size() - 1) : "";
-    const string prompt = make_stringf("%s might hit %s%s.%s %s",
+    // msg は訳済みのことも英語のこともある(訳済みなら jtrans はそのまま返す)
+    const string prompt = make_stringf(jtransc("%s might hit %s%s.%s %s"),
                                        source_name,
                                        ex_mon->name(DESC_THE).c_str(),
                                        and_more.c_str(),
                                        any_penance
-                                       ? " This would place you under penance!"
+                                       ? jtransc(" This would place you under penance!")
                                        : "",
-                                       msg);
+                                       jtransc(msg));
     if (!yesno(prompt.c_str(), false, 'n'))
     {
         canned_msg(MSG_OK);

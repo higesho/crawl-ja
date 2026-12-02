@@ -571,3 +571,39 @@ Confirm evoke
 
 触手
 %%%%
+You rip the centipede off your %s and it falls limp.
+
+あなたは%sからムカデを引き剥がした。ムカデはぐったりと動かなくなった。
+%%%%
+%s is chained to your body!
+
+%sは鎖であなたの体に縛りつけられている！
+%%%%
+twirl %s
+
+%sをくるりと回した
+%%%%
+flex your muscles
+
+力こぶを作ってみせた
+%%%%
+You take an eager swig of the potion and %s. Strong stuff!
+
+あなたは薬をぐいとあおり、%s。強烈だ！
+%%%%
+You take a swig of the potion and %s.
+
+あなたは薬をひと口あおり、%s。
+%%%%
+A flurry of pebbles and grit begins flying from you!
+
+小石や砂粒があなたから次々と飛び出し始めた！
+%%%%
+A final flurry of detritus flies from you.
+
+最後のがらくたの嵐があなたから飛び出した。
+%%%%
+%s forbids the use of this talisman.
+
+%sはこのタリスマンの使用を禁じている。
+%%%%

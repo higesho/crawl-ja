@@ -99,3 +99,12 @@ A whirlwind of blades manifests around you!
 
 刃の旋風があなたの周りに現れた！
 %%%%
+# 0.35 で増えた文(simple_god_message: 前に神の名前が付く)
+blesses %s with protection!
+
+は%sに守護の祝福を授けた！
+%%%%
+blesses %s with fervor!
+
+は%sに熱情の祝福を授けた！
+%%%%

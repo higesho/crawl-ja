@@ -1358,8 +1358,8 @@ static bool _dithmenos_retribution()
         if (!pos.origin())
         {
             monster* shadow = create_player_shadow(pos, false, spell);
-            simple_god_message(shadow ? " turns your own shadow against you."
-                                      : " fails to turn your shadow against you.",
+            simple_god_message(jtransc(shadow ? " turns your own shadow against you."
+                                              : " fails to turn your shadow against you."),
                                false, god);
             if (shadow)
                 mons_add_blame(shadow, "animated by the will of Dithmenos.");
@@ -1953,7 +1953,7 @@ void gozag_incite(monster *mon)
             && mon->antimagic_susceptible())
         {
             mon->add_ench(ENCH_EMPOWERED_SPELLS);
-            simple_monster_message(*mon, " spells are empowered.", true);
+            simple_monster_message(*mon, jtransc(" spells are empowered."), true);
             success = true;
         }
 

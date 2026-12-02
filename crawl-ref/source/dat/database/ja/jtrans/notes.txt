@@ -312,3 +312,7 @@ level change
 
 レベルの変化
 %%%%
+Started with skill %s at level %d
+
+%sのスキルレベル%dで開始した
+%%%%

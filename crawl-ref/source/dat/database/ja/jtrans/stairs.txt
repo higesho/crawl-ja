@@ -279,3 +279,15 @@ In your confused state, you trip and fall through the gate.
 
 通り抜けよう
 %%%%
+You exit %s.
+
+あなたは%sを後にした。
+%%%%
+Mutagenic energy floods into you!
+
+変異性のエネルギーがあなたの中に流れ込んできた！
+%%%%
+entering Gulch
+
+汚水溝への進入
+%%%%

@@ -777,3 +777,45 @@
 
 ガスの罠
 %%%%
+# 0.35 で追加(feature-data.h)
+[feature]an airy dragon vein
+
+風の竜脈
+%%%%
+[feature]an earthen dragon vein
+
+地の竜脈
+%%%%
+[feature]a fiery dragon vein
+
+炎の竜脈
+%%%%
+[feature]an icy dragon vein
+
+氷の竜脈
+%%%%
+[feature]a patch of ice thorns
+
+氷の棘
+%%%%
+[feature]a patch of mould
+
+かびの群落
+%%%%
+[feature]purified mutation catalyst
+
+純化された変異触媒
+%%%%
+# 割り開けた後の触媒(mutation.cc のマーカーの feature_description)
+[feature]an empty mutation catalyst
+
+空の変異触媒
+%%%%
+[feature]mutagenic drain
+
+変異の排水口
+%%%%
+[feature]gate leading to Xom's Arena
+
+ゾムの闘技場への門
+%%%%

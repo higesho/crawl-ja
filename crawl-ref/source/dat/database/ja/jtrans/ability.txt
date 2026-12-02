@@ -1384,3 +1384,88 @@ Invocations -
 
 アスモデウスの王笏の喚起
 %%%%
+# 0.35 で増えた能力名(terms35.md と説明文 ability.txt に合わせる)
+[ability]Pacify
+
+鎮撫
+%%%%
+[ability]Divine Alms
+
+神の施し
+%%%%
+[ability]Aura of Vigour
+
+活力のオーラ
+%%%%
+[ability]Ritual of Binding
+
+呪縛の儀式
+%%%%
+[ability]Purchase Blessing
+
+祝福の購入
+%%%%
+[ability]Ancestor Life: Elementalist
+
+祖霊を精霊使いへと昇格
+%%%%
+[ability]Repeat Exegesis
+
+再詠唱
+%%%%
+# ability_name_j(): %s は呪文名
+Recast %s
+
+%sの再詠唱
+%%%%
+[ability]Chaos Eisegesis
+
+混沌の曲解
+%%%%
+# ability_name_j(): %s は呪文名
+Eisegesis: %s
+
+混沌の曲解: %s
+%%%%
+# コストの表示
+, Contam (up to %d%%)
+
+, 魔力汚染(最大%d%%)
+%%%%
+, Bound item
+
+, 呪縛されたアイテム
+%%%%
+One bound item
+
+呪縛されたアイテム1つ
+%%%%
+Magic contamination
+
+魔力汚染
+%%%%
+# 後ろに desc_curse_skills() のスキル一覧と「。」が続く
+If you bind an item with this ritual Ashenzari will enhance the following skills:
+
+この儀式でアイテムを呪縛すると、アシェンザリは次のスキルを強化する:
+%%%%
+Using this now could inflict up to %d%% magic contamination.
+
+今これを使うと、最大で%d%%の魔力汚染を受けるおそれがある。
+%%%%
+%s is already by your side!
+
+%sはすでにあなたのそばにいる！
+%%%%
+Your apostles are already by your side.
+
+あなたの使徒たちはすでにあなたのそばにいる。
+%%%%
+Your apostle is already by your side.
+
+あなたの使徒はすでにあなたのそばにいる。
+%%%%
+You channel a blast of cleansing flame!
+
+あなたは浄化の炎を解き放った！
+%%%%

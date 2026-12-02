@@ -7,3 +7,7 @@ Failed to create item '%s'
 
 <cyan>幸運！%sは実は%sだった</cyan>！
 %%%%
+<cyan>Lucky! %s is actually %s</cyan>!
+
+<cyan>幸運！%sは実は%sだった</cyan>！
+%%%%

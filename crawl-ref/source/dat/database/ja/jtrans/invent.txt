@@ -336,3 +336,11 @@ Really choose %s?
 
 ルーン
 %%%%
+None of your equipped items are bound to you.
+
+あなたの装備品で呪縛されているものはない。
+%%%%
+You aren't wearing any items which can be bound.
+
+あなたは呪縛できるアイテムを身に着けていない。
+%%%%

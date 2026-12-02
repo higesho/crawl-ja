@@ -18,6 +18,7 @@
 #include "god-item.h"
 #include "god-passive.h"
 #include "hints.h"
+#include "japanese.h"
 #include "invent.h"
 #include "item-name.h"
 #include "item-prop.h"
@@ -481,8 +482,8 @@ bool can_equip_item(const item_def& item, bool temp, string* veto_reason,
     {
         if (god_forbids)
             *god_forbids = true;
-        NO_EQUIP(make_stringf("%s forbids the use of this item.",
-                              uppercase_first(god_name(you.religion)).c_str()))
+        NO_EQUIP(make_stringf(jtransc("%s forbids the use of this item."),
+                              god_name_jc(you.religion)))
     }
 
     vector<equipment_slot> slots = get_all_item_slots(item);
@@ -814,7 +815,7 @@ void player_equip_set::find_removable_items_for_slot(equipment_slot base_slot,
     }
 
     if (!quiet && !found_item && cursed_item)
-        mprf(MSGCH_PROMPT, "%s is chained to your body!", cursed_item->name(DESC_YOUR).c_str());
+        mprf(MSGCH_PROMPT, jtransc("%s is chained to your body!"), cursed_item->name(DESC_YOUR).c_str());
 }
 
 /**
@@ -1712,7 +1713,7 @@ static void _unequip_maybe_destroy_item(item_def& item, bool quiet)
         || item.cursed() || item.summoned())
     {
         if (item.summoned() && !quiet)
-            mprf("%s crumbles into nothing.", item.name(DESC_YOUR).c_str());
+            mprf(jtransc("%s crumbles into nothing."), item.name(DESC_YOUR).c_str());
 
         dec_inv_item_quantity(item.link, 1);
     }
@@ -1883,7 +1884,7 @@ void unequip_artefact_effect(item_def &item,  bool *show_msgs, bool meld,
     {
         if (proprt[ARTP_CONTAM])
         {
-            mpr("Mutagenic energies flood into your body!");
+            mpr(jtrans("Mutagenic energies flood into your body!"));
             contaminate_player(1200, true);
         }
 
@@ -1914,8 +1915,8 @@ static void _equip_weapon_effect(item_def& item, bool showMsgs, bool unmeld)
         // Making the assumption that this is the only way to wield one of these.
         if (!unmeld && item.sub_type == WPN_CENTIPEDE)
         {
-            mprf("You grip the centipede bauble in your %s and it winds around "
-                 "your %s and fuses with it.",
+            mprf(jtransc("You grip the centipede bauble in your %s and it winds around "
+                 "your %s and fuses with it."),
                  you.hand_name(false).c_str(), you.arm_name(false).c_str());
         }
 
@@ -2093,14 +2094,15 @@ static void _equip_weapon_effect(item_def& item, bool showMsgs, bool unmeld)
     {
         if (you.hp <= 2)
         {
-            mprf("Your athame gleams mockingly in your nearly-%s state.",
-                 (you.is_nonliving() || you.is_lifeless_undead()) ? "destroyed" :
-                                                                    "dead");
+            mprf(jtransc("Your athame gleams mockingly in your nearly-%s state."),
+                 tagged_jtransc("[athame]",
+                     (you.is_nonliving() || you.is_lifeless_undead()) ? "destroyed"
+                                                                      : "dead"));
         }
         else
         {
-            mprf("Your athame demands its blood price!%s",
-                 you.has_blood() ? "" : " (Figuratively speaking.)");
+            mprf(jtransc("Your athame demands its blood price!%s"),
+                 you.has_blood() ? "" : jtransc(" (Figuratively speaking.)"));
             ouch(max(you.hp / 10, 1), KILLED_BY_SELF_AIMED, MID_PLAYER,
                  nullptr, nullptr, true);
         }

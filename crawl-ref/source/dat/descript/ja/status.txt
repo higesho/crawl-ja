@@ -861,12 +861,13 @@ App status
 Tree status
 
 # en:
-#   You have been transformed into a tree and are rooted to the ground, unable to
-#   move or teleport. You have minimal evasion but increased health and natural
-#   armour, and are resistant to poison, and immune to torment and drowning.
+#   You have been transformed into a banyan tree and are rooted to the ground,
+#   unable to move or teleport. You have minimal evasion but increased health and
+#   natural armour, and are resistant to poison, and immune to torment, negative
+#   energy, sleep, blinding, and do not need to breathe.
 #
 #   Any equipped cloak, helmet, gloves, boots and body armour are melded.
-あなたは樹木に変身して地面に根を張っており、移動もテレポートもできない。回避は最小限だが、体力と天然の防御力が増しており、毒への耐性を持ち、苦痛と溺死を無効化する。
+あなたはバニヤンの木に変身して地面に根を張っており、移動もテレポートもできない。回避は最小限だが、体力と天然の防御力が増しており、毒への耐性を持ち、苦痛、負のエネルギー、睡眠、盲目を無効化し、呼吸を必要としない。
 
 装備している外套、兜、手袋、靴、胴鎧はすべて体と融合する。
 %%%%
@@ -1487,9 +1488,9 @@ Shield status
 Blast status
 
 # en:
-#   You are preparing to unleash a kinetic shockwave and cannot move until this is
-#   complete.
-あなたは運動エネルギーの衝撃波を放つ準備をしており、それが完了するまで移動できない。
+#   You are preparing to unleash a kinetic shockwave and cannot move or be moved
+#   until this is complete.
+あなたは運動エネルギーの衝撃波を放つ準備をしており、それが完了するまで移動することも動かされることもない。
 %%%%
 Blast. status
 
@@ -1662,9 +1663,9 @@ Hive status
 Aqua status
 
 # en:
-#   Your body is composed of elemental water that can reach to attack and drown
-#   enemies.
-あなたの体は元素の水でできており、遠くまで伸びて敵を攻撃したり溺れさせたりできる。
+#   Your body is composed mostly of elemental water that can reach to attack and
+#   drown enemies.
+あなたの体は大部分が元素の水でできており、遠くまで伸びて敵を攻撃したり溺れさせたりできる。
 %%%%
 Sphinx status
 
@@ -1848,4 +1849,263 @@ Spore status
 # en:
 #   Your arm is a mass of multicoloured fungus.
 あなたの腕は色とりどりの菌類の塊になっている。
+%%%%
+Cleave+ status
+
+# en:
+#   You have +5 slaying and your melee attacks cleave. Your weapon also acts as
+#   though it had the {{return you.xom_bonus_brand()}} brand in addition to its
+#   normal brand (unless that was already {{return you.xom_bonus_brand()}}).
+あなたは殺傷力 +5 を得ており、近接攻撃は周囲を薙ぎ払う。また、あなたの武器は本来の属性に加えて、{{return you.xom_bonus_brand()}}の属性も持っているかのように働く(本来の属性がすでに{{return you.xom_bonus_brand()}}である場合を除く)。
+%%%%
+Stampede status
+
+# en:
+#   You are stampeding forward. Any movement you take into an enemy will trample
+#   them backwards, but your stampede will end as soon as you perform any action
+#   {{
+#       if you.mutation("East Wind's embodiment") > 0 then
+#           return "besides rampaging, stampeding, or casting spells."
+#       else
+#           return "besides rampaging or stampeding."
+#       end
+#   }}
+あなたは前方へ暴走している。移動して敵にぶつかるとその敵を後ろへ踏み飛ばすが、
+{{
+    if you.mutation("East Wind's embodiment") > 0 then
+        return "猛進、暴走、呪文詠唱以外の"
+    else
+        return "猛進と暴走以外の"
+    end
+}}
+行動をとるとすぐに暴走は終わる。
+%%%%
+Indom status
+
+# en:
+#   You are rapidly regenerating health (at a rate dependent on your max HP) until
+#   you have healed the specified amount.
+あなたは指定された量を回復するまで、(最大HPに応じた速さで)急速に体力を再生している。
+%%%%
+Salvo status
+
+# en:
+#   Your next several ranged attacks will cause you to fire a flurry of additional
+#   shots at other targets in sight.
+次の数回の遠隔攻撃では、視界内の他の標的にも追加の射撃を立て続けに放つ。
+%%%%
+Tailwind status
+
+# en:
+#   Your next Rampage movement will be instant.
+次の猛進の移動は一瞬で行われる。
+%%%%
+Exegesis status
+
+# en:
+#   You have recently used Divine Exegesis and may repeat the same spell you can
+#   this way at a greatly reduced piety cost.
+あなたは最近、神聖なる釈義を使ったので、この方法で唱えた呪文と同じ呪文を、大幅に少ない信仰心の消費でもう一度唱えることができる。
+%%%%
+-Jolt status
+
+# en:
+#   You have recently discharged a full-power jolt of electricity and cannot do this
+#   again until you fully heal.
+あなたは最近、全力の電撃を放ったので、体力が完全に回復するまで再び放つことはできない。
+%%%%
+-Sirocco status
+
+# en:
+#   You have recently cast Sirocco and cannot cast it again until you spend several
+#   turns without moving.
+あなたは最近シロッコを唱えたので、移動せずに数ターン過ごすまで再び唱えることはできない。
+%%%%
+Vision status
+
+# en:
+#   Your third eye is open, allowing you to see the magical energy left over from
+#   spellcasting and convert it into damaging projectiles.
+あなたの第三の目は開いており、呪文詠唱で残った魔力を見て、それを攻撃の飛び道具に変えることができる。
+%%%%
+Jade status
+
+# en:
+#   A mass of elemental crystal shrouds your upper body, granting you increased
+#   skill with elemental magic and the ability to unleash it in a powerful burst.
+元素の結晶の塊があなたの上半身を覆っており、元素魔法のスキルを高め、その力を強力な爆発として解き放つ能力を与えている。
+%%%%
+Crystals status
+
+# en:
+#   {{ return you.jademantle_crystals_desc()}}
+{{ return you.jademantle_crystals_desc()}}
+%%%%
+Gecko status
+
+# en:
+#   You are a hypnogecko, a stealthy lizard who can shed their own tail as a decoy
+#   when badly injured.
+あなたは催眠ヤモリになっている。ひどく傷ついたときに自分の尻尾を囮として切り離せる、忍び歩きの得意なトカゲだ。
+%%%%
+-Tail status
+
+# en:
+#   You have recently shed your tail and need to explore more of the dungeon before
+#   it can grow back again.
+あなたは最近尻尾を切り離したので、再び生えてくるまで迷宮をもっと探索する必要がある。
+%%%%
+Insubst status
+
+# en:
+#   Your body is insubstantial, granting you immunity to constriction, petrification,
+#   barbs, sticky flame, webs, nets, and being caught by bolas.
+あなたの体は実体を失っており、締め付け、石化、逆棘、焼夷の炎、蜘蛛の巣、網、ボーラによる捕縛を受け付けない。
+%%%%
+Vapour status
+
+# en:
+#   A gaseous mixture from a recently-consumed potion swirls within you. Your next
+#   melee attack will spew clouds based on the type of potion that was quaffed.
+最近飲んだ薬から生じた気体の混合物があなたの中で渦巻いている。次の近接攻撃では、飲んだ薬の種類に応じた雲を吐き出す。
+%%%%
+Mistmane status
+
+# en:
+#   Your head is a cloud of swirling mist. Any potions you drink will be metabolised
+#   into clouds of baleful gas which you can expel with your melee attack.
+あなたの頭は渦巻く霧の雲になっている。飲んだ薬はすべて有害なガスの雲へと代謝され、近接攻撃とともにそれを吐き出すことができる。
+%%%%
+Reach+ status
+
+# en:
+#   The reach of your melee attacks is increased by 3.
+あなたの近接攻撃の間合いが 3 伸びている。
+%%%%
+Lock status
+
+# en:
+#   All of the stairs on this floor have been sealed. You must kill a certain number
+#   of enemies before they will be unlocked again.
+この階の階段はすべて封印されている。再び開くには、一定数の敵を倒さなければならない。
+%%%%
+Irate status
+
+# en:
+#   You are rapidly losing patience and will soon go berserk.
+あなたは急速に我慢の限界に近づいており、まもなくバーサークする。
+%%%%
+Rampage+++ status
+
+# en:
+#   When moving towards enemies in a straight line, you cover any distance in a
+#   single step.
+敵に向かって一直線に移動するとき、どれほどの距離でも一歩で詰めることができる。
+%%%%
+Plink status
+
+# en:
+#   You are hurling pebbles at all foes in your line of fire.
+あなたは射線上のすべての敵に小石を投げつけている。
+%%%%
+Eisegesis status
+
+# en:
+#   You have been granted temporary knowledge of a single spell, which you can cast
+#   at the cost of magic contamination (proportional to the spell's level and
+#   reduced by your own experience level) using the Eisegesis ability.
+あなたは一時的にひとつの呪文の知識を授かっており、混沌の曲解の能力を使って、魔力汚染(呪文のレベルに比例し、あなた自身の経験レベルによって軽減される)と引き換えにその呪文を唱えることができる。
+%%%%
+Guardian status
+
+# en:
+#   Xom has granted you a persistent ally, which will accompany you between floors
+#   and eventually be revived after dying. It is also immune to your attacks and
+#   can be freely shot through.
+#
+#   After dying a large number of times, it may lose much of its power.
+ゾムはあなたに永続的な味方を授けた。その味方は階をまたいであなたに同行し、死んでもやがて蘇る。また、あなたの攻撃では傷つかず、その体越しに自由に射撃できる。
+
+何度も死ぬと、その力の多くを失うことがある。
+%%%%
+Spellstride status
+
+# en:
+#   You can rampage quickly towards monsters, and when you do, you spend 1 MP per
+#   step to create a living beam spell in your trail.
+あなたはモンスターに向かって素早く猛進することができ、猛進するときは 1 歩ごとに MP を 1 消費して、通った跡に光線の呪文を放つ生ける呪文を生み出す。
+%%%%
+Troupe status
+
+# en:
+#   Slaying corporeal foes will cause Xom to gift you mannequins in their image once
+#   the battle is ended.
+実体のある敵を倒すと、戦いが終わったあとに、ゾムがその姿をかたどったマネキンをあなたに授ける。
+%%%%
+Troupe+ status
+
+# en:
+#   Slaying corporeal foes will cause Xom to gift you mannequins in their image once
+#   the battle is ended. (The number beside this indicates how many mannequins are
+#   currently waiting to be gifted.)
+実体のある敵を倒すと、戦いが終わったあとに、ゾムがその姿をかたどったマネキンをあなたに授ける。(横の数字は、授けられるのを待っているマネキンの数を表す。)
+%%%%
+Battleshape status
+
+# en:
+#   A chaotic battleshape will appear next to you in combat, firing when you attack
+#   in melee and detonating when you cast a spell while it is fully charged. If it
+#   is destroyed, it will rematerialise again after a short time.
+戦闘中、混沌の戦闘体があなたの隣に現れる。あなたが近接攻撃をすると射撃し、完全に充填された状態であなたが呪文を唱えると爆発する。破壊されても、少し経つと再び実体化する。
+%%%%
+Protean status
+
+# en:
+#   When injured below 60% of your max HP, aspiring flesh will burst from your body,
+#   eventually transforming into short-lived but powerful allies.
+最大HPの60%未満まで傷つくと、渇望する肉塊があなたの体から噴き出し、やがて短命だが強力な味方へと変わる。
+%%%%
+-Flesh status
+
+# en:
+#   Aspiring flesh has recently burst from your body and cannot do so again for a
+#   short while.
+最近、渇望する肉塊があなたの体から噴き出したので、しばらくは再び噴き出すことはない。
+%%%%
+Sneaky status
+
+# en:
+#   All of your stab attacks deal damage as though you were wielding a short blade
+#   and whenever you would be first noticed by an enemy, you will instead disguise
+#   yourself as an unremarkable object, allowing you to avoid detection for a brief
+#   while.
+あなたの不意打ちはすべて短剣を装備しているかのようなダメージを与える。また、敵に初めて気付かれそうになるたびに、代わりにありふれた物体に変装し、しばらくの間見つからずにいられる。
+%%%%
+Disguised status
+
+# en:
+#   You are cleverly disguised and completely unnoticeable to enemies. You will
+#   always succeed at distraction stabs, but your disguise will end as soon as you
+#   attack, cast a spell, use an ability, read a scroll, or evoke an item. It will
+#   also end on its own after a short duration.
+#
+#   If all enemies who were in sight when you donned the disguise are dead when it
+#   ends, and there is nobody else around to see you, its cooldown will be skipped.
+あなたは巧みに変装しており、敵にはまったく気付かれない。注意のそれた敵への不意打ちは必ず成功するが、攻撃する、呪文を唱える、能力を使う、巻物を読む、アイテムを発動する、のいずれかを行うとすぐに変装は解ける。また、短い時間が経つと自然に解ける。
+
+変装したときに視界にいた敵が、変装が解けるときにすべて死んでおり、周りにあなたを見る者が誰もいなければ、再使用までの待ち時間はなくなる。
+%%%%
+-Disguise status
+
+# en:
+#   You have recently disguised yourself and must explore some more before being
+#   able to do so again.
+あなたは最近変装したので、再び変装するにはもう少し探索する必要がある。
+%%%%
+-2ndWind status
+
+# en:
+#   Your Boreal Bulwark must spend some time recharging its power before it can
+#   regenerate your health.
+北風の防壁は、あなたの体力を再生できるようになるまで、しばらく力を蓄え直す必要がある。
 %%%%

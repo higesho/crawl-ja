@@ -5,6 +5,7 @@
 
 #include "AppHdr.h"
 
+#include "item-name.h"
 #include "wiz-fsim.h"
 
 #include <cerrno>

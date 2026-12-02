@@ -5,6 +5,7 @@
 
 #include "AppHdr.h"
 
+#include "database.h"
 #include "wiz-you.h"
 
 #include <algorithm>

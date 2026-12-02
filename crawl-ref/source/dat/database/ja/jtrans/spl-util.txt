@@ -361,3 +361,12 @@ you are already charging a Fortress Blast.
 
 どれを解体しますか？(例: 壁もしくは体の脆いモンスター)
 %%%%
+# 0.35 で増えた文
+%s won't allow you to cast this spell.
+
+%sはあなたがこの呪文を唱えることを許さない。
+%%%%
+you need to wait for the hot winds to gather around you again.
+
+熱風が再びあなたの周りに集まるのを待つ必要がある。
+%%%%
