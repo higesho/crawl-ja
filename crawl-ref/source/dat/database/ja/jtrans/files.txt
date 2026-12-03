@@ -281,7 +281,7 @@ ERROR: Could not lock file %s
 This Armataur save game cannot be loaded as-is. If you load it now,\nyour character will be converted to a Gale Centaur. Continue?
 
 このアルマタウルのセーブデータはそのままでは読み込めません。今読み込むと、
-キャラクターは疾風セントールに変換されます。続けますか？
+キャラクターはゲイルセントールに変換されます。続けますか？
 %%%%
 Please load the save in an earlier version if you want to remain an Armataur.
 

@@ -1036,11 +1036,11 @@ A small pair of tusks begins to sprout from your jawbone.
 %%%%
 [spec name]Gale Centaur
 
-疾風セントール
+ゲイルセントール
 %%%%
 [spec adj]Equine
 
-疾風セントール
+ゲイルセントール
 %%%%
 [walker]Trott
 

@@ -198,5 +198,5 @@ Gale Centaur
 # en:
 #   Powerful equine hybrids who trace their ancestry to the four winds themselves,
 #   Gale Centaurs are at their strongest while galloping swiftly towards foes.
-四方の風そのものに祖先をたどる力強い半人半馬の種族。疾風セントールは敵に向かって素早く疾駆しているときに最も力を発揮する。
+四方の風そのものに祖先をたどる力強い半人半馬の種族。ゲイルセントールは敵に向かって素早く疾駆しているときに最も力を発揮する。
 %%%%

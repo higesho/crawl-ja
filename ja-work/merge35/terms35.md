@@ -4,7 +4,7 @@
 新しく決めた訳は担当がここに足す(英語 = 訳)。
 
 ## 種族・職業
-- Gale Centaur = 疾風セントール(形容詞 Equine も同じ)
+- Gale Centaur = ゲイルセントール(形容詞 Equine も同じ)
 
 ## 支部・地形
 - Gulch / gutter gulch = 汚水溝

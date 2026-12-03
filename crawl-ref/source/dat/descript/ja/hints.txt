@@ -1749,7 +1749,7 @@ HINT_CANNOT_WEAR_BARDING
 
 # en:
 #   Only nagas and gale centaurs can wear barding.
-馬甲を装備できるのはナーガと疾風セントールだけだ。
+馬甲を装備できるのはナーガとゲイルセントールだけだ。
 %%%%
 HINT_EQUIP_UNEQUIP_ARMOUR
 
