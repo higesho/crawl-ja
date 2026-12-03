@@ -31,9 +31,11 @@ KINDS = [('tiles-win64.zip', 'application/zip'),
 
 def token():
     out = subprocess.run(['git', 'credential', 'fill'],
-                         input='protocol=https\nhost=github.com\n\n',
+                         # アカウントが複数あると認証の選択画面が出て止まるので名指しする
+                         input='protocol=https\nhost=github.com\nusername=higesho\n\n',
                          capture_output=True, text=True, timeout=30,
-                         env=dict(os.environ, GIT_TERMINAL_PROMPT='0')).stdout
+                         env=dict(os.environ, GIT_TERMINAL_PROMPT='0',
+                                  GCM_INTERACTIVE='never')).stdout
     cred = dict(l.split('=', 1) for l in out.splitlines() if '=' in l)
     if not cred.get('password'):
         sys.exit('GitHub の認証が見つからない(git credential fill)')
@@ -84,7 +86,8 @@ def main():
     ver, folder = args
     here = os.path.dirname(os.path.abspath(__file__))
     notes = open(os.path.join(here, f'{ver}.md'), encoding='utf-8').read()
-    name = 'DCSS 0.34.1 日本語版 ' + ver.rsplit('-', 1)[1]
+    # 題名は案内文の 1 行目(「# DCSS 0.35 日本語版 ja1(ベータ)」など)
+    name = notes.splitlines()[0].lstrip('#').strip()
 
     files = []
     for kind, ctype in KINDS:
