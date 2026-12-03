@@ -168,7 +168,7 @@ Please select your species.
 %%%%
 [newgame group]Metamorph
 
-変身者
+変化師
 %%%%
 + - Recommended species
 
