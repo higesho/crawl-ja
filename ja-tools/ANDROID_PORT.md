@@ -56,6 +56,10 @@ Android 環境(`C:\Android`。変愚の Android 移植で入れたもの)で組�
 
 - `app/build.gradle.in`: Java のソース・バイトコードの版を 21 → 17(JDK 17 で組めるように)。
   `ndkVersion` を Gradle のプロパティ `crawlNdkVersion` で差し替えられるようにした(既定は本家の 28.2 のまま)。
+  0.35 で本家が上げた `compileSdk` / `targetSdkVersion` 36 は 35 に戻した(この PC の SDK は 35 まで)。
+- `build.gradle`: 0.35 で本家が上げた Android Gradle Plugin 9.3.1 を 8.11.2 に戻した(キャッシュ済みの
+  Gradle 8.13 で組むため)。`gradle/gradle-daemon-jvm.properties` の `toolchainVersion` も 21 → 17
+  (21 のままだと Gradle が JDK 21 を取りに行く)。
 - `jni/src/Android.mk`: `LOCAL_DISABLE_FORMAT_STRING_CHECKS := true`(文は `jtransc("...")` で
   辞書から引いて書式文字列として渡すので、NDK が既定で付ける `-Werror=format-security` で止まる)、
   `LOCAL_SHORT_COMMANDS := true`(Windows ではリンクのコマンド行が約 32K 文字の上限を超える)、

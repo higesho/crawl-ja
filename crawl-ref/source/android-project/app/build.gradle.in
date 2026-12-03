@@ -6,9 +6,9 @@ android {
 
     defaultConfig {
         applicationId = "org.develz.crawl"
-        compileSdk = 36
+        compileSdk = 35
         minSdkVersion 21
-        targetSdkVersion 36
+        targetSdkVersion 35
         versionCode = @ANDROID_VERSION@
         versionName = "@CRAWL_VERSION@"
 
