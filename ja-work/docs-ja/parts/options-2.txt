@@ -477,6 +477,11 @@ rest_wait_both = false
         rest_wait_both を true にすると、休憩は、HP と MP のどちらか一方が回復
         したときではなく、両方とも完全に回復したときにだけ止まる。
 
+rest_wait_ignore_mp = false
+        MP が減っていることを理由に休憩を続けることは決してしない。このオプショ
+        ンは rest_wait_both より優先される。反魔法の武器をときどき装備し、MP の
+        使い道がないキャラクターのためのオプションだ。
+
 rest_wait_ancestor = false
         rest_wait_ancestor を true にすると、休憩は、プレイヤーの HP か
         MP(rest_wait_both を設定してあれば両方)に加えて、祖霊の体力も完全に回復
@@ -528,3 +533,12 @@ travel_open_doors = (avoid | approach | open)
             open = 自動探索・自動移動は扉を開ける。(初期設定)
         これは、ルーンで封印された扉には影響しない。そうした扉は常に避ける。
 
+longwalk_range = (<integer> | los | visible | unlimited)
+        長い歩き(初期設定では Shift-方向キー)で進む距離の上限を設定する。初期設
+        定は 15。
+          <integer> = 一定の最大距離。例: longwalk_range = 15。
+          los = 現在の視界の範囲。ほとんどの種族では 7 で、影のスカーフなど
+                のアイテムの影響を受ける。
+          visible = 見えているマスだけを訪れる。視界の範囲に加え、蒸気や霧の
+                ように、見えるマスを狭めうる雲によっても制限される。
+          unlimited = 距離の制限なし。ほかの何かに止められるまで動き続ける。

@@ -305,16 +305,15 @@ autofight_warning = 0
         or equal to zero disables this check.
 
 autofight_fires = false
-        If your quiver contains contains a fireable action that does direct
-        damage to the enemy, regular CMD_AUTOFIGHT (tab on the default
-        binding) will trigger it at enemies out of melee range. Without this
-        option, only a wielded launcher (a bow, crossbow or sling) will be
-        triggered by CMD_AUTOFIGHT. If an action that does direct damage is
-        quivered but out of range, you will move towards the enemy. If an
-        action is quivered that does not do direct damage, CMD_AUTOFIGHT will
-        ignore it entirely. To prevent moving altogether, rebind with
-        CMD_AUTOFIGHT_NOMOVE instead of CMD_AUTOFIGHT. (Legacy name:
-        `autofight_throw`.)
+        If your quiver contains a fireable action that does direct damage to
+        the enemy, regular CMD_AUTOFIGHT (tab on the default binding) will
+        trigger it at enemies out of melee range. Without this option, only a
+        wielded launcher (a bow, crossbow or sling) will be triggered by
+        CMD_AUTOFIGHT. If an action that does direct damage is quivered but out
+        of range, you will move towards the enemy. If an action is quivered
+        that does not do direct damage, CMD_AUTOFIGHT will ignore it entirely.
+        To prevent moving altogether, rebind with CMD_AUTOFIGHT_NOMOVE instead
+        of CMD_AUTOFIGHT. (Legacy name: `autofight_throw`.)
 
 autofight_nomove_fires = true
         This option modifies the behavior of CMD_AUTOFIGHT_NOMOVE (unbound by
@@ -336,11 +335,15 @@ autofight_wait = false
         wait for a turn instead of aborting autofight.
 
 autofight_prompt_range = true
-        When wielding a weapon that would normally cause a prompt on attacking
-        (such as a weapon with a !a inscription, or one disliked by your god),
-        if this option is true then the prompt will be displayed when autofight
-        tries to walk towards an enemy, instead of only when actually trying
-        to attack.
+        If true, when wielding a weapon that would normally cause a prompt on
+        attacking (such as a weapon with a !a inscription, or one disliked by
+        your god), then its prompt will be displayed when autofight tries to
+        walk towards an enemy, instead of only when actually trying to attack.
+
+autofight_stampede = false
+        When playing a gale centaur, if this option is true, autofight will opt
+        to continue stampeding through adjacent monsters, rather than fighting
+        in place, when possible.
 
 automagic_enable = false
         Option to enable the old automagic system; new players are recommended

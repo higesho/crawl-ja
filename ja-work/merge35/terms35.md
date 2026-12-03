@@ -46,7 +46,7 @@
 - 職業 Mystic = 神秘家(モンスター arcanist の「秘術師」と分ける)、Stalker = 追跡者(既存)
 - 呪文: Bolt of Antimagic = 反魔法の矢、Bolster = 肉体強化、Cage of Brambles = 茨の檻、
   Dragon Veins = 竜脈、Ice Thorns = 氷の棘、Murky Legion = 濁りの軍勢、Sirocco = シロッコ、
-  Stampede = 暴走、Ufetubi Swarm = ウフェトゥビの群れ、Touch of Paradox = 逆説の手
+  Stampede = 暴走、Ufetubi Swarm = ウフェツバスの群れ、Touch of Paradox = 逆説の手
 - 能力: Pacify = 鎮撫、Divine Alms = 神の施し、Aura of Vigour = 活力のオーラ、
   Ritual of Binding = 呪縛の儀式、Purchase Blessing = 祝福の購入、
   Ancestor Life: Elementalist = 祖霊を精霊使いへと昇格、Chaos Eisegesis = 混沌の曲解、
@@ -56,5 +56,5 @@
 - 変身: hypnogecko = 催眠ヤモリ、mistmane = 霧のたてがみ
 - アイテム: Boreal Bulwark = 北風の防壁
 - 雲: blinding haze = 目眩ましの靄、glimmer = 微光
-- モンスター: ufetubi = ウフェトゥビ
+- モンスター: ufetubi = ウフェツバス
 - その他: banyan tree = バニヤンの木

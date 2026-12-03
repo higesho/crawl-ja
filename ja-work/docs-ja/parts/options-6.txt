@@ -51,7 +51,7 @@ dump_message_count = 20
 
 dump_order  = header,hiscore,stats,misc,apostles,inventory,skills,spells,
 dump_order += overview,mutations,messages,screenshot,monlist,kills,
-dump_order += notes,screenshots,vaults,skill_gains,action_counts
+dump_order += notes,screenshots,vaults,skill_gains,xp_by_form,action_counts
         (順序付きリストのオプション)
         ダンプの各節の順序を決める。
 
@@ -151,6 +151,10 @@ note_skill_max = true
         ノー
         トに記録する。note_skill_max が true で note_skill_levels が空でなけれ
         ば、どちらかの条件を満たしたときに記録される。
+
+note_starting_skills = false
+        true にすると、ゲームを始めたときにレベル 1 以上のスキルをすべてノート
+        に記録する。
 
 note_xom_effects = true
         ゾムが何かをするたびにノートに記録する。
@@ -698,7 +702,7 @@ Lua からは "options.option_name" でオプションを参照できる。例�
 モンスターがいるときでも、自動移動や移動で 1 歩だけ進めるようにする:
     travel_one_unsafe_move = true
 
-^x の表示に、プレイヤーからの相対座標を載せる:
+^x の表示、照準表示、階のマップに、プレイヤーからの相対座標を載せる:
     monster_item_view_coordinates = true
 
 ^x の表示には、正規表現で指定した地形を載せられる。例えば、すべての水を ^x に含

@@ -166,6 +166,10 @@ Please select your species.
 
 魔術師
 %%%%
+[newgame group]Metamorph
+
+変身者
+%%%%
 + - Recommended species
 
 + - おすすめの種族

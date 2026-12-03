@@ -172,8 +172,8 @@ unusual_highlight = hi:magenta
 
 stab_highlight = hi:blue
         This option highlights monsters that are fully unaware of the player
-        and therefore are will not attack, and are guaranteed to take stab
-        damage if attacked appropriately by the player.
+        and therefore will not attack, and are guaranteed to take stab damage
+        if attacked appropriately by the player.
 
 may_stab_highlight = hi:brown
         This option highlights monsters that are having trouble paying
@@ -480,9 +480,9 @@ interrupt_<delay> += <activity_interrupt_type>, <activity_interrupt_type>, ...
 
         Possible delay types are: equip_on, equip_off, ascending_stairs,
         descending_stairs, imbue_servitor, imprint_weapon, macro,
-	macro_process_key, memorise, multidrop, passwall, rest, run,
-	shaft_self, transform, travel. (These are derived from the `name()`
-	functions in delay.h.)
+        macro_process_key, memorise, multidrop, passwall, rest, run,
+        shaft_self, transform, travel. (These are derived from the `name()`
+        functions in delay.h.)
 
         Possible interrupt types are: abyss_exit_spawned, ally_attacked,
         ancestor_hp, force, full_hp, full_mp, hp_loss, hit_monster, keypress,
@@ -517,6 +517,12 @@ rest_wait_both = false
         If rest_wait_both is set to true then resting will only stop
         when both HP and MP are fully restored, not when either one of
         them is restored.
+
+rest_wait_ignore_mp = false
+        Never continue to rest because MP are depleted. This option
+        overrules rest_wait_both. It is provided for characters who
+        are intermittently wielding antimagic weapons and have no use
+        for MP.
 
 rest_wait_ancestor = false
         If rest_wait_ancestor is set to true then resting will only stop when
@@ -569,4 +575,16 @@ travel_open_doors = (avoid | approach | open)
                    in front of any door in its path.
             open = Autoexplore/travel will open doors. (default)
         This does not affect runed doors, which are always avoided.
+
+longwalk_range = (<integer> | los | visible | unlimited)
+        Set the maximum distance for longwalking (shift+direction by default).
+        The default is 15.
+          <integer> = A constant maximum distance, e.g. longwalk_range = 15.
+          los = Your current line of sight range. This is 7 for most species and
+                is affected by items such as scarf of shadows.
+          visible = Only visit visible tiles. This is limited by line of sight
+                range but also by clouds such as steam or fog that could limit
+                which tiles are visible.
+          unlimited = No distance limitation. You'll keep moving until something
+                else stops you.
 

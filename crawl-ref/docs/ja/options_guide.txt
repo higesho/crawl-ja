@@ -50,9 +50,9 @@ http://crawl.develz.org/ に挙げられているコミュニティの交流の�
                 tc_dangerous, tc_disconnected, tc_excluded, tc_exclude_circle,
                 tc_forbidden, runrest_ignore_message, runrest_stop_message,
                 interrupt_<delay>, delay_safe_poison, runrest_ignore_monster,
-                rest_wait_both, rest_wait_ancestor, rest_wait_percent,
-                explore_auto_rest, explore_auto_rest_status,
-                auto_exclude, travel_open_doors
+                rest_wait_both, rest_wait_ignore_mp, rest_wait_ancestor,
+                rest_wait_percent, explore_auto_rest, explore_auto_rest_status,
+                auto_exclude, travel_open_doors, longwalk_range
 3-g     コマンドの便利機能
                 auto_switch, easy_unequip, equip_unequip, jewellery_prompt,
                 easy_confirm, simple_targeting, force_spell_targeter,
@@ -63,11 +63,12 @@ http://crawl.develz.org/ に挙げられているコミュニティの交流の�
                 consumable_shortcut, ability_slot, autofight_stop,
                 autofight_warning, autofight_fires, autofight_nomove_fires,
                 autofight_fire_stop, autofight_caught, autofight_wait,
-                autofight_prompt_range, automagic_enable, automagic_slot,
-                automagic_fight, automagic_stop, fail_severity_to_confirm,
-                easy_door, warn_hatches, enable_recast_spell, confirm_action,
-                regex_search, autopickup_search, bad_item_prompt,
-                auto_hide_spells, menu_arrow_control, single_column_item_menus,
+                autofight_prompt_range, autofight_stampede, automagic_enable,
+                automagic_slot, automagic_fight, automagic_stop,
+                fail_severity_to_confirm, easy_door, warn_hatches,
+                enable_recast_spell, confirm_action, regex_search,
+                autopickup_search, bad_item_prompt, auto_hide_spells,
+                menu_arrow_control, single_column_item_menus,
                 show_paged_inventory
 3-h     メッセージと表示の改善
                 hp_warning, mp_warning, hp_colour, mp_colour, stat_colour,
@@ -85,7 +86,7 @@ http://crawl.develz.org/ に挙げられているコミュニティの交流の�
                 force_more_message, flash_screen_message, monster_alert,
                 cloud_status, always_show_zot, always_show_gems, more_gem_info,
                 action_panel, action_panel_filter,
-                action_panel_show_unidentified, _panel_scale,
+                action_panel_show_unidentified, action_panel_scale,
                 action_panel_orientation, action_panel_font_family,
                 action_panel_font_size, show_resist_percent
 3-i     色(メッセージとメニュー)
@@ -152,8 +153,8 @@ http://crawl.develz.org/ に挙げられているコミュニティの交流の�
 4-c     ノート
                 user_note_prefix, note_items, note_monsters, note_hp_percent,
                 note_skill_levels, note_all_skill_levels, note_skill_max,
-                note_xom_effects, note_messages, note_chat_messages,
-                note_dgl_messages
+                note_starting_skills, note_xom_effects, note_messages,
+                note_chat_messages, note_dgl_messages
 5-  その他
 5-a     すべての OS
                 mouse_input, wiz_mode, explore_mode, char_set, colour,
@@ -1020,6 +1021,11 @@ rest_wait_both = false
         rest_wait_both を true にすると、休憩は、HP と MP のどちらか一方が回復
         したときではなく、両方とも完全に回復したときにだけ止まる。
 
+rest_wait_ignore_mp = false
+        MP が減っていることを理由に休憩を続けることは決してしない。このオプショ
+        ンは rest_wait_both より優先される。反魔法の武器をときどき装備し、MP の
+        使い道がないキャラクターのためのオプションだ。
+
 rest_wait_ancestor = false
         rest_wait_ancestor を true にすると、休憩は、プレイヤーの HP か
         MP(rest_wait_both を設定してあれば両方)に加えて、祖霊の体力も完全に回復
@@ -1070,6 +1076,16 @@ travel_open_doors = (avoid | approach | open)
                    止まる。
             open = 自動探索・自動移動は扉を開ける。(初期設定)
         これは、ルーンで封印された扉には影響しない。そうした扉は常に避ける。
+
+longwalk_range = (<integer> | los | visible | unlimited)
+        長い歩き(初期設定では Shift-方向キー)で進む距離の上限を設定する。初期設
+        定は 15。
+          <integer> = 一定の最大距離。例: longwalk_range = 15。
+          los = 現在の視界の範囲。ほとんどの種族では 7 で、影のスカーフなど
+                のアイテムの影響を受ける。
+          visible = 見えているマスだけを訪れる。視界の範囲に加え、蒸気や霧の
+                ように、見えるマスを狭めうる雲によっても制限される。
+          unlimited = 距離の制限なし。ほかの何かに止められるまで動き続ける。
 3-g     コマンドの便利機能
 -----------------------------
 
@@ -1378,6 +1394,11 @@ autofight_prompt_range = true
         るときだけでなく、自動戦闘が敵に向かって歩こうとするときにも確認を出
         す。
 
+autofight_stampede = false
+        疾風セントールを遊んでいるとき、このオプションが true なら、自動戦闘は
+        できるかぎり、その場で戦う代わりに、隣のモンスターを踏み越えて暴走を続
+        けることを選ぶ。
+
 automagic_enable = false
         古い自動魔法のシステムを有効にするオプション。新しいプレイヤーには、た
         だ呪文をセットして使うことを勧める。true にすると、自動戦闘(つまり初期
@@ -1564,14 +1585,16 @@ mlist_allow_alternative_layout = false
         このオプションはタイル版では使えない。
 
 monster_item_view_coordinates = false
-        ^x の視界の説明に、プレイヤーを中心とした座標を表示する。
+        ^x の視界の説明、照準表示、階のマップに、プレイヤーを中心とした座標を表
+        示する。
 
 monster_item_view_features += <regex>, <regex>
         (リストのオプション)
-        ^x の視界の説明に、<regex> に一致する地形を表示する。それぞれの <regex>
-        は、ダンジョンの地形を表す正規表現である。この正規表現は、'x' コマンド
-        を使ったときの説明に一致するように書く。正規表現が複数の説明に一致する
-        場合は、それらの地形をすべて表示する。
+        ^x の視界の説明に、<regex> に一致する地形を表示する。コンソール版では X
+        の階のマップにも影響する。それぞれの <regex> は、ダンジョンの地形を表す
+        正規表現である。この正規表現は、'x' コマンドを使ったときの説明に一致す
+        るように書く。正規表現が複数の説明に一致する場合は、それらの地形をすべ
+        て表示する。
 
         ここでは特別なキーワードが 2 つ使える。いずれかのパターンが文字列
         "stair" に一致すれば、階段のコマンドで使える地形をすべて表示する。いず
@@ -1688,6 +1711,11 @@ use_animations += branch_entry
                              ろ、アニメーションがあるのはアビスとゾットの領域
                              だけ。
 
+alt_shatter_animation = false
+        true にすると、「粉砕」の呪文を唱えたときの従来の画面を揺らす演出の代わ
+        りに、何度か波打つ視覚効果を表示し、頭痛や吐き気を起こしにくくする。
+        webtiles のゲームでは初期値は `true`、それ以外では `false`。
+
 unusual_monster_items += <regex>, <regex>, ...
         (リストのオプション)
         所持品がこのコンマ区切りのリストの正規表現に一致するモンスターは、脅威
@@ -1749,6 +1777,7 @@ monster_alert += <monster name or symbol>
           -uniques                      すべてのユニーク。
           -unusual                      珍しいアイテムを持つモンスターすべて
                                         (unusual_monster_items で定める)
+        初期値は `uniques`。
 
 cloud_status = true
         「雲烟」の状態表示を出すかどうか。初期値は true だが、タイル版では自分
@@ -2245,11 +2274,12 @@ pad_bind = X:CMD_EXPLORE
         タンを既定に戻す。pad_bind = clear で既定も含めて全部の割り当てを外し、
         pad_bind = default で全部を既定に戻す。
         十字キーと左スティックはいつも移動(メニューの中ではカーソルの移動)で、A
-        は決定(Enter)、B は取消(Esc)。右スティックはマウスのカーソルを動かし、
-        L3 と R3 はマウスの左クリックと右クリック。これらは変えられない。コマン
-        ドを出すのは、ゲームがコマンドを待っているときだけで、メニューや問いの
-        中では十字キーと A、B、マウス(右スティック、L3、R3)だけが働く。方向
-        を押し続けると、tile_key_repeat_delay のあとで繰り返す。
+        は決定(Enter)、B は取消(Esc)に決まっている。右スティックはマウスのカー
+        ソルを動かし、L3 と R3 はマウスの左と右のクリックになる。これらは変えら
+        れない。
+        コマンドを出すのは、ゲームがコマンドを待っているときだけで、メニューや
+        問いの中では十字キーと A、B、マウス(右スティック、L3、R3)だけが働く。方
+        向を押し続けると、tile_key_repeat_delay のあとで繰り返す。
         LB か RB を押しながら他のボタンを押すと同時押しになり(LB+X、RB+X、
         LB+RB+X など)、単独のボタンと同じように割り当てられる(例: pad_bind =
         LB+X:CMD_QUAFF)。LB と RB の単独押しは、離したときに、その間に他のボタ
@@ -2259,17 +2289,18 @@ pad_bind = X:CMD_EXPLORE
         の付いた自分のキーコードを出す。これはマクロやキーマップのトリガーに使
         える。~ のマクロ編集でそのボタンを押すか、macros += M \{Pad-LB+X} i の
         ように書く。
-        LB・RB の同時押しには、よく使うコマンドを既定で割り当ててある: LB+X 休
-        む、RB+X 待つ、LB+A 拾う、RB+A 扉を閉める、LB+B 置く、RB+B メッセー
-        ジの履歴、LB+Y 階を指定して旅行、RB+Y 能力、LB+LT 階の地図、RB+LT 薬
-        を飲む、LB+RT 見回す、RB+RT 巻物を読む、LB+Start 呪文を覚える、
-        RB+Start スキル、LB+Back キャラクター概要、RB+Back ダンジョンの概観。
-        LB+RB の同時押しと、L3・R3 の同時押しは空いていて、マクロに使える。
-        LB か RB を握ったまま移動すると、Shift・Ctrl+方向になる(走る、その場
-        で攻撃)。メインの画面の外では、ボタンに場面ごとの決まった役目がある。
-        狙いでは LB/RB で相手を切り替え、X で説明、RT で撃つ。階の地図では
-        LB/RB で階段を探し、LT/RT で階を替え、X で自分の位置へ。メニューでは
-        X で選択の切り替え、Y で全部選ぶ、LB/RB でページ送り。
+        LB と RB の同時押しには、よく使うコマンドが既定で割り当ててある: LB+X
+        休憩、RB+X 待機、LB+A 拾う、RB+A 扉を閉める、LB+B 置く、RB+B メッセージ
+        の履歴、LB+Y 階をまたぐ移動、RB+Y 能力、LB+LT 階のマップ、RB+LT 飲む、
+        LB+RT 周りを見る、RB+RT 読む、LB+Start 呪文を覚える、RB+Start スキル、
+        LB+Back キャラクターの概要、RB+Back ダンジョンの概要。LB+RB の同時押し
+        と、L3 か R3 を使う同時押しは、全部マクロに使える。LB か RB を押しなが
+        ら移動すると、Shift か Ctrl を押しながら方向を押したのと同じになる(走
+        る、移動せずに攻撃する)。メインの画面の外では、ボタンの役割は決まってい
+        る: 目標を選ぶときは、LB/RB で目標を切り替え、X で説明を見て、RT で撃
+        つ。階のマップでは、LB/RB で階段を探し、LT/RT で階を変え、X で自分の位
+        置に戻る。メニューでは、X で選択を切り替え、Y で全部を選び、LB/RB で
+        ページを変える。
         割り当てはゲームの中でも変えられる。ゲームメニュー(Back、F1、~)の「ゲー
         ムパッドの割り当て」を選び、行を選ぶか、変えたいボタンや同時押しをその
         まま押す。そこで変えた分は macro.txt と同じ場所の pad_binds.txt に(rc
@@ -2347,14 +2378,14 @@ tile_viewport_scale = 1.0
         ダンジョンの表示にかける倍率。最小値は 0.2 で、最大値は解像度で決まる。
         少なくとも視界の範囲がいつも見えるように、拡大には上限がある。ローカル
         のタイル版では、ゲームの中で ctrl-'-' と ctrl-'='(キーボードによっては
-        ctrl-'+')や、ダンジョンの表示の上でマウスのホイールを回しても調整でき
-        る。
+        ctrl-'+')を押すか、ダンジョンの表示の上でマウスのホイールを回しても調整
+        できる。
 
 tile_map_scale = 0.6
         階のマップ(X)でダンジョンの表示にかける倍率。タイル版では階のマップで
         '{' と '}' でも調整でき、ローカルのタイル版では ctrl-'-' と
-        ctrl-'='(キーボードによっては ctrl-'+')やマウスのホイールでも調整で
-        きる。
+        ctrl-'='(キーボードによっては ctrl-'+')かマウスのホイールでも調整でき
+        る。
 
 tile_cell_pixels = 32
         倍率 1.0 のときの、ダンジョンの表示のタイルの幅と高さ(単位は(論理)ピク
@@ -2503,7 +2534,7 @@ tile_display_mode = (tiles | glyphs | hybrid)
 
         このオプションはローカルのタイル版と Webタイル版でのみ使える。
 
-tile_level_map_hide_messages = true
+tile_level_map_hide_messages = false
 tile_level_map_hide_sidebar = false
         階のマップを使うときに、画面のどの要素を隠すかを決める。
         これらのオプションは Webタイル版でのみ使える。
@@ -2612,7 +2643,7 @@ dump_message_count = 20
 
 dump_order  = header,hiscore,stats,misc,apostles,inventory,skills,spells,
 dump_order += overview,mutations,messages,screenshot,monlist,kills,
-dump_order += notes,screenshots,vaults,skill_gains,action_counts
+dump_order += notes,screenshots,vaults,skill_gains,xp_by_form,action_counts
         (順序付きリストのオプション)
         ダンプの各節の順序を決める。
 
@@ -2712,6 +2743,10 @@ note_skill_max = true
         ノー
         トに記録する。note_skill_max が true で note_skill_levels が空でなけれ
         ば、どちらかの条件を満たしたときに記録される。
+
+note_starting_skills = false
+        true にすると、ゲームを始めたときにレベル 1 以上のスキルをすべてノート
+        に記録する。
 
 note_xom_effects = true
         ゾムが何かをするたびにノートに記録する。
@@ -3259,7 +3294,7 @@ Lua からは "options.option_name" でオプションを参照できる。例�
 モンスターがいるときでも、自動移動や移動で 1 歩だけ進めるようにする:
     travel_one_unsafe_move = true
 
-^x の表示に、プレイヤーからの相対座標を載せる:
+^x の表示、照準表示、階のマップに、プレイヤーからの相対座標を載せる:
     monster_item_view_coordinates = true
 
 ^x の表示には、正規表現で指定した地形を載せられる。例えば、すべての水を ^x に含

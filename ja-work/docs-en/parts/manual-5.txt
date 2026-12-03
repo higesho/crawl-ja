@@ -164,17 +164,16 @@ Deep Elves (DE)
    They are poor at melee combat and physical defence, although they are
    capable at using bows and other ranged weapons.
 
-Armataurs (At)
-  The Armataurs are a large, scaled mammalian species, walking on four feet
-  and swinging a powerful tail behind them. Their elephant-back armies
-  terrorise the lands outside the Dungeon.
+Barachim (Ba)
+  Barachim are an amphibious humanoid species, spawned at the dawn of time
+  as servants for the gods. Inevitably, they rebelled and fled into the
+  mortal world; but even uncounted years later, the darkness still flees at
+  their approach, remembering those who they once served.
 
-  Armataurs instinctively roll when moving toward foes, getting a free move
-  and regenerating magic. They have great aptitudes with armour and
-  shields, though their body shape reduces the protection offered by body
-  armour early on. At higher levels they also regenerate both health and
-  magic when rolling, making them truly resilient.
-
+  Barachim's most remarkable trait is their grossly overmuscled legs, which
+  allow them to leap great distances. When not leaping, they are somewhat
+  slow-moving, and the long sight-lines that their heritage creates can be
+  a major disadvantage, but they can master almost any skill.
 
 Intermediate Species
 ====================
@@ -287,8 +286,9 @@ Tengu (Te)
 Oni (On)
   Oni are large, rowdy creatures who love a good fight. They are
   exceptionally strong and robust, and their fondness for drink allows them
-  to heal twice as much from healing potions and even perform free melee
-  swings around themselves while they chug them.
+  to heal twice as much from healing potions and gain twice as much magic
+  from magic potions. They also perform free melee swings around themselves
+  while they chug potions.
 
   They are proficient with most melee weapons and forms of magic, but lack
   the dexterity or inclination to use ranged weapons or magical devices
@@ -298,26 +298,6 @@ Oni (On)
   Their large size prevents them from wearing most forms of armour, and are
   poor at dodging, relying on their enormous bulk to survive battles
   instead.
-
-Barachim (Ba)
-  Barachim are an amphibious humanoid species, spawned at the dawn of time
-  as servants for the gods. Inevitably, they rebelled and fled into the
-  mortal world; but even uncounted years later, the darkness still flees at
-  their approach, remembering those who they once served.
-
-  Barachim's most remarkable trait is their grossly overmuscled legs, which
-  allow them to leap great distances. When not leaping, they are somewhat
-  slow-moving, and the long sight-lines that their heritage creates can be
-  a major disadvantage, but they can master almost any skill.
-
-Advanced Species
-================
-
-*Advanced* species have some substantial weaknesses, and/or add multiple
-complex new mechanics to gameplay. This category includes several species
-that experienced players may not find difficult per se, but that may
-require quite a bit of experience to adapt to. It also includes species
-that are just plain difficult, such as Mummies.
 
 Coglins (Co)
    Unlike most of their goblin kin, Coglins augment their tiny frames with
@@ -339,6 +319,30 @@ Coglins (Co)
    thing that draws blood, slowly and carefully re-attuning their
    exoskeletons to those spirits whenever they wield or remove weapons.
    Never scorn the spirits!
+
+Advanced Species
+================
+
+*Advanced* species have some substantial weaknesses, and/or add multiple
+complex new mechanics to gameplay. This category includes several species
+that experienced players may not find difficult per se, but that may
+require quite a bit of experience to adapt to. It also includes species
+that are just plain difficult, such as Mummies.
+
+Gale Centaur (GC)
+  Gale Centaurs are hardy hybrids with the lower body of a horse and the
+  torso of a human. Distant descendants of the Four Winds, they can
+  stampede swiftly towards enemies in battle and trample entire groups of
+  them backward. As they become more experienced, one of the Four Winds
+  will further augment their combat prowess based on the skills they have
+  trained the most.
+
+  Their lineage gives them an excellent affinity for air and translocations
+  magic as well as invocations. Their defensive aptitudes are solid, though
+  their size impairs their evasion and unusual body shape reduces the
+  benefit they get from heavy armour. They learn many other skills slowly,
+  but the strength of their winds make them a force to be reckoned with
+  nonetheless.
 
 Vine Stalkers (VS)
   Limber in shape, Vine Stalkers are anthropomorphic masses of thick vines.
@@ -424,10 +428,10 @@ Nagas (Na)
   see invisible creatures, and have tough skin, but their tails are
   relatively slow and cannot move them around as quickly as can other
   creatures' legs (this only affects their movement rate; all other actions
-  are at normal speed). Like Armataurs, their body shape also prevents them
-  from gaining full protection from body armour. A Naga's biggest forte is
-  stealth: Nagas are very good at moving unnoticed. Their tails eventually
-  grow strong enough to constrict their foes in combat.
+  are at normal speed). Like Gale Centaurs, their body shape also prevents
+  them from gaining full protection from body armour. A Naga's biggest
+  forte is stealth: Nagas are very good at moving unnoticed. Their tails
+  eventually grow strong enough to constrict their foes in combat.
 
   Nagas can spit poison; the accuracy and damage of this poison increases
   with the Naga's experience level.
@@ -488,11 +492,11 @@ Draconian types
 Red Draconians
   feel at home in fiery surroundings. They are bad with ice magic but very
   proficient with fire. They can breathe highly combustible embers which
-  cause a fiery explosion whenever they hits a foe.
+  cause a fiery explosion whenever they hit a foe.
 
 White Draconians
   stem from frost-bitten lands, and are naturally resistant to frost. They
-  beathe piercing cold which encases anything it kills in a solid block of
+  breathe piercing cold which encases anything it kills in a solid block of
   ice. They are versed in ice magic, but bad at fire.
 
 Green Draconians

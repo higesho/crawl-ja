@@ -43,9 +43,9 @@ enemy_hp_colour = green green brown brown magenta red
         omitted colour slots will be set to the default.
 
 clear_messages = false
-        Setting this option to true will cause messages to cleared
-        between player actions (default is false which will delay the
-        clearing of messages until the message space is full).
+        Setting this option to true will cause messages to be cleared between
+        player actions (default is false which will delay the clearing of
+        messages until the message space is full).
 
 show_more = false
         Setting this option to true will cause the game to prompt if more
@@ -108,14 +108,16 @@ mlist_allow_alternative_layout = false
         This option is not supported in the tiles build.
 
 monster_item_view_coordinates = false
-        Display player-centred coordinates in the ^x view description.
+        Display player-centred coordinates in the ^x view description,
+        targeters and level map.
 
 monster_item_view_features += <regex>, <regex>
         (List option)
-        Display features matching the <regex> in the ^x view description. Each
-        <regex> is a regular expression describing a dungeon feature. This
-        regex should match the description when using the 'x' command. In case
-        the regex matches several descriptions, all such features are listed.
+        Display features matching the <regex> in the ^x view description. It
+        also affects the X level map in console. Each <regex> is a regular
+        expression describing a dungeon feature. This regex should match the
+        description when using the 'x' command. In case the regex matches
+        several descriptions, all such features are listed.
 
         Two special keywords are active here, if any pattern matches the string
         "stair" all features that can be interacted with using the stair
@@ -239,6 +241,11 @@ use_animations += branch_entry
           branch_entry     - Animations that run when you enter a new branch.
                              Currently only the Abyss and Zot have animations.
 
+alt_shatter_animation = false
+        If set to true, replaces the traditional screenshaking effect when
+        casting Shatter with multiple waves of vfx instead, to reduce headaches
+        and nausea. Defaults to `true` for webtiles games and `false` otherwise.
+
 unusual_monster_items += <regex>, <regex>, ...
         (List option)
         Monsters whose inventory items match a regex in this comma-separated
@@ -304,6 +311,7 @@ monster_alert += <monster name or symbol>
           -uniques                      All uniques.
           -unusual                      Any monster carrying usual items
                                         (as defined by unusual_monster_items)
+        Defaults to `uniques`.
 
 cloud_status = true
         Whether to show the "Cloud" status light; defaults to true, except if

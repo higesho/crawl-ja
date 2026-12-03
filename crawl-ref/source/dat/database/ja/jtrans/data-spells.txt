@@ -2097,7 +2097,7 @@
 %%%%
 [spell]Ufetubi Swarm
 
-ウフェトゥビの群れ
+ウフェツバスの群れ
 %%%%
 [spell]Touch of Paradox
 

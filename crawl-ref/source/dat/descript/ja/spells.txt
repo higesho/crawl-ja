@@ -3521,7 +3521,7 @@ Ufetubi Swarm spell
 # en:
 #   Summons a group of berserk ufetubi; irksome minor demons who will rapidly swarm
 #   and surround the caster's enemies.
-バーサーク状態のウフェトゥビの群れを召喚する。ウフェトゥビは厄介な下級の悪魔で、術者の敵に素早く群がって取り囲む。
+バーサーク状態のウフェツバスの群れを召喚する。ウフェツバスは厄介な下級の悪魔で、術者の敵に素早く群がって取り囲む。
 %%%%
 Touch of Paradox spell
 
