@@ -1536,6 +1536,22 @@ death talisman
 storm talisman
 
 嵐のタリスマン
+%%%%
+vision talisman
+
+心眼のタリスマン
+%%%%
+jade talisman
+
+翡翠のタリスマン
+%%%%
+gecko talisman
+
+ヤモリのタリスマン
+%%%%
+mist talisman
+
+霧のタリスマン
 # ルーン・宝石
 %%%%
 rune of Zot

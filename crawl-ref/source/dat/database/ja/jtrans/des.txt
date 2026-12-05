@@ -1248,6 +1248,10 @@ The volcano roars to life, belching forth lava!
 
 真っ黒な壁
 %%%%
+[feature]assortment of trash
+
+散らばったゴミ
+%%%%
 [feature]bloodied mop and bucket
 
 血まみれのモップとバケツ
@@ -1295,6 +1299,10 @@ The volcano roars to life, belching forth lava!
 [feature]dimensional conduit
 
 次元の導管
+%%%%
+[feature]empty mutation catalyst
+
+空の変異触媒
 %%%%
 [feature]djembe set
 
