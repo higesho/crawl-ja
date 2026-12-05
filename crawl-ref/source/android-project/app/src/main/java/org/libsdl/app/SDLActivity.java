@@ -992,6 +992,18 @@ public class SDLActivity extends AppCompatActivity {
         return mScreenKeyboardShown;
     }
 
+    // 日本語版: バーチャルパッドのボタンに出す役目の名前(C++ の pad_update が、変わったとき
+    // だけ呼ぶ。書式は DCSSVirtualPad.setFunctionLabels)。ゲームのスレッドから来るので
+    // UI のスレッドへ回す
+    public static void jniPadLabels(final String labels) {
+        if (mSingleton == null)
+            return;
+        mSingleton.commandHandler.post(() -> {
+            if (mVirtualPad != null)
+                mVirtualPad.setFunctionLabels(labels);
+        });
+    }
+
     // CRAWL HACK: Function to force a screen update
     public static void updateScreen() {
         final Handler handler = new Handler(Looper.getMainLooper());

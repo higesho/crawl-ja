@@ -646,6 +646,18 @@ command_type gamepad_bound_command(pad_button button, int mods)
     return configured_command(button, mods);
 }
 
+string gamepad_command_short_name(command_type cmd)
+{
+    const char *label = pad_command_label(cmd);
+    if (!label)
+        return command_to_name(cmd);
+    // ボタンに収まる短い名前があればそれ、無ければ割り当ての画面と同じ名前
+    const string key = string("[pad short]") + label;
+    if (jtrans_has_key(key))
+        return tagged_jtrans("[pad short]", label);
+    return tagged_jtrans("[pad command]", label);
+}
+
 bool gamepad_menu_capturing()
 {
     return _capturing;

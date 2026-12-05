@@ -1,5 +1,7 @@
 # gamepad-menu.cc(ゲームパッドの割り当ての画面。ja-tools/GAMEPAD_DESIGN.md §8)
 # [pad command] はコマンドの表示名、[pad group] は分類、[pad layer] は同時押しの層。
+# [pad short] はバーチャルパッドのボタンに出すコマンドの短い名前(無いものは [pad command])、
+# [pad label] はボタンのコマンド以外の役目(GAMEPAD_DESIGN.md §9.5)。
 %%%%
 Gamepad bindings
 
@@ -632,4 +634,304 @@ Lua コンソール
 [pad command]Close the door to the down-right
 
 右下の扉を閉める
+%%%%
+[pad short]Auto-explore
+
+探索
+%%%%
+[pad short]Auto-explore without resting
+
+休まず探索
+%%%%
+[pad short]Travel to a level or place
+
+階移動
+%%%%
+[pad short]Go down stairs
+
+下りる
+%%%%
+[pad short]Go up stairs
+
+上る
+%%%%
+[pad short]Rest and search
+
+休憩
+%%%%
+[pad short]Wait a turn
+
+待機
+%%%%
+[pad short]Level map
+
+地図
+%%%%
+[pad short]Look around
+
+見回す
+%%%%
+[pad short]Open a door
+
+開ける
+%%%%
+[pad short]Close a door
+
+閉める
+%%%%
+[pad short]Auto-fight
+
+戦闘
+%%%%
+[pad short]Auto-fight without moving
+
+その場で戦闘
+%%%%
+[pad short]Fire at the nearest target
+
+近くへ撃つ
+%%%%
+[pad short]Primary attack
+
+攻撃
+%%%%
+[pad short]Fire quivered action
+
+射撃
+%%%%
+[pad short]Fire or throw an item
+
+投げる
+%%%%
+[pad short]Choose quivered action
+
+セット
+%%%%
+[pad short]Cast a spell
+
+呪文
+%%%%
+[pad short]Use an ability
+
+能力
+%%%%
+[pad short]Evoke an item
+
+発動
+%%%%
+[pad short]Zap a wand
+
+ワンド
+%%%%
+[pad short]Shout or give orders to allies
+
+叫ぶ
+%%%%
+[pad short]Inventory
+
+所持品
+%%%%
+[pad short]Pick up
+
+拾う
+%%%%
+[pad short]Drop
+
+置く
+%%%%
+[pad short]Quaff a potion
+
+薬
+%%%%
+[pad short]Read a scroll
+
+巻物
+%%%%
+[pad short]Wield a weapon
+
+持つ
+%%%%
+[pad short]Swap weapons (a and b)
+
+持ち換え
+%%%%
+[pad short]Equip an item
+
+装備
+%%%%
+[pad short]Unequip an item
+
+外す
+%%%%
+[pad short]Memorise a spell
+
+記憶
+%%%%
+[pad short]Character overview
+
+概要
+%%%%
+[pad short]Character status
+
+状態
+%%%%
+[pad short]Skills
+
+スキル
+%%%%
+[pad short]Spells
+
+呪文一覧
+%%%%
+[pad short]Religion
+
+信仰
+%%%%
+[pad short]Mutations
+
+変異
+%%%%
+[pad short]Message history
+
+履歴
+%%%%
+[pad short]Dungeon overview
+
+概観
+%%%%
+[pad short]Lookup info
+
+調べる
+%%%%
+[pad short]Help
+
+ヘルプ
+%%%%
+[pad short]Game menu
+
+メニュー
+%%%%
+[pad short]Gamepad bindings
+
+割り当て
+%%%%
+[pad short]Repeat the last command
+
+繰り返す
+%%%%
+[pad short]Toggle autopickup
+
+自動拾い
+%%%%
+[pad short]Zoom in
+
+拡大
+%%%%
+[pad short]Zoom out
+
+縮小
+%%%%
+[pad short]Save and quit
+
+保存
+%%%%
+[pad label]Click
+
+クリック
+%%%%
+[pad label]Right-click
+
+右クリック
+%%%%
+[pad label]Confirm
+
+決定
+%%%%
+[pad label]Cancel
+
+取消
+%%%%
+[pad label]Pick a character
+
+文字
+%%%%
+[pad label]Delete a character
+
+1字消す
+%%%%
+[pad label]Previous target
+
+前の相手
+%%%%
+[pad label]Next target
+
+次の相手
+%%%%
+[pad label]Describe
+
+説明
+%%%%
+[pad label]Fire anyway
+
+強制
+%%%%
+[pad label]Switch view
+
+切り替え
+%%%%
+[pad label]Fire
+
+撃つ
+%%%%
+[pad label]Find downstairs
+
+下り階段
+%%%%
+[pad label]Find upstairs
+
+上り階段
+%%%%
+[pad label]Previous level
+
+前の階
+%%%%
+[pad label]Next level
+
+次の階
+%%%%
+[pad label]Go to yourself
+
+自分へ
+%%%%
+[pad label]Select
+
+選択
+%%%%
+[pad label]Select all
+
+全部
+%%%%
+[pad label]Previous page
+
+前頁
+%%%%
+[pad label]Next page
+
+次頁
+%%%%
+[pad label]Help
+
+説明
+%%%%
+[pad label]Run
+
+走る
+%%%%
+[pad label]Attack in place
+
+攻撃
+%%%%
+[pad label]Jump 10 squares
+
+10マス
 %%%%

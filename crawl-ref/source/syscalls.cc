@@ -80,6 +80,27 @@ bool jni_keyboard_control(int action)
 
     return shown;
 }
+
+void jni_pad_labels(const string &labels)
+{
+    JNIEnv *env = Android_JNI_GetEnv();
+    jclass sdlClass = env->FindClass("org/libsdl/app/SDLActivity");
+    if (!sdlClass)
+        return;
+    jmethodID mid = env->GetStaticMethodID(sdlClass, "jniPadLabels",
+                                           "(Ljava/lang/String;)V");
+    if (!mid)
+    {
+        env->ExceptionClear();
+        env->DeleteLocalRef(sdlClass);
+        return;
+    }
+    // 文は UTF-8(日本語の名前に 4 バイトの文字は無いので NewStringUTF で足りる)
+    jstring str = env->NewStringUTF(labels.c_str());
+    env->CallStaticVoidMethod(sdlClass, mid, str);
+    env->DeleteLocalRef(str);
+    env->DeleteLocalRef(sdlClass);
+}
 #endif
 
 bool lock_file(int fd, bool write, bool wait)

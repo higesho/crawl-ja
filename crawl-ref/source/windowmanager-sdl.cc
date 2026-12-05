@@ -27,6 +27,7 @@
 
 #include "cio.h"
 #include "command.h"
+#include "database.h"
 #include "files.h"
 #include "gamepad.h"
 #include "gamepad-menu.h"
@@ -544,6 +545,135 @@ static int _pad_scene_key(pad_scene scene, pad_button b)
     }
 }
 
+#ifdef __ANDROID__
+// バーチャルパッドのボタンに出す役目の名前(GAMEPAD_DESIGN.md §9.5)。
+// _pad_output_to_key と同じ順で決める。何も起きないボタンは空。
+static string _pad_label(pad_scene scene, pad_button b, int mods)
+{
+    if (gamepad_menu_capturing() || !pad_slot_valid(b, mods))
+        return "";
+    if (mods == 0)
+    {
+        switch (b)
+        {
+        case PAD_L3: return tagged_jtrans("[pad label]", "Click");
+        case PAD_R3: return tagged_jtrans("[pad label]", "Right-click");
+        case PAD_A:
+            return scene == pad_scene::command
+                   ? "" : tagged_jtrans("[pad label]", "Confirm");
+        case PAD_B:
+            return scene == pad_scene::command
+                   ? "" : tagged_jtrans("[pad label]", "Cancel");
+        default:
+            break;
+        }
+        if (text_input_active())
+        {
+            if (b == PAD_Y)
+                return tagged_jtrans("[pad label]", "Pick a character");
+            if (b == PAD_X)
+                return tagged_jtrans("[pad label]", "Delete a character");
+        }
+        if (scene != pad_scene::command)
+        {
+            const char *what = nullptr;
+            switch (_pad_scene_key(scene, b))
+            {
+            case '-':           what = "Previous target"; break;
+            case '+':           what = "Next target"; break;
+            case 'v':           what = "Describe"; break;
+            case '!':           what = scene == pad_scene::targeting
+                                       ? "Fire anyway" : "Switch view"; break;
+            case CK_ENTER:      what = "Fire"; break;
+            case '>':           what = "Find downstairs"; break;
+            case '<':           what = "Find upstairs"; break;
+            case '[':           what = "Previous level"; break;
+            case ']':           what = "Next level"; break;
+            case '@':           what = "Go to yourself"; break;
+            case CK_PAD_SELECT: what = "Select"; break;
+            case ',':           what = "Select all"; break;
+            case CK_PGUP:       what = "Previous page"; break;
+            case CK_PGDN:       what = "Next page"; break;
+            case '?':           what = "Help"; break;
+            default:            break;
+            }
+            if (what)
+                return tagged_jtrans("[pad label]", what);
+        }
+    }
+    // 割り当てたコマンドはコマンド待ちのときだけ出る
+    if (scene != pad_scene::command)
+        return "";
+    const command_type cmd = gamepad_bound_command(b, mods);
+    return cmd == CMD_NO_CMD ? "" : gamepad_command_short_name(cmd);
+}
+
+// 握った LB・RB で方向の役目が変わるとき(§4.3)の、左スティックの名前。
+static string _pad_stick_label(pad_scene scene, int mods)
+{
+    if (!mods || gamepad_menu_capturing())
+        return "";
+    if (scene == pad_scene::command)
+    {
+        return tagged_jtrans("[pad label]",
+                             mods & PAD_MOD_LB ? "Run" : "Attack in place");
+    }
+    if (scene == pad_scene::levelmap)
+        return tagged_jtrans("[pad label]", "Jump 10 squares");
+    return "";
+}
+
+// バーチャルパッドの並び(DCSSVirtualPad の A B X Y RB RT LB LT Start Back
+// 左スティック R3 L3 右スティック)で、4 つの層をまとめた文。変わったときだけ渡す。
+static void _pad_send_labels()
+{
+    static string last;
+    static uint32_t last_at = 0;
+    static int last_state = -1;
+    // 場面が変わったときと、割り当ての変更を拾うために 1 秒ごとに作り直す
+    const pad_scene scene = _pad_scene();
+    const int state = static_cast<int>(scene) * 4
+                      + (text_input_active() ? 1 : 0)
+                      + (gamepad_menu_capturing() ? 2 : 0);
+    const uint32_t now = SDL_GetTicks();
+    if (state == last_state && now - last_at < 1000)
+        return;
+    last_state = state;
+    last_at = now;
+
+    static const int order[] =
+    {
+        PAD_A, PAD_B, PAD_X, PAD_Y, PAD_RB, PAD_RT, PAD_LB, PAD_LT,
+        PAD_START, PAD_BACK, -1, PAD_R3, PAD_L3, -2,
+    };
+    string labels;
+    for (int mods = 0; mods < NUM_PAD_LAYERS; ++mods)
+    {
+        if (mods)
+            labels += '\n';
+        bool first = true;
+        for (int b : order)
+        {
+            if (!first)
+                labels += '\t';
+            first = false;
+            string label = b == -1 ? _pad_stick_label(scene, mods)
+                         : b == -2 ? ""
+                         : _pad_label(scene, static_cast<pad_button>(b), mods);
+            // 区切りの文字を名前に入れない
+            for (char &ch : label)
+                if (ch == '\t' || ch == '\n')
+                    ch = ' ';
+            labels += label;
+        }
+    }
+    if (labels == last)
+        return;
+    last = labels;
+    jni_pad_labels(labels);
+}
+#endif
+
 static int _pad_direction_key(int dx, int dy)
 {
     // メニューの中では斜めの Home/PgUp などが「先頭へ」「1 ページ」になって
@@ -986,6 +1116,9 @@ void SDLWrapper::pad_update()
     int dx, dy;
     if (m_pad_state.cursor_motion(SDL_GetTicks(), focused, dx, dy))
         pad_move_cursor(dx, dy);
+#ifdef __ANDROID__
+    _pad_send_labels();
+#endif
 }
 
 bool SDLWrapper::pad_take_key(int &key)

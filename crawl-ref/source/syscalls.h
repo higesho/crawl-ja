@@ -26,6 +26,8 @@ int mkstemp(char *dummy);
 #ifdef __ANDROID__
 int jni_ref_display_size();
 bool jni_keyboard_control(int toggle);
+// 日本語版: バーチャルパッドのボタンに出す役目の名前を渡す(GAMEPAD_DESIGN.md §9.5)
+void jni_pad_labels(const std::string &labels);
 #endif
 
 #ifndef CRAWL_HAVE_FDATASYNC

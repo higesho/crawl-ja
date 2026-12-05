@@ -33,6 +33,11 @@ public class DCSSVirtualPad extends View {
     private static final String[] LABELS =
         { "A", "B", "X", "Y", "RB", "RT", "LB", "LT", "Start", "Back", "", "R3", "L3", "" };
 
+    // ボタンの今の役目の名前(C++ から。場面と、握っている LB・RB の層で変わる)。
+    // [層][ボタン]。層は 0 = 単独、1 = LB+、2 = RB+、3 = LB+RB+。空なら名前だけ描く
+    private static final int LAYERS = 4;
+    private final String[][] funcLabels = new String[LAYERS][COUNT];
+
     // { 中心 x(幅比), 中心 y(高さ比), 形, 半径か半幅, 半高かつまみの半径 }(大きさは sizeBasis 比)
     private static final float[][] LAND = {
         { 0.673f, 0.892f, CIRCLE, 0.085f, 0f },
@@ -239,6 +244,58 @@ public class DCSSVirtualPad extends View {
         }
     }
 
+    /**
+     * ボタンの役目の名前を受け取る(SDLActivity.jniPadLabels から、UI のスレッドで)。
+     * 層を改行で、層の中のボタンをタブで区切る。ボタンの並びはこのクラスの並び(A B X Y RB
+     * RT LB LT Start Back 左スティック R3 L3 右スティック)。
+     */
+    public void setFunctionLabels(String labels) {
+        String[] layers = labels.split("\n", -1);
+        for (int l = 0; l < LAYERS; l++) {
+            String[] items = l < layers.length ? layers[l].split("\t", -1) : new String[0];
+            for (int c = 0; c < COUNT; c++)
+                funcLabels[l][c] = c < items.length ? items[c] : "";
+        }
+        invalidate();
+    }
+
+    private int currentLayer() {
+        return (pressed[LB] ? 1 : 0) | (pressed[RB] ? 2 : 0);
+    }
+
+    // 幅 maxWidth に収まる文字の大きさ(base を超えない)
+    private float fitSize(String s, float base, float maxWidth) {
+        text.setTextSize(base);
+        float w = text.measureText(s);
+        return w > maxWidth ? base * maxWidth / w : base;
+    }
+
+    // ボタンの名前と、その下に役目の名前を描く。役目が無ければ名前だけを真ん中に
+    private void drawLabels(Canvas canvas, int c, float x, float y, float nameSize,
+                            float halfWidth, float halfHeight) {
+        String func = funcLabels[currentLayer()][c];
+        text.setColor(0xC0FFFFFF);
+        if (func == null || func.isEmpty()) {
+            if (LABELS[c].isEmpty())
+                return;
+            text.setTextSize(fitSize(LABELS[c], nameSize, halfWidth * 1.8f));
+            canvas.drawText(LABELS[c], x, y - (text.descent() + text.ascent()) / 2, text);
+            return;
+        }
+        // 上の行にボタンの名前(小さめ)、下の行に役目(枠の幅に収める)
+        float nameY = y - halfHeight * 0.28f, funcY = y + halfHeight * 0.42f;
+        if (!LABELS[c].isEmpty()) {
+            text.setTextSize(fitSize(LABELS[c], nameSize * 0.6f, halfWidth * 1.6f));
+            text.setColor(0x90FFFFFF);
+            canvas.drawText(LABELS[c], x, nameY - (text.descent() + text.ascent()) / 2, text);
+        } else {
+            funcY = y;
+        }
+        text.setTextSize(fitSize(func, halfHeight * 0.62f, halfWidth * 1.75f));
+        text.setColor(0xE0FFFFFF);
+        canvas.drawText(func, x, funcY - (text.descent() + text.ascent()) / 2, text);
+    }
+
     /** 押しているものを全部離す(隠すとき・画面が回ったとき)。 */
     public void releaseAll() {
         for (int i = 0; i < pointerControl.size(); i++)
@@ -316,24 +373,30 @@ public class DCSSVirtualPad extends View {
                 rect.set(x - a, y - b, x + a, y + b);
                 canvas.drawRoundRect(rect, b, b, fill);
                 canvas.drawRoundRect(rect, b, b, line);
-                text.setTextSize(b * 1.1f);
+                drawLabels(canvas, c, x, y, b * 1.1f, a, b);
                 break;
             case STICK:
                 fill.setColor(0x20FFFFFF);
                 canvas.drawCircle(x, y, a, fill);
                 canvas.drawCircle(x, y, a, line);
+                // 握った LB・RB で方向の役目が変わるとき(走る・その場で攻撃など)は、
+                // 外周の下の内側に出す(つまみに隠れないように)
+                String func = funcLabels[currentLayer()][c];
+                if (func != null && !func.isEmpty()) {
+                    text.setTextSize(fitSize(func, a * 0.2f, a * 1.2f));
+                    text.setColor(0xE0FFFFFF);
+                    canvas.drawText(func, x, y + a * 0.78f, text);
+                }
                 float kx = pressed[c] ? knobX[c] : x, ky = pressed[c] ? knobY[c] : y;
                 fill.setColor(pressed[c] ? 0x80FFFFFF : 0x40FFFFFF);
                 canvas.drawCircle(kx, ky, b, fill);
                 canvas.drawCircle(kx, ky, b, line);
-                continue;
+                break;
             default:
                 canvas.drawCircle(x, y, a, fill);
                 canvas.drawCircle(x, y, a, line);
-                text.setTextSize(a * 0.9f);
+                drawLabels(canvas, c, x, y, a * 0.9f, a * 0.85f, a);
             }
-            text.setColor(0xC0FFFFFF);
-            canvas.drawText(LABELS[c], x, y - (text.descent() + text.ascent()) / 2, text);
         }
     }
 }
