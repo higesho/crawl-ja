@@ -490,7 +490,47 @@ AC (本体の衝撃のみ)
 
 rF、rElec (光線 1 本ずつ)
 %%%%
-[spell defence]Flying, gelatinous, insubstantial
+[spell defence]flying, gelatinous, insubstantial
 
 飛行・ゼラチン状・非実体
+%%%%
+[spell defence]Varies (rF / rC / rElec / rPois)
+
+不定 (rF / rC / rElec / rPois)
+%%%%
+[spell defence]AC (50% for electric explosions, 100% otherwise)
+
+AC (電気の爆発は 50%、ほかは 100%)
+%%%%
+[spell defence]rF, insubstantial
+
+rF、非実体
+%%%%
+[spell defence]flying
+
+飛行
+%%%%
+[spell defence]Varies (rF (50%) / rC (50%) / none)
+
+不定 (rF (50%) / rC (50%) / なし)
+%%%%
+[spell defence]AC (x3 for rubble, x1 otherwise)
+
+AC (瓦礫は x3、ほかは x1)
+%%%%
+[spell defence]AC (initial damage only), EV (initial damage only)
+
+AC (最初のダメージのみ)、EV (最初のダメージのみ)
+%%%%
+[spell defence]rC (50% for explosion, 100% otherwise)
+
+rC (爆発は 50%、ほかは 100%)
+%%%%
+[spell defence]AC (explosion only)
+
+AC (爆発のみ)
+%%%%
+[spell defence]rNeg (5% per level), rTorment
+
+rNeg (1 段階につき 5%)、rTorment
 %%%%

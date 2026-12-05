@@ -1482,8 +1482,9 @@ Ensorcelled Hibernation spell
 
 # en:
 #   Lowers its target's metabolic rate, inducing hibernation. After awakening, the
-#   target will be unable to be put to sleep again for some time.
-対象の代謝を低下させ、冬眠させる。目覚めたあとしばらくの間、対象は再び眠らされることがない。
+#   target will be unable to be put to sleep again for some time. Creatures who
+#   resist cold are immune to this spell.
+対象の代謝を低下させ、冬眠させる。目覚めたあとしばらくの間、対象は再び眠らされることがない。冷気に耐性のある生き物には効かない。
 %%%%
 Entropic Weave spell
 
