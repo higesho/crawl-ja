@@ -870,7 +870,7 @@ It is a primal beast, the most powerful of its kind.
 %%%%
 ; use <white>(s)</white> to set %d.%d as a target for %s.
 
-(<white>(s)</white>で%d.%dを%sの目標に設定できる)
+、<white>(s)</white>で%d.%dを%sの目標に設定できる。
 %%%%
 Your %sskill: %s%d.%d%s
 
@@ -959,6 +959,14 @@ your enemies will bleed and die for Makhleb.
 [dmg rating]Fight
 
 戦闘
+%%%%
+%d (Base %s x %d%% (%s) x %d%% (%s)%s)%s%s.
+
+%d (基本 %s x %d%% (%s) x %d%% (%s)%s)%s%s。
+%%%%
+x %d%% (Archery)
+
+x %d%% (射手)
 %%%%
 %d (Base %s x %d%% (%s) x %d%% (%s)%s)%s.
 

@@ -390,7 +390,7 @@ crawling flesh cage
 %%%%
 Crazy Yiuf
 
-『狂人ヰゥフ』
+『狂人イウフ』
 %%%%
 creeping inferno
 
@@ -2658,7 +2658,7 @@ yellow draconian
 %%%%
 ynoxinul
 
-ヱノクシヌル
+イノクシヌル
 %%%%
 Zenata
 

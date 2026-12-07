@@ -157,11 +157,11 @@ No matching spell or spell school.
 %%%%
 Ambiguous: can be spell '%s' or school '%s'.
 
-曖昧な入力: ｢%s｣の魔法、もしくは｢%s｣領域。
+曖昧な入力: 「%s」の魔法、もしくは「%s」領域。
 %%%%
 Spell '%s' has no disciplines.
 
-｢%s｣の魔法には魔法種別情報がありません。
+「%s」の魔法には魔法種別情報がありません。
 %%%%
 Miscasting spell %s.
 

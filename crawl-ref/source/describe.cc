@@ -120,6 +120,7 @@ static void _print_bar(int value, int scale, const string &name,
 
 static void _describe_mons_to_hit(const monster_info& mi, ostringstream &result);
 static string _describe_weapon_brand(const item_def &item);
+static string _item_adj_ego_j(const string &name);
 
 struct property_descriptor;
 static const property_descriptor & _get_artp_desc_data(artefact_prop_type p);
@@ -1547,12 +1548,12 @@ string damage_rating(const item_def *item, int *rating_value)
 
     const string dmg_brand_desc = thrown ? _describe_missile_dmg_brand(*item) : "";
 
-    const string archery_bonus_string = archery ? make_stringf(" x %d%% (Archery)",
+    const string archery_bonus_string = archery ? make_stringf(jtrans_notrimc(" x %d%% (Archery)"),
             100 + you.wearing_ego(OBJ_ARMOUR, SPARM_ARCHERY) * you.skill (SK_ARMOUR))
                                                : "";
 
     return make_stringf(
-        "%d (Base %s x %d%% (%s) x %d%% (%s)%s)%s%s.",
+        jtransc("%d (Base %s x %d%% (%s) x %d%% (%s)%s)%s%s."),
         rating,
         base_dam_desc.c_str(),
         stat_mult,
@@ -1850,6 +1851,12 @@ static void _append_weapon_stats(string &description, const item_def &item)
         string fmt_name = make_stringf("\n\n%-*s",
                                         MAX_ARTP_NAME_LEN + 1,
                                         (brand_name + ":").c_str());
+        // 日本語: 防具のエゴと同じく「混沌」: の形にする
+        if (jtrans_enabled())
+        {
+            fmt_name = "\n\n「" + _item_adj_ego_j(brand_type_name(brand, false))
+                       + "」: ";
+        }
 
         description += _format_prop_desc(fmt_name, brand_desc);
     }
@@ -1867,7 +1874,10 @@ static void _append_weapon_stats(string &description, const item_def &item)
         {
             string ego_key = _weapon_ego_key(SPWPN_CHAOS);
             string ego_desc = getEgoString(ego_key);
-            description += _format_prop_desc("\nChaotic:   ", ego_desc);
+            description += _format_prop_desc(jtrans_enabled()
+                ? "\n「" + _item_adj_ego_j(brand_type_name(SPWPN_CHAOS, false))
+                  + "」: "
+                : string("\nChaotic:   "), ego_desc);
         }
 
         // XX spacing following brand and dbrand for randarts/unrands is a bit
