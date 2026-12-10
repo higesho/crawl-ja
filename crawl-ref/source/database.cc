@@ -14,6 +14,7 @@
 #if defined(UNIX) || defined(TARGET_COMPILER_MINGW)
 #include <unistd.h>
 #endif
+#include <unordered_map>
 
 #include "clua.h"
 #include "end.h"
@@ -174,6 +175,10 @@ static TextDB& FAQDB         = AllDBs[8];
 static TextDB& HintsDB       = AllDBs[9];
 static TextDB& EgosDB        = AllDBs[10];
 static TextDB& JtransDB      = AllDBs[11];
+
+// jtrans の引いた結果(見つからなかった空文字も)。辞書を開き直すときに捨てる。
+static unordered_map<string, string> _jtrans_cache;
+static const size_t JTRANS_CACHE_MAX = 100000;
 
 static string _db_cache_path(string db, const char *lang)
 {
@@ -372,6 +377,7 @@ static void _init_jtrans_files()
 
 void databaseSystemInit()
 {
+    _jtrans_cache.clear();
     _init_jtrans_files();
     for (unsigned int i = 0; i < NUM_DB; i++)
     {
@@ -383,6 +389,7 @@ void databaseSystemInit()
 
 void databaseSystemShutdown()
 {
+    _jtrans_cache.clear();
     for (unsigned int i = 0; i < NUM_DB; i++)
         AllDBs[i].shutdown(true);
 }
@@ -1050,7 +1057,18 @@ string jtrans(const string &key, const bool linefeed)
     trim_string(tmp_key);
     tmp_key = replace_all(tmp_key, "\n", "\\n");
 
-    string text = _query_database(JtransDB, tmp_key, true, true);
+    // 日本語版: 同じキーを毎ターン何百回も引く所がある(呪文の標的の判定が
+    // 視界の全マスで「%s がある」を引くなど)。辞書はプレイ中に変わらず、
+    // 埋め込み Lua も無いので、引いた結果を覚えておいてファイルを読み直さない。
+    auto cached = _jtrans_cache.find(tmp_key);
+    if (cached == _jtrans_cache.end())
+    {
+        if (_jtrans_cache.size() >= JTRANS_CACHE_MAX)
+            _jtrans_cache.clear();
+        cached = _jtrans_cache.emplace(tmp_key,
+                     _query_database(JtransDB, tmp_key, true, true)).first;
+    }
+    string text = cached->second;
 
     if (text.empty())
     {
