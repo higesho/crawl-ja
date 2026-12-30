@@ -4519,7 +4519,7 @@ string describe_talent(const talent& tal)
 
     ostringstream desc;
     desc << left
-         << chop_string(ability_name(tal.which), 31)
+         << chop_string(ability_name_j(tal.which), 31)
          << " "
          << chop_string(make_cost_description(tal.which), 32)
          << chop_string(failure, 12);
